@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-751: when several channels show a game, the ones in the user's language come first. Pure logic, no Android imports
+ * T-757: when several channels show a game, the ones in the user's language come first. Pure logic, no Android imports
  * (`SportChannelLangLogicTest`).
  *
  * The languages are the codes of [LangTagLogic] ("?" = no tag). Order: the preferred languages in the order of the user, then

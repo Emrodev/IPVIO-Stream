@@ -1,8 +1,10 @@
-# T-751 – Sports Hub: channels of a game by language
+# T-757 – Sports Hub: channels of a game by language
 
 Session 2 of the Sports Hub plan. The short plan and the choices below are **not yet confirmed by the maintainer**
 (see "Decisions for the maintainer to confirm").
-IDs: B-1166, TESTING T751. Branch `feature/t-751-channel-language`.
+IDs: B-1175, TESTING T757. Branch `feature/t-751-channel-language`.
+The session text planned T-751, B-1166 and T751. Another open pull request (677) took these numbers first, so this task uses
+the reserved next free ones. The branch keeps its name.
 
 ## Goal
 

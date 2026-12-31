@@ -45,7 +45,7 @@ import kotlinx.coroutines.launch
  *  1. chosen by hand ("Assign channel", [SportFix]),
  *  2. TV guide: a show on one of your channels around the start time whose title names both teams (or the race / tournament),
  *  3. channel name: the channel itself names both teams (event channels of some providers).
- * After the ones chosen by hand, the found channels in the user's language come first ([SportChannelLangLogic], T-751).
+ * After the ones chosen by hand, the found channels in the user's language come first ([SportChannelLangLogic], T-757).
  * No URL is ever built; playing uses the normal player.
  */
 object SportWatch {
@@ -268,10 +268,10 @@ object SportWatch {
     private fun hitBase(live: Int, fixed: List<String>, langs: List<String>): Int = (live * 31 + fixed.hashCode()) * 31 + langs.hashCode()
     private fun hitSig(base: Int): Int = base * 31 + version
 
-    /** T-751: the languages whose channels come first, as tag codes: the audio languages, then the app language. */
+    /** T-757: the languages whose channels come first, as tag codes: the audio languages, then the app language. */
     private fun langs(): List<String> = SportChannelLangLogic.preferred(LangVersions.pref())
 
-    /** T-751: one hit per channel, the chosen ones first, the others by the language of the channel. */
+    /** T-757: one hit per channel, the chosen ones first, the others by the language of the channel. */
     private fun ordered(hits: List<Hit>, langs: List<String>): List<Hit> =
         SportChannelLangLogic.order(hits.distinctBy { it.ch.id }, { it.why == 0 }, { it.ch.lang }, langs)
 
@@ -415,7 +415,7 @@ internal fun WatchPage(g0: SportData.Game, hub: HubCtx) {
                                 1 -> Lang.tr("Laut TV-Guide") + ": " + h.show
                                 else -> Lang.tr("Sendername passt")
                             }
-                            // T-751: the language of the channel stands first, so a long show title never cuts it off
+                            // T-757: the language of the channel stands first, so a long show title never cuts it off
                             val note = listOfNotNull(SportChannelLangLogic.label(h.ch.lang), why).joinToString(" · ")
                             Text(raw = true, text = note, color = hubLow(), fontSize = 12.5.sp, maxLines = if (hubNarrow()) 2 else 1, overflow = TextOverflow.Ellipsis)
                         }

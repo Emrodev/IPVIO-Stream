@@ -2312,7 +2312,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-252 Sports Hub with a very large playlist: no freeze while the sports channels are found (T-232)
 
-- Expected: opening the Sports Hub, a game list, "Watch live", or pressing OK on a goal or kick-off alert never blocks the remote, also with 56,000 live channels or more. The sports channels of the playlist are filtered once per channel list in the background; until that is done (a few seconds after a new list on a slow box) a game may show no channel when its only match is a channel name, then the same channels appear as before. TV guide matches and channels you assigned by hand show at once. The matching rules and the hits are unchanged; the channel order follows B-1166 (T-751).
+- Expected: opening the Sports Hub, a game list, "Watch live", or pressing OK on a goal or kick-off alert never blocks the remote, also with 56,000 live channels or more. The sports channels of the playlist are filtered once per channel list in the background; until that is done (a few seconds after a new list on a slow box) a game may show no channel when its only match is a channel name, then the same channels appear as before. TV guide matches and channels you assigned by hand show at once. The matching rules and the hits are unchanged; the channel order follows B-1175 (T-757).
 - Marker: `if (Looper.myLooper() == Looper.getMainLooper()) {` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
 - Marker: `if (sportCh == null) { sportReady; return ordered(out, langs) }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
 - Marker: `class SigOnce<T : Any> {` in `app/src/main/java/com/ipvio/stream/SportWatchLogic.kt`
@@ -5934,7 +5934,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-873 Sports Hub data and notifications: one channel search, games past midnight (T-593)
 
-- Expected (same results): every game shows the same channels in the same order everywhere (the order itself: B-1166, T-751). Hub, Home and notifications use one search over the channels when their lists are equal. On the UI thread the channel names are never searched without the word index; the alert card shows "OK jumps to the game" as soon as the index is ready.
+- Expected (same results): every game shows the same channels in the same order everywhere (the order itself: B-1175, T-757). Hub, Home and notifications use one search over the channels when their lists are equal. On the UI thread the channel names are never searched without the word index; the alert card shows "OK jumps to the game" as soon as the index is ready.
 - Expected (cursor): when the TV guide moves on, the channel button of a game page, a game with several channels in "All sports channels" and its open channel window stay as they are until the new channels are found.
 - Expected (notifications): a running game of a favorite team or a picked game keeps its score window and alerts after midnight until it ends; a picked game that ended yesterday is removed. Channels assigned by hand come first for an alert, also when the hub was not opened since the start. Several kick-offs show one after the other and hold up nothing. A new reminder is kept, also in a full list of 40.
 - Expected (memory): a few seconds after a new channel list, no channel of the earlier list is kept; a game still finds its channel from the TV guide without opening the hub again.
@@ -7626,7 +7626,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Test steps (**not device tested**): 1. Switch "Hide results" on. 2. Open a finished soccer game: "– : –", no team records, the tabs "Overview" and "Lineups" only, no match report, no key events; the cursor is not on "Show result" by itself. 3. Open a finished NFL or NBA game: only "Overview", no score per quarter. 4. A finished tennis match: no sets. A finished race or golf tournament: no "Standings", no top five. A finished cricket match or fight: "Finished" instead of the result text, also in the lists. 5. Press "Show result": score, report and all tabs appear, the cursor is on a visible element. Back and open again: still shown; the lists still show "– : –". Close the app and open it: hidden again. 6. Leave the page of a running game open until it ends: the tabs go, the cursor is visible. 7. Switch off: the page is as before. A finished second-leg or playoff game shows no note ("... on aggregate", series line) on the page, in the Overview strip or in rows; after "Show result" the page shows it. 8. Phone remote > Sport: finished games show "– : –" and "Finished"; running games show their score.
 - Status: not device tested. JVM test `SportHiddenResultTest`.
 
-### B-1166 Channels of a game in the user's language come first (T-751)
+### B-1175 Channels of a game in the user's language come first (T-757)
 
 - Expected: several channels of a game are offered in this order: assigned by hand (in the order chosen), then the channels tagged with the audio language, the second audio language and the app language, then channels without a language tag, then all others; inside a group as before (TV guide before channel name). Croatian, Serbian and Bosnian count for the tag "Ex-YU / Balkan". No channel is left out. Game rows, "Watch live", alerts, conference, the panel "Running games" and the phone remote use this order. On the Channels tab and in the choice window of the calendar, favorites and recently watched channels stay in front of it and the quality counts after it. With no language tag at all the order is as before. A changed audio or app language counts the next time the channels are read, without restart. The page "Channels for this game" shows the language name in front of the reason, nothing when unknown; on a narrow screen that second line may take two lines.
 - Marker: `fun <T> order(hits: List<T>, chosen: (T) -> Boolean, lang: (T) -> String, preferred: List<String>): List<T>` in `app/src/main/java/com/ipvio/stream/SportChannelLangLogic.kt`
@@ -7635,5 +7635,5 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `listOfNotNull(SportChannelLangLogic.label(h.ch.lang), why)` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
 - Marker: `maxLines = if (hubNarrow()) 2 else 1` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
 - Marker: `{ SportChannelLangLogic.rank(it.ch.lang, langs) },` in `app/src/main/java/com/ipvio/stream/SportChannelShows.kt`
-- Test steps (**not device tested**): see `docs/tasks/T-751-channel-language.md`.
+- Test steps (**not device tested**): see `docs/tasks/T-757-channel-language.md`.
 - Status: JVM `SportChannelLangLogicTest`, `SportShowGroupLogicTest`; **not device tested**.

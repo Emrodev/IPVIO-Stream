@@ -1,6 +1,6 @@
-## UPDATE 2026-12-31 - T-751 channels of a game by language (branch feature/t-751-channel-language)
+## UPDATE 2026-12-31 - T-757 channels of a game by language (branch feature/t-751-channel-language)
 
-- Session 2 of the Sports Hub plan. Four decisions are **not yet confirmed by the maintainer** (task file). `docs/tasks/T-751-channel-language.md`, B-1166, TESTING T751, draft pull request into `dev`. Session 6 builds on this branch.
+- Session 2 of the Sports Hub plan. Four decisions are **not yet confirmed by the maintainer** (task file). `docs/tasks/T-757-channel-language.md`, B-1175, TESTING T757, draft pull request into `dev`. Session 6 builds on this branch.
 - New `SportChannelLangLogic.kt`; order in `SportWatch.resolve` and `channelOrder`; language on the page "Channels for this game".
 - Tests and check scripts run in the cloud session (numbers in the pull request). Android Lint not run. **Not device tested.**
 - Found: `shots.sh` does not compile on `dev` (`AppShotTest.kt.txt` names `MainActivity::class`).

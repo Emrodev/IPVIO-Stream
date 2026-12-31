@@ -127,7 +127,7 @@ class SportShowGroupLogicTest {
         assertEquals(listOf("fav", "seen", "uhd", "sd"), r)
     }
 
-    /** T-751: the language counts after favorites and watched channels, before the quality. */
+    /** T-757: the language counts after favorites and watched channels, before the quality. */
     @Test fun languageComesAfterWatchedAndBeforeQuality() {
         val r = SportShowGroupLogic.channelOrder(
             listOf("foreignUhd", "ownSd", "ownHd", "foreignSeen", "foreignFav"),
