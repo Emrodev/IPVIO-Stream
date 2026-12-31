@@ -146,6 +146,7 @@ object Lang {
         loadT479Texts()  // T-479: settings search words for what came from dev
         loadT737Texts()  // T-737: VPN kill switch
         loadT741Texts()  // T-741: filter that still searches a portal category
+        loadT747Texts()  // T-747: running games in the Live TV player
         loadT748Texts()  // T-748: knockout rounds of a competition
         loadT742Texts()  // T-742: "Hide results" on the game page
         loadT647Texts()  // T-647: sports of the extra sources

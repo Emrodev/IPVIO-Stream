@@ -7544,6 +7544,18 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `StudioSub.ICON -> IconPicks(st)` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-740-selectable-app-icon.md`.
 
+### B-1159 Panel "Running games" in the Live TV player (T-747)
+
+- Expected: over a live channel the player menu has "Running games"; the button "Games" (Settings > Live TV) is off until added; a color key can carry "Running games" (also from the phone). The panel stands over the running picture and lists only running games that a channel of the playlist shows: teams, score, minute, channel; favorite teams first, then the more popular competition, then the earlier start. The running channel is marked and its game shows "– : –". OK switches and closes the panel; OK on the running channel only closes it. Up and Down stay in the list used before when it holds both channels, otherwise they go through the listed channels; the channel watched before is always in that list, so "last channel" leads back. Back closes the panel only (opened from the menu: back to the menu). No channel of a hidden or private category, of a playlist not chosen for Live TV or hidden by parental control. Not in films, the archive (also not rewound) or Simple mode. "Live results" off: the panel says so. Results are asked for only while the panel is open and the app is in front. Arrow keys and OK of the live player are unchanged.
+- Marker: `Panel.GAMES -> SportGamesPanel(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `ColourKeyLogic.Action.PLAYER_GAMES -> if (SportGamesPanelLogic.offered(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `SportGamesPanelLogic.zapList(zapSrc, ch, curItem, listed)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `SportGamesPanelLogic.allowed(it.src, it.group, PrivateCats.isPrivate(it), sources, hidden)` in `app/src/main/java/com/ipvio/stream/SportGamesNow.kt`
+- Marker: `owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED)` in `app/src/main/java/com/ipvio/stream/SportGamesNow.kt`
+- Marker: `here -> SportFilterLogic.HIDDEN_SCORE` in `app/src/main/java/com/ipvio/stream/SportGamesPanel.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-747-games-panel-in-player.md`.
+- Status: JVM `SportGamesPanelLogicTest`, `PlayerButtonsLogicTest`, `PlayerMenuLogicTest`, `ColourKeyLogicTest`; **not device tested**.
+
 ### B-1164 A start on Live TV, Movies or Series uses the home snapshot (T-750d)
 
 - Expected, start page Live TV: groups and channels appear before the stored list is read (B-300).

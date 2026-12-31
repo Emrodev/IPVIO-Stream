@@ -168,6 +168,7 @@ Scores, schedules, tables, teams and players come from ESPN, an unofficial sourc
 | OK on an alert opens the channel | same page | on |
 | Reminder for single games | Menu key on a game | – |
 | Score overlay over any program | Page of the game | off |
+| Running games over the live picture (score, minute, channel; OK switches) | Live TV player: menu, optional button "Games", color key | menu only |
 | Match Center: events, statistics, lineups, head to head | OK or hold OK on a game | – |
 | Assign a channel to a game | Page of the game | automatic |
 | Knockout rounds of a cup or tournament: pairs, both legs, who went through | Page of the competition > **Knockout** | shown once a knockout round has started |
