@@ -7530,6 +7530,19 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `StudioSub.ICON -> IconPicks(st)` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-740-selectable-app-icon.md`.
 
+### B-1163 Fast start with several playlists shown at the same time (T-749c)
+
+- Expected: with several playlists shown, Home shows the rows of the last session from the home snapshot and keeps them until the further playlists are read from their stored copies, then the merged list replaces them once (the first playlist is not shown alone in between). It waits at most 10 s after the first playlist is there; when a further playlist has no stored copy it does not wait. The snapshot is written only when the list holds every shown playlist, and is used only for exactly that combination: the same playlists, the same main playlist and order, each with the same languages and content choice. Otherwise the start is as without a snapshot, so a playlist that is no longer shown leaves no title on Home. While the rows come from the snapshot: OK on a card waits until the list is there (no database, as in B-289), "Show all" and the categories say that the playlist is still loading, and the tiles "Live TV", "Movies" and "Series" show no counts. Deleting a playlist (or changing its address) deletes the snapshots of every playlist and profile. A playlist that cannot be loaded at all means no new snapshot is written.
+- Marker: `fun headerHidden(sources: List<Source>): Set<String>` in `app/src/main/java/com/ipvio/stream/HomeSnapshotLogic.kt`
+- Marker: `if (r.hidden != header) return` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (!complete()) return` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (vis.isNotEmpty() && !homeSnapHold) homeSnap = null` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `refilterScope.launch { delay(HomeSnapshotLogic.HOLD_MS); releaseSnapHold() }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `val holding = PlaylistStore.homeSnapHold && allRaw.isNotEmpty()` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `HomeSnapshotLogic.isSnapshotFile(n)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps: see `docs/tasks/T-749c-snapshot-multi-playlist.md`.
+- Status: JVM `HomeSnapshotLogicTest`; **not device tested**.
+
 ### B-1161 The log says why a start was slow (T-749a)
 
 - Expected: Settings > Diagnostics > Log holds one line per app process about the start with a saved playlist: "Start: home snapshot used", or "Start: home snapshot not used: <reason>" (profile question, simple mode, sublist, other playlists, language or content choice, no snapshot yet, not readable, no usable stored list, other start page, not read, read but not shown). It is written when the whole list is there, or when the start load ended without it. "Speed U5: home rows of the whole list shown (since app start)" is written when Home first shows rows built from the whole list. No names and no addresses. No line in the Kids profile. Nothing changes on screen.
