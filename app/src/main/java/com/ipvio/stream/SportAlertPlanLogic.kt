@@ -13,7 +13,7 @@ object SportAlertPlanLogic {
     const val FULL_EVERY_MS = 30 * 60_000L
     /** Time between two questions for a league whose game of yours is not over and not near (a moved game shows within this time). */
     const val WAITING_EVERY_MS = 5 * 60_000L
-    /** A league is asked from this long before the start of a game (the "plays soon" notification comes 600 s before). */
+    /** A league is asked from this long before the start of a game ("plays soon" can come earlier, see [Ahead]). */
     const val BEFORE_SEC = 900L
     /** A game still not started this long after its start time counts as moved; the next full round finds it again. */
     const val AFTER_SEC = 6 * 3600L
@@ -25,6 +25,27 @@ object SportAlertPlanLogic {
 
     fun isDue(g: Watched, nowSec: Long): Boolean =
         g.state == 1 || (g.state == 0 && g.start - nowSec <= BEFORE_SEC && nowSec - g.start <= AFTER_SEC)
+
+    /**
+     * T-752: the games ahead of each league from its last answer. "Plays soon" is checked against them in every round, so a long
+     * lead is on time to the minute without asking the service more often than the planner does.
+     */
+    class Ahead<L, G> {
+        private var stamp: String? = null
+        private val games = HashMap<L, List<G>>()
+
+        /** A new [stamp] (teams, picked games, leagues or the day changed) forgets everything; the full round fills it again. */
+        fun begin(stamp: String) {
+            if (stamp != this.stamp) { this.stamp = stamp; games.clear() }
+        }
+
+        /** The answer for [league]; an empty answer of a failed request ([ok] = false) keeps what was known. */
+        fun note(league: L, ahead: List<G>, ok: Boolean) { if (ok || ahead.isNotEmpty()) games[league] = ahead }
+
+        fun all(): List<G> = games.values.flatten()
+
+        fun reset() { stamp = null; games.clear() }
+    }
 
     /** The memory of the planner between two rounds; [L] is the league. */
     class Planner<L> {

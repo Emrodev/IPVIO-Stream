@@ -42,17 +42,32 @@ class SportReminderLogicTest {
     }
     @Test fun dueFiresTenMinutesBeforeTheStart() {
         val now = 10_000L
-        assertTrue(L.due(listOf(r("a", now + 600)), now).isNotEmpty())
-        assertTrue(L.due(listOf(r("a", now + 601)), now).isEmpty())
+        assertTrue(L.due(listOf(r("a", now + 600)), now, 600).isNotEmpty())
+        assertTrue(L.due(listOf(r("a", now + 601)), now, 600).isEmpty())
     }
-    @Test fun dueStillFiresShortlyAfterTheStart() = assertEquals(1, L.due(listOf(r("a", 10_000 - 120)), 10_000).size)
+    @Test fun everyLeadIsDueToTheSecond() {
+        val now = 10_000L
+        assertEquals(listOf(5, 10, 15, 30), L.LEADS)
+        for (min in L.LEADS) {
+            val sec = min * 60L
+            assertEquals("$min", 1, L.due(listOf(r("a", now + sec)), now, sec).size)
+            assertTrue("$min", L.due(listOf(r("a", now + sec + 1)), now, sec).isEmpty())
+            assertTrue("$min", L.soon(now + sec, now, sec)); assertFalse("$min", L.soon(now + sec + 1, now, sec)); assertFalse("$min", L.soon(now - 1, now, sec))
+        }
+    }
+    @Test fun anUnknownLeadIsTheDefault() {
+        assertEquals(10, L.lead(null)); assertEquals(10, L.lead(0)); assertEquals(10, L.lead(7)); assertEquals(10, L.lead(-5))
+        L.LEADS.forEach { assertEquals(it, L.lead(it)) }
+    }
+    @Test fun theBackupKnowsTheLeadAsANumber() = assertEquals("i", BackupCheckLogic.typeOf("ipvio_sportalerts_p2", "lead"))
+    @Test fun dueStillFiresShortlyAfterTheStart() = assertEquals(1, L.due(listOf(r("a", 10_000 - 120)), 10_000, 600).size)
     @Test fun staleReminderNeverFires() {
         val old = r("a", 10_000 - L.STALE_SEC - 1)
-        assertTrue(L.due(listOf(old), 10_000).isEmpty()); assertEquals(1, L.stale(listOf(old), 10_000).size)
+        assertTrue(L.due(listOf(old), 10_000, 600).isEmpty()); assertEquals(1, L.stale(listOf(old), 10_000).size)
     }
-    @Test fun dueAreOrderedByStart() = assertEquals(listOf("b", "a"), L.due(listOf(r("a", 10_300), r("b", 10_100)), 10_000).map { it.key })
+    @Test fun dueAreOrderedByStart() = assertEquals(listOf("b", "a"), L.due(listOf(r("a", 10_300), r("b", 10_100)), 10_000, 600).map { it.key })
     @Test fun aFutureReminderIsNeitherDueNorStale() {
-        val f = listOf(r("a", 50_000)); assertTrue(L.due(f, 10_000).isEmpty()); assertTrue(L.stale(f, 10_000).isEmpty())
+        val f = listOf(r("a", 50_000)); assertTrue(L.due(f, 10_000, 600).isEmpty()); assertTrue(L.stale(f, 10_000).isEmpty())
     }
     @Test fun broadcastKeyHasChannelAndStart() = assertEquals("ch|42|1700", L.broadcastKey("42", 1700))
 }

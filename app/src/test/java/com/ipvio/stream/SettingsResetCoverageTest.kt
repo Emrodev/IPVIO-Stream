@@ -87,6 +87,7 @@ class SettingsResetCoverageTest {
         "SportHubPrefs.setShowField" to "SportHubPrefs.setShowField(",   // T-713
         "SportHubPrefs.setStart" to "SportHubPrefs.resetLayout(", "SportHubPrefs.showTab" to "SportHubPrefs.resetLayout(",
         "SportAlerts.setEnabled" to "SportAlerts.resetSettings(", "SportAlerts.setRemindersOn" to "SportAlerts.resetSettings(",
+        "SportAlerts.setLead" to "SportAlerts.resetSettings(",   // T-752
         "DiscoverStore.setFlag" to "DiscoverStore.resetSettings(",
         "DownloadStore.setWifiOnly" to "DownloadStore.setWifiOnly(", "DownloadStore.setAutoDeleteDays" to "DownloadStore.setAutoDeleteDays(",
         "AppUpdate.setAuto" to "AppUpdate.setAuto(",

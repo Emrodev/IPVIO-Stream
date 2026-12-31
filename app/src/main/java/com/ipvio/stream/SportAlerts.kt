@@ -119,12 +119,17 @@ object SportAlerts {
 
     /**
      * T-262f (D5): reminders for single games and broadcasts ("Remind me", Menu key). Stored as the new key `reminders` of the alert file,
-     * see [SportReminderLogic]. A reminder shows as an alert about ten minutes before the start, also when the other alerts are off.
+     * see [SportReminderLogic]. A reminder shows as an alert [leadMin] minutes before the start, also when the other alerts are off.
      */
     val reminders = androidx.compose.runtime.mutableStateMapOf<String, SportReminderLogic.Reminder>()
     /** T-262h: "Reminder for games you marked" switch (new key `remindersOn` of the alert file, on by default, see [SportQuickLogic]). */
     var remindersOn by mutableStateOf(true)
     fun setRemindersOn(c: Context, v: Boolean) { init(c); remindersOn = v; prefs(c).edit().putBoolean("remindersOn", v).apply() }
+    /** T-752: minutes before the start for reminders and "plays soon" (new key `lead` of the alert file, see [SportReminderLogic.LEADS]). */
+    var leadMin by mutableIntStateOf(SportReminderLogic.DEFAULT_LEAD)
+        private set
+    internal val leadSec: Long get() = leadMin * 60L
+    fun setLead(c: Context, min: Int) { init(c); leadMin = SportReminderLogic.lead(min); prefs(c).edit().putInt("lead", leadMin).apply() }
     fun hasReminder(key: String): Boolean = reminders.containsKey(key)
     private fun saveReminders(c: Context) { prefs(c).edit().putString("reminders", SportReminderLogic.encode(reminders.values)).apply() }
     /** Sets or removes the reminder of [key]; true = it is set now. */
@@ -162,6 +167,7 @@ object SportAlerts {
         mutedGames.clear(); mutedGames.putAll(SportAlertMuteLogic.decode(prefs(c).getString("mutedGames", "") ?: ""))
         mutedTeams.clear(); mutedTeams.putAll(SportAlertMuteLogic.decode(prefs(c).getString("mutedTeams", "") ?: ""))
         remindersOn = SportQuickLogic.remindersOn(if (prefs(c).contains("remindersOn")) prefs(c).getBoolean("remindersOn", true) else null)
+        leadMin = SportReminderLogic.lead(prefs(c).getInt("lead", SportReminderLogic.DEFAULT_LEAD))
         reminders.clear(); SportReminderLogic.decode(prefs(c).getString("reminders", "")).forEach { reminders[it.key] = it }
     }
 
@@ -177,6 +183,7 @@ object SportAlerts {
         init(c)
         setEnabled(c, true)
         setRemindersOn(c, true)
+        setLead(c, SportReminderLogic.DEFAULT_LEAD)
         delaySec = 30
         prefs(c).edit().remove("delay").apply()
         setMini(c, on = false, pos = 3, size = 1, names = true, time = true, layout = 0)
@@ -197,6 +204,7 @@ object SportAlerts {
         val last = HashMap<String, Snap>()
         val soonDone = HashSet<String>()
         val plan = SportAlertPlanLogic.Planner<SportData.League>()   // T-513
+        val ahead = SportAlertPlanLogic.Ahead<SportData.League, SportData.Game>()   // T-752
         val days = SportAlertDayLogic.Memory<SportData.League>()   // T-593
         coroutineScope {
             // T-593: kick-offs show one after the other here, so several of them do not hold up the next round and the reminders
@@ -205,7 +213,7 @@ object SportAlerts {
             while (true) {
                 // T-262f: reminders of single games and broadcasts, independent of the team alerts below
                 val nowR = System.currentTimeMillis() / 1000
-                val dueR = SportReminderLogic.dueIf(remindersOn, reminders.values, nowR)
+                val dueR = SportReminderLogic.dueIf(remindersOn, reminders.values, nowR, leadSec)
                 val gone = dueR + SportReminderLogic.stale(reminders.values, nowR)
                 if (gone.isNotEmpty()) {
                     gone.forEach { reminders.remove(it.key) }
@@ -224,6 +232,7 @@ object SportAlerts {
                         { it.espn && SportLeagues.on(it) }, { it.path in homes }, pinned.mapNotNull { SportData.league(it.substringBefore('|')) })
                     // T-513: not every league in every round, see SportAlertPlanLogic
                     val stamp = ymd + "|" + SportFavs.keys.joinToString("|") + "|" + pinned.joinToString("|") + "|" + leagues.joinToString("|") { it.name }
+                    ahead.begin(stamp)
                     val games = plan.next(leagues, stamp, System.currentTimeMillis()).flatMap { l ->
                         val picked = pinned.filter { it.substringBefore('|') == l.name }
                         var allOk = true
@@ -242,6 +251,7 @@ object SportAlerts {
                         var mine = ask(ymd)
                         if (days.asksYesterday(l, ymd, yesterday, picked, mine.map { it.key }, allOk)) mine = (mine + ask(yesterday)).distinctBy { it.key }
                         plan.note(l, mine.map { SportAlertPlanLogic.Watched(it.state, it.start) }, ok = allOk)
+                        ahead.note(l, mine.filter { it.state == 0 }, ok = allOk)
                         mine
                     }.distinctBy { it.key }
                     val now = System.currentTimeMillis() / 1000
@@ -249,6 +259,12 @@ object SportAlerts {
                     live = games.filter { it.state == 1 }.sortedBy { if (it.key in pinned) 0 else 1 }
                     val over = games.filter { it.state == 2 && it.key in pinned }.map { it.key }
                     if (over.isNotEmpty()) { pinned.removeAll(over.toSet()); savePins(c) }
+                    // T-752: also the games of leagues that were not asked in this round
+                    if (enabled) for (g in ahead.all()) {
+                        if (!isMuted(g) && SportReminderLogic.soon(g.start, now, leadSec) && soonDone.add(g.league + "|" + g.id)) {
+                            kickOffs.trySend(Alert(Lang.tr("Dein Team spielt gleich"), g.home.short + " – " + g.away.short + "  ·  " + hhmm(g.start)))
+                        }
+                    }
                     for (g in games) {
                         val id = g.league + "|" + g.id
                         val h = g.home.score?.toIntOrNull()
@@ -257,9 +273,6 @@ object SportAlerts {
                         last[id] = Snap(g.state, h, a)
                         val line = g.home.short + " " + (h ?: 0) + " : " + (a ?: 0) + " " + g.away.short
                         if (!enabled || isMuted(g)) continue
-                        if (g.state == 0 && g.start - now in 0..600 && soonDone.add(id)) {
-                            kickOffs.trySend(Alert(Lang.tr("Dein Team spielt gleich"), g.home.short + " – " + g.away.short + "  ·  " + hhmm(g.start)))
-                        }
                         if (prev == null) continue
                         // T-647: TheSportsDB often jumps from "not started" to the result (no live data on the free key)
                         if (g.state == 2 && prev.state == 0 && statusKind(g) == 2 && SportData.leagueOf(g)?.source == SportSourceLogic.SPORTSDB && h != null && a != null) {
@@ -272,7 +285,7 @@ object SportAlerts {
                             launch { post(Alert(Lang.tr("Punkte!"), line, g), delaySec) }
                         }
                     }
-                } else { last.clear(); live = emptyList(); plan.reset(); days.reset() }
+                } else { last.clear(); live = emptyList(); plan.reset(); days.reset(); ahead.reset() }
                 delay(if (live.isNotEmpty()) 30_000L else 60_000L)
             }
         }

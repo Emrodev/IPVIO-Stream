@@ -8,8 +8,11 @@ package com.ipvio.stream
 object SportReminderLogic {
     class Reminder(val key: String, val start: Long, val label: String)
 
-    /** A reminder shows up this long before the start. */
-    const val LEAD_SEC = 600L
+    /** T-752: how many minutes before the start a reminder can come (key `lead` of the alert file). */
+    val LEADS = listOf(5, 10, 15, 30)
+    const val DEFAULT_LEAD = 10
+    /** The stored lead; a missing or unknown value (old installs, a foreign backup) means [DEFAULT_LEAD]. */
+    fun lead(stored: Int?): Int = stored?.takeIf { it in LEADS } ?: DEFAULT_LEAD
     /** A reminder that was not shown within this time after the start (app was closed) is dropped without a message. */
     const val STALE_SEC = 1800L
     /** At most this many reminders are kept; of the earlier ones, those that start first are dropped when it grows beyond. */
@@ -41,14 +44,17 @@ object SportReminderLogic {
         return if (list.size < MAX) list + r else (list.sortedBy { it.start }.takeLast(MAX - 1) + r).sortedBy { it.start }
     }
 
-    /** Reminders to show now: the start is at most [LEAD_SEC] away (or already past, but not stale). */
-    fun due(list: Collection<Reminder>, now: Long): List<Reminder> = list.filter { it.start - now <= LEAD_SEC && now - it.start <= STALE_SEC }.sortedBy { it.start }
+    /** Reminders to show now: the start is at most [leadSec] away (or already past, but not stale). */
+    fun due(list: Collection<Reminder>, now: Long, leadSec: Long): List<Reminder> = list.filter { it.start - now <= leadSec && now - it.start <= STALE_SEC }.sortedBy { it.start }
 
     /**
      * T-262h: the "Reminder for games you marked" switch. Off = nothing is shown. The reminders stay stored and show again once the switch is on,
      * unless they have become stale meanwhile ([stale] is not affected by the switch, so old ones are still dropped).
      */
-    fun dueIf(on: Boolean, list: Collection<Reminder>, now: Long): List<Reminder> = if (on) due(list, now) else emptyList()
+    fun dueIf(on: Boolean, list: Collection<Reminder>, now: Long, leadSec: Long): List<Reminder> = if (on) due(list, now, leadSec) else emptyList()
+
+    /** "Your team plays soon": a game that has not started and is at most [leadSec] away. */
+    fun soon(start: Long, now: Long, leadSec: Long): Boolean = start - now in 0..leadSec
 
     /** Reminders that are too old to show any more. */
     fun stale(list: Collection<Reminder>, now: Long): List<Reminder> = list.filter { now - it.start > STALE_SEC }
