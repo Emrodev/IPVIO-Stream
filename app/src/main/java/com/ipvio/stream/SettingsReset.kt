@@ -117,7 +117,7 @@ object SettingsReset {
         count++
     }
 
-    /** S14-04: settings of pages without a reset button. Followed sports and leagues, teams, mutes and reminders stay. */
+    /** S14-04: settings of pages without a reset button. Followed sports and leagues, teams, mutes, reminders and saved filters of the hub (T-754) stay. */
     private fun resetOtherPages(ctx: Context) {
         SportHubPrefs.resetLayout(ctx)   // T-404: order, parts and size of the Sports Hub
         SportHubPrefs.setJump(ctx, true)

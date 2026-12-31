@@ -147,6 +147,7 @@ object Lang {
         loadT737Texts()  // T-737: VPN kill switch
         loadT741Texts()  // T-741: filter that still searches a portal category
         loadT743Texts()  // T-743: Sports Hub filter "On my channels"
+        loadT754Texts()  // T-754: saved filters of the Sports Hub
         loadT753Texts()  // T-753: Sports Hub filter "In my languages"
         loadT746Texts()  // T-746: conference of the Sports Hub
         loadT747Texts()  // T-747: running games in the Live TV player

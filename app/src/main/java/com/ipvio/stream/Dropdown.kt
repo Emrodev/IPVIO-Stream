@@ -201,7 +201,9 @@ fun OptionPopup(options: List<String>, selected: Int, onDismiss: () -> Unit, ico
 @Composable
 fun OptionRow(text: String, selected: Boolean, modifier: Modifier = Modifier, icon: AIcon? = null, rest: Color = Color.Transparent, onHold: (() -> Unit)? = null,
     /** T-753: second line with what the choice means just now ("Deutsch, English"); shown as given, up to two lines. */
-    note: String? = null, onClick: () -> Unit) {
+    note: String? = null,
+    /** T-754: [text] is a name the user gave: shown as given, up to two lines, a longer one ends with a sign. */
+    own: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     // T-113: the focus fill on focus, like every focused row and button (before: highlight frame)
     val focus = focusColors()
@@ -222,7 +224,7 @@ fun OptionRow(text: String, selected: Boolean, modifier: Modifier = Modifier, ic
                 else if (icon != null) AppIcon(icon, if (f) focus.text else if (icon == AIcon.Star) DS.Gold else Muted, size = 18.dp)
             }
             Column {
-                Text(text, color = if (f) focus.text else Color.White, fontSize = 16.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = if (note == null) 1 else 2)
+                Text(text, color = if (f) focus.text else Color.White, fontSize = 16.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = if (note == null && !own) 1 else 2, raw = own, overflow = if (own) TextOverflow.Ellipsis else TextOverflow.Clip)
                 if (note != null) Text(raw = true, text = note, color = if (f) focus.text else Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }

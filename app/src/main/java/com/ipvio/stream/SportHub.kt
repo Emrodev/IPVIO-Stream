@@ -215,6 +215,9 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
         HubCtx(nav, live, onPlay, { t -> tab = t; HubMemory.tab = t; jump++ }, if (preview) SPORT_SAMPLE_CHANNEL else null)
     }
 
+    // T-754: a saved filter that opens its tab moves the cursor there, like every jump inside the hub
+    remember(filter) { HubSavedFilters(ctx, filter, { tab }) { t -> tab = t; HubMemory.tab = t; jump++ }.also { filter.saved = it } }
+
     // Today's games of all active leagues, each league with its own refresh interval
     val leaguesKey = SportLeagues.off.joinToString("|")
     val feedState = produceState(SportFeed.State(emptyList(), 0, 0), leaguesKey, General.sportLive, retry, preview) {
@@ -363,6 +366,7 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
         }
     }
     hub.menuFor?.let { HubGameMenu(it, hub) }
+    SavedFilterWindows(filter)
     }
 }
 
