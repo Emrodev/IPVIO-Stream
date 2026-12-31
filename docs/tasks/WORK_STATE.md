@@ -5,6 +5,39 @@
 - Open: T-745 (order) not there; the branch of T-746 has its own "one channel per game" logic, to compare when both are merged.
 - Next: device steps of the task file.
 
+## UPDATE 2026-12-31 - T-748 knockout rounds, step 1 (branch feature/t-748-knockout-rounds)
+
+- Implemented: tab "Knockout" on the page of a soccer cup or tournament (`SportBracketLogic.kt`, `SportBracket.kt`), B-1160, TESTING T748, task file `T-748-knockout-rounds.md` (choices made, device steps).
+- Run here: `testDebugUnitTest` 5,320 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested.** No pull request.
+- Open: the match page shows the note of the service (for example "... advance 5-3 on aggregate") also with "Hide results" on, existing behaviour, belongs to T-742. Step 2 (drawn tree) is decided after step 1 was seen on a TV.
+- Next: device steps of the task file.
+
+## UPDATE 2026-12-31 - T-750d fast start on Live TV, Movies and Series (branch claude/t742d-snapshot-start-pages)
+
+- `docs/tasks/T-750d-snapshot-start-pages.md`, B-1164, TESTING T750d. Step d of the plan "Home at once at every start" (now T-750, a = B-1165, b to d = B-1162 to B-1164; the branch keeps the old number). Two commits (d1, d2).
+- Run here: see the task file. **Not device tested.** Next: device steps of the task file.
+- Merge with T-750a and T-750c: two points under "Merge notes" in the task file. Next free: T-750, B-1165.
+
+## UPDATE 2026-12-31 - T-750c fast start with several playlists (branch claude/t742c-snapshot-multi-playlist)
+
+- `docs/tasks/T-750c-snapshot-multi-playlist.md`, B-1163, TESTING T750c. Step c of the plan "Home at once at every start" (now T-750; the branch name keeps the old number, as does the first commit). Steps a, b and d run in parallel sessions on the same files.
+- **Not device tested.** Next: device steps of the task file.
+
+## UPDATE 2026-12-31 - T-750b read ahead while "Who's watching?" is on screen (branch claude/t742b-read-ahead-profile-pick)
+
+- `docs/tasks/T-750b-read-ahead-profile-pick.md`, B-1162, TESTING T750b. Step b of the start plan (T-750); steps a, c and d run in other sessions on their own branches.
+- Numbers: first T-742b / B-1155; the Sports Hub plans (entry below) took them, so now T-750b / B-1162 as in the plan file of step a. The branch name keeps t742b.
+- Run here: `testDebugUnitTest` 5,313 tests, 0 failed, 3 skipped (`StartupLogicTest` 38 of them); behaviour-check, ui-check, focus-check, untranslated-check, protected-check and english-check clean. No APK built, Android Lint not run. **Not device tested.**
+- Next: device steps of the task file.
+
+## UPDATE 2026-12-31 - T-750a the log says why a start was slow (branch claude/t742a-start-reason-log)
+
+- Plan `T-750-instant-home-PLAN.md`, approved 2026-12-31, one session per step (a to d in parallel). Step a implemented: B-1165, TESTING T750a.
+- Run here: `testDebugUnitTest` 5,313 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested.** No website row (diagnostics lines only).
+- Numbers: the plan was renumbered to T-750 (a = B-1165, b to d = B-1162 to B-1164, TESTING T750a to T750d), because T-742 to T-748 and B-1154 to B-1160 belong to the Sports Hub plans. The branch name keeps t742a. Next free: T-750, B-1165.
+- With T-750c: `readHomeSnapshot` then reads with several playlists too, so the reason "several playlists" goes away there.
+- Next: device steps of step a in the plan file; then the log decides the order of the other steps.
+
 ## UPDATE 2026-12-31 - T-742 "Hide results" on the game page (branch feature/t-742-hide-results-complete)
 
 - Implemented: `docs/tasks/T-742-hide-results-complete.md` (decisions, additions, limits), B-1154 (B-357 text corrected), TESTING T742.

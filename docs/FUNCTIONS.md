@@ -171,6 +171,7 @@ Scores, schedules, tables, teams and players come from ESPN, an unofficial sourc
 | Running games over the live picture (score, minute, channel; OK switches) | Live TV player: menu, optional button "Games", color key | menu only |
 | Match Center: events, statistics, lineups, head to head | OK or hold OK on a game | – |
 | Assign a channel to a game | Page of the game | automatic |
+| Knockout rounds of a cup or tournament: pairs, both legs, who went through | Page of the competition > **Knockout** | shown once a knockout round has started |
 | Hide results (scores of finished games, their game page and the phone remote) | **Settings > Sports Hub** | off |
 | Show one hidden result | **Show result** on the page of the game | – |
 | Finished games from the archive | **Sports > Archive** | – |
