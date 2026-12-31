@@ -7,7 +7,7 @@ import kotlin.math.abs
  * No Android imports (`SportRowLogicTest`).
  */
 object SportRowLogic {
-    /** Height of a row with its thin line, and of a heading with the gap above its panel, in dp. */
+    /** Heights in dp: a row with its thin line, a heading, the gap between two panels. */
     const val ROW = 39
     const val HEAD = 16
     const val GAP = 4

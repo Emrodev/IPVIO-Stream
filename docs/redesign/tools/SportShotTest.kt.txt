@@ -33,7 +33,7 @@ abstract class SportShotBase : AppShotBase() {
     /** T-749 (step 2): what a line of a game has to stand: long names, long scores, an event without teams, called off, many competitions with one game. Call after [seedSport]. */
     protected fun seedEdges() {
         val h = 3600L
-        val long = "Spielgemeinschaft Wellenbrook-Uferstadt-Marschfeld und Umgebung"
+        val long = "Wellenbrook-Uferstadt-Marschfeld United and Surroundings"
         val field = listOf(SportData.Entrant("1", "Jella Osterkamp", null, "-12", ""), SportData.Entrant("2", "Tede Moorbach", null, "-10", ""))
         val list = listOf(
             g("e1", "Nordliga", 1, now - h, "90'+11", t("SG $long", "WEL", "1f6feb", "2"), t("TSV Halvern", "HAL", "d29922", "1")),
@@ -41,9 +41,9 @@ abstract class SportShotBase : AppShotBase() {
             g("e3", "Nordliga", 0, now + h, "", t("SV Marschfeld", "MAR", "1f6feb"), t("TSV $long", "HEI", "da3633"), "STATUS_CANCELED"),
             g("e4", "Inselpokal", 1, now - h, "Day 2 - Session 3 Stumps", t("CC Dünenhof", "DUE", "1f6feb", "312/7 (48.2/50 ov, target 341)"), t("CC Leuchtfeuer", "LEU", "da3633", "340/9")),
             g("e5", "Inselpokal", 0, now + 2 * h, "", t("CC Nordkap", "NOR", "1f6feb"), t("CC Tating", "TAT", "da3633"), "STATUS_POSTPONED"),
-            SportData.Game("e6", "Eisliga", "Golf", now - h, 1, "Round 2 - Suspended", t("", ""  , "1f6feb"), t("", "", "1f6feb"), solo = true, title = "Offene Meisterschaft der Nordseeinseln im Dünengolf für Damen und Herren", field = field, group = "Dünengolf-Tour der Nordseeinseln mit einem langen Namen, der nicht in eine Spalte passt"),
-            SportData.Game("e7", "Eisliga", "Golf", now + h, 0, "", t("", "", "1f6feb"), t("", "", "1f6feb"), solo = true, title = "Großer Preis von Halvern", group = "Rennserie"),
-        ) + (1..12).map { k -> SportData.Game("c$k", "Hallenliga", "Basketball", now + (2 + k) * h, 0, "", t("BC Tating $k", "TA$k", "1f6feb"), t("BG Jever $k", "JE$k", "da3633"), group = "Kreispokal $k") }
+            SportData.Game("e6", "Eisliga", "Golf", now - h, 1, "Round 2 - Suspended", t("", "", "1f6feb"), t("", "", "1f6feb"), solo = true, title = "Open Championship of the Northern Islands in Dune Golf for Everyone", field = field, group = "Dune Golf Tour of the Northern Islands with a long name that does not fit into one column of the list"),
+            SportData.Game("e7", "Eisliga", "Golf", now + h, 0, "", t("", "", "1f6feb"), t("", "", "1f6feb"), solo = true, title = "Grand Prix of Halvern", group = "Race Series"),
+        ) + (1..12).map { k -> SportData.Game("c$k", "Hallenliga", "Basketball", now + (2 + k) * h, 0, "", t("BC Tating $k", "TA$k", "1f6feb"), t("BG Jever $k", "JE$k", "da3633"), group = "District Cup $k") }
         SportData.LEAGUES.forEach { l -> cache<String, Pair<Long, List<SportData.Game>>>(SportData)[l.path + "|" + SportData.ymd(0, General.zone())] = far to list.filter { it.league == l.name } }
     }
 

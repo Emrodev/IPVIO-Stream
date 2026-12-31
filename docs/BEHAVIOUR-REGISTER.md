@@ -3192,6 +3192,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 ### B-352 Sports Hub Live: one flat list with the competition in each row (T-262c)
 
 - Expected: "Show all" at "On now" opens all running games as one list: favourites first, then popular competitions; a choice of the competition at the top right (T-390, before: the Live tab).
+- T-749: in the view "New" the games stand in one panel per competition (B-1168); the first game of this order decides which competition comes first. The flat list belongs to "Classic".
 - Marker: `internal fun HubLive(` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
 - Marker: `SportFilterLogic.liveOrder(` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
 - Marker: `fun <T> liveOrder(` in `app/src/main/java/com/ipvio/stream/SportFilterLogic.kt`
@@ -3201,6 +3202,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 ### B-353 Sports Hub Schedule: day chips, full-date heading and a flat list by kick-off time (T-262d)
 
 - Expected: Schedule: day row from 7 days back to 14 days ahead with a calendar button, heading with the full date, the games by kick-off time. A running game of yesterday is refreshed too (T-390). A sport without a calendar says so instead of "no games".
+- T-749: in the view "New" the games are grouped by competition, by kick-off time inside each (B-1168). The flat list belongs to "Classic" and to "League" off.
 - Marker: `internal fun HubSchedule(` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
 - Marker: `SportFilterLogic.scheduleChips(` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
 - Marker: `fun <T> scheduleOrder(` in `app/src/main/java/com/ipvio/stream/SportFilterLogic.kt`
@@ -3324,6 +3326,7 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follow the new code._
 
 - Expected: one row for a game everywhere in the hub (T-390): time or live minute, competition, home, score, away, star and bell, channel by name. Scores stand in columns with digits of equal width; a long cricket score stands under the names. OK opens the page of the game, Menu key or long OK opens the menu (watch, remind, page). Before, OK on a running game started its channel at once.
+- T-749: in the lists of the view "New" a game is the scoreboard row of B-1168; a long cricket score stands in the score column. This row stays on the page of a team and on a fight card, and the cell of T-403 in "Classic".
 - Marker: `internal fun HubGameRow(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `internal fun HubDropdown(` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
 - Marker: `fun longScore(home: String?, away: String?): Boolean` in `app/src/main/java/com/ipvio/stream/SportFilterLogic.kt`
@@ -3337,6 +3340,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follow the new code._
 
 - Expected: the rows of the Schedule are the shared game rows (see B-367); the first column shows the time, the live minute, or the status as text.
+- T-749: in the view "New" the rows are those of B-1168, with the same first column.
 - Marker: `internal fun GameCell(g: SportData.Game, hub: HubCtx` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
 - Marker: `internal fun HubDayChip(` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
 - Marker: `internal fun HubDayBar(` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
@@ -3351,6 +3355,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follow the new code._
 
 - Expected: the featured game has one main button that follows the state (watch, switch to the channel, looking for a channel, assign channel) and "Go to game". On a weak device it is a plain surface without team colours.
+- T-749: the colours of the teams behind the featured game are drawn in "Classic" only.
 - Marker: `internal fun HubHero(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `internal fun HubGameCell(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `internal fun HubLeagueTile(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
@@ -4379,7 +4384,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-482 Sports Hub: compact layout, two columns (T-403)
 
 - Expected: games stand in two columns (one on a phone held upright or beside an open page): time or minute, both teams with the score, below competition and channel. The featured game is a low strip. On a 960x540 TV the overview shows at least 14 games at once and the schedule at least 16. OK opens the page of the game, Menu or long OK its menu; on touch a play or bell key stands in the cell.
-- T-749: the limits of 14 and 16 games hold in both views in the size "Compact" (counted in pictures of the new view: overview 17, schedule 22; "Classic" 19 and 24).
+- T-749: the limits of 14 and 16 games hold in both views in the size "Compact" (counted in pictures of the new view: overview 15, schedule 20 since step 2, before 17 and 22; "Classic" 19 and 24). In the new view the number depends on the competitions of the day (B-1168).
 - Marker: `internal fun HubGameCell(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `internal fun <T> LazyListScope.hubCells(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `internal fun hubColumns(): Int` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
@@ -6041,6 +6046,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Expected (cursor): on Live, Overview, Schedule and Archive the cursor stays on its game when games are added or leave above it, and stays in sight. In the menu of a game it stays on its action when a channel is found.
 - Expected (channel window): a playlist refresh during a search shows the hits of the new list.
 - Expected (archive): a search without any guide is repeated when a guide is loaded. The league page follows running scores. "Try again" on a team page moves the cursor to the tabs and shows the loading line.
+- T-749: the same in the panels of the view "New", also when a panel above begins, grows or goes (B-1168).
 - Marker: `value?.of(p.ordered) == null` in `app/src/main/java/com/ipvio/stream/SportChannelPicker.kt`
 - Marker: `SportListLogic.holdRow(it, rows, HubCellFocus.held, key)` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `if (read) SportArchiveMemory.finish(day)` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
@@ -7585,6 +7591,22 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `if (room > 0 && chosen[1] > 0) scroll.scrollTo(SportFrameLogic.inView(` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
 - Test steps (**not device tested**): see "Step 1: device steps" in `docs/tasks/T-749-sports-hub-own-app.md`.
 - Status: JVM `SportFrameLogicTest`, `SportLayoutTest`, `DictT749Test`; key runs and pictures with Robolectric (TV, phone, tablet); **not device tested**.
+
+### B-1168 Sports Hub: games as scoreboard rows in one panel per competition (T-749, step 2)
+
+- Expected ("New" only): on Overview, Live, Schedule, Favorites, Archive and the league page a game is one row: time, minute or status (day below); both teams one below the other with the scores in one column; star and bell; channel or archive channel. A long name ends with "…". On a phone and beside an open page the channel stands below the teams.
+- The games of a competition stand in one panel with thin lines, its name is the heading and is not repeated in the rows. Small competitions stand side by side, so one can stand up to two places before its first game. "League" off: one panel in the earlier order, no headings. A league page and "Today for you" have no headings.
+- A game without a channel leaves the place empty; the search for a channel stays visible while the game runs; its page still says "No matching channel found". The switches for crests, channel and league, "Hide results" (a dash at both teams), the touch key and the menu work as before. The featured game has no glow.
+- The cursor stays on its game when games begin, end or are filtered out, also when it changes its column or its panel moves; when the game itself goes, the cursor goes to a neighbour. Left and Right where nothing stands beside a game go to the nearest game of the other column.
+- "Classic" keeps its cells, order, texts and glow.
+- Marker: `fun <T> arrange(groups: List<Group<T>>, columns: Int): List<Group<T>>` in `app/src/main/java/com/ipvio/stream/SportRowLogic.kt`
+- Marker: `if (hubBoard()) return HubBoardRow(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
+- Marker: `if (!lay.board) return hubCells(list, lay.per, key, modifier, cell)` in `app/src/main/java/com/ipvio/stream/SportRows.kt`
+- Marker: `SportListLogic.holdRow(SportListLogic.rowKeys(rows, key), rows, HubCellFocus.held, key)` in `app/src/main/java/com/ipvio/stream/SportRows.kt`
+- Marker: `key(if (g == null) k else id(g)) {` in `app/src/main/java/com/ipvio/stream/SportRows.kt`
+- Marker: `val keys = lay.order(shown).map { it.key }` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Test steps (**not device tested**): see "Step 2: device steps" in `docs/tasks/T-749-sports-hub-own-app.md`.
+- Status: JVM `SportRowLogicTest`, `SportTouchLogicTest`; key runs and pictures with Robolectric (TV, phone, tablet); **not device tested**.
 
 ### B-1158 Sports Hub: conference, several running games side by side (T-746)
 

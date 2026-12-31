@@ -1,3 +1,11 @@
+## UPDATE 2026-12-31 - T-749 step 2, scoreboard rows of the Sports Hub (branch feature/t-749-2-game-row, session 5 of 12)
+
+- **Step 2 is built** on top of step 1 (pull request #681, merge that one first), draft pull request into `dev`, **not device tested**, not merged. Plan, critique
+  (26 before, 29 of 40 after), audit (16 of 20), counts, file list and device steps are in `docs/tasks/T-749-sports-hub-own-app.md`; B-1168, TESTING T749b.
+- Sessions 8 and 10 build on this branch: `hubCells(list, hubLayout(), ...)` with the plain list, `lay.order(list)` only for the cursor rules (`SportRows.kt`).
+- The key runs of `SportFocusTest` follow `SHOT_LOOK` now; before, a tab on its own was always drawn in "Classic".
+- Open: the maintainer has not approved the plan and the four answers of step 2 ("decisions for the maintainer to confirm"). Android Lint not run locally, speed not measured.
+
 ## UPDATE 2026-12-31 - T-749 step 1, frame of the Sports Hub and "Classic" (branch feature/t-749-1-frame, session 1 of 12)
 
 - Decided by the maintainer: navigation **on top only** (no side navigation, no `navPos`), the new view is the default for everyone, "Classic" keeps the

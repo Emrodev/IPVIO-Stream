@@ -178,7 +178,7 @@ Scores, schedules, tables, teams and players come from ESPN, an unofficial sourc
 | Show one hidden result | **Show result** on the page of the game | – |
 | Finished games from the archive | **Sports > Archive** | – |
 | Order, show or hide tabs and sections, first tab, size | **Customize Sports Hub** | **Overview** first |
-| View of the hub: "New" with the same two lines on every tab, or "Classic" as before | **Settings > Sports Hub > Sports Hub view**, **Customize Sports Hub** | New |
+| View of the hub: "New" with the same two lines on every tab and the games in one panel per competition, or "Classic" as before | **Settings > Sports Hub > Sports Hub view**, **Customize Sports Hub** | New |
 
 ## Organize and protect
 
