@@ -467,8 +467,10 @@ fun HomeScreen(
     // T-285c: at a cold start the home page builds its rows from the home snapshot until the full list is there; T-749d: Movies,
     // Series and Live TV too
     val snap = PlaylistStore.homeSnap
+    // T-749c: with several playlists the snapshot stays while only the active one is in memory
+    val holding = PlaylistStore.homeSnapHold && allRaw.isNotEmpty()
     val useSnap = HomeSnapshotLogic.use(
-        tab, allRaw.isEmpty(), startupPending, snap != null, PlaylistStore.loading && PlaylistStore.heavy,
+        tab, allRaw.isEmpty() || (holding && tab != HomeSnapshotLogic.LIVE_TAB), startupPending,   // T-749d: Live TV shows the list at once snap != null, !holding && PlaylistStore.loading && PlaylistStore.heavy,
         PlaylistStore.langAsk != null || PlaylistStore.contentAsk != null, PlaylistStore.error != null,
         reparsing = PlaylistStore.reparse,   // T-367: after a profile switch the snapshot shows while the stored list is parsed again
         areaFiltered = areaK.isNotEmpty()
@@ -561,7 +563,7 @@ fun HomeScreen(
         }
         if (!HomeSnapshotLogic.liveEarlyWanted(data.partial, tab, true)) return@produceState
         // The database check of the start takes about 0.25 s: a press on the Live TV key before it waits for the key (dbKey is state)
-        if (PlaylistStore.dbKey == null) snapshotFlow { PlaylistStore.dbKey != null }.first { it }
+        if (PlaylistStore.snapDbKey == null) snapshotFlow { PlaylistStore.snapDbKey != null }.first { it }
         val t0 = SpeedLog.now()
         value = withContext(BgWork.io) {
             val adult = Parental.hideAdult
@@ -578,11 +580,15 @@ fun HomeScreen(
     LaunchedEffect(computing, data.byId.isEmpty()) {
         if (!computing && data.byId.isNotEmpty()) {
             SpeedLog.milestone("U1", data.byId.size, if (data.partial) "titles (snapshot)" else "titles")
+            if (data.partial) PlaylistStore.snapShown = true   // T-749a
             if (StartGate.homeShownAtMs == 0L) StartGate.homeShownAtMs = android.os.SystemClock.uptimeMillis()   // T-318b
             StartGate.homeShown = true   // T-313: background jobs of a weak device may start now
             HomeMemory.noteOnce(ctx)   // T-307a: one Diagnostics line with the memory 3 s later
         }
     }
+    // T-749a: the first Home rows built from the whole list, so their time is measured when U1 came from the snapshot
+    val wholeRows = tab == 0 && !computing && !data.partial && data.byId.isNotEmpty()
+    LaunchedEffect(wholeRows) { if (wholeRows) SpeedLog.milestone("U5", data.byId.size) }
     val live = data.live
     val movies = data.movies
     val series = data.series
@@ -669,8 +675,8 @@ fun HomeScreen(
     val snapPlay: (Item) -> Unit = { i -> if (data.partial) { snapWait = HomeSnapshotLogic.Pending(HomeSnapshotLogic.Action.PLAY, i.id); stillLoading() } else onPlayNow(i) }
     val snapResume: (Entry, Item) -> Unit = { e, i -> if (data.partial) { snapEntry = e; snapWait = HomeSnapshotLogic.Pending(HomeSnapshotLogic.Action.RESUME, i.id); stillLoading() } else onResume(e, i) }
     // T-287: with only the snapshot on screen, "Show all" (a database list) and the categories open when the playlist database can be read
-    val snapBrowse: (BrowseReq) -> Unit = { r -> if (HomeSnapshotLogic.browseAllowed(data.partial, PlaylistStore.dbKey != null, r.db != null)) onBrowse(r) else stillLoading() }
-    val snapCats: (CatReq) -> Unit = { r -> if (HomeSnapshotLogic.categoriesAllowed(data.partial, PlaylistStore.dbKey != null)) onCategories(r) else stillLoading() }
+    val snapBrowse: (BrowseReq) -> Unit = { r -> if (HomeSnapshotLogic.browseAllowed(data.partial, PlaylistStore.snapDbKey != null, r.db != null)) onBrowse(r) else stillLoading() }
+    val snapCats: (CatReq) -> Unit = { r -> if (HomeSnapshotLogic.categoriesAllowed(data.partial, PlaylistStore.snapDbKey != null)) onCategories(r) else stillLoading() }
     LaunchedEffect(data, snapWait) {
         val p = snapWait ?: return@LaunchedEffect
         val title: Item
@@ -678,8 +684,8 @@ fun HomeScreen(
             // T-287: only the snapshot is there: the title is looked up by id in the playlist database (parental control, private
             // categories and the language choice applied); not found or no database: the click stays held for the full list (T-285c)
             // A click before the database check of the start (about 0.25 s) waits for it here; the full list arriving first cancels this
-            if (PlaylistStore.dbKey == null) snapshotFlow { PlaylistStore.dbKey != null }.first { it }
-            if (HomeSnapshotLogic.route(true, PlaylistStore.dbKey != null) != HomeSnapshotLogic.Route.DATABASE) return@LaunchedEffect
+            if (PlaylistStore.snapDbKey == null) snapshotFlow { PlaylistStore.snapDbKey != null }.first { it }
+            if (HomeSnapshotLogic.route(true, PlaylistStore.snapDbKey != null) != HomeSnapshotLogic.Route.DATABASE) return@LaunchedEffect
             val t0 = SpeedLog.now()
             val hit = withContext(BgWork.io) { runCatching { snapshotTitle(p.id) }.getOrNull() }
             if (HomeSnapshotLogic.afterLookup(hit != null) != HomeSnapshotLogic.Outcome.OPEN || hit == null) return@LaunchedEffect
@@ -963,13 +969,15 @@ fun HomeScreen(
     if (series.isNotEmpty()) lastSeries[0] = series.size
     val movieCount = snapCounts?.movies ?: if (movies.isEmpty() && PlaylistStore.loading) lastMovies[0] else movies.size
     val seriesCount = snapCounts?.series ?: if (series.isEmpty() && PlaylistStore.loading) lastSeries[0] else series.size
+    // T-749c: with several playlists no counts over the snapshot: only the active one's are stored, the merged ones follow
+    val noCounts = remember(data.partial) { data.partial && PlaylistStore.extraUrls(ctx).isNotEmpty() }
     // T-212c: the style decides between the areas' own hues and the neutral tone (DS.tileTone)
     val tLive = DS.tileTone(DS.TileLive); val tMovies = DS.tileTone(DS.TileMovies); val tSeries = DS.tileTone(DS.TileSeries)
     val tFavs = DS.tileTone(DS.TileFavorites); val tMyList = DS.tileTone(DS.TileMyList)
     val tiles = listOf(
-        QuickTile("Live TV", "$liveCount Sender", 3, tLive) { onTab(3) },
-        QuickTile("Filme", "$movieCount Filme", 1, tMovies) { onTab(1) },
-        QuickTile("Serien", "$seriesCount Serien", 2, tSeries) { onTab(2) },
+        QuickTile("Live TV", if (noCounts) "" else "$liveCount Sender", 3, tLive) { onTab(3) },
+        QuickTile("Filme", if (noCounts) "" else "$movieCount Filme", 1, tMovies) { onTab(1) },
+        QuickTile("Serien", if (noCounts) "" else "$seriesCount Serien", 2, tSeries) { onTab(2) },
         QuickTile("Favoriten", "Deine Auswahl", 7, tFavs) { onTab(MenuLogic.FAVS) },
         QuickTile("Meine Liste", "${watchList.count { it.kind != Kind.LIVE }} Titel", 8, tMyList) { onTab(MenuLogic.MYLIST) }
     )
@@ -1166,8 +1174,9 @@ fun HomeScreen(
     // T-285c: keep the home snapshot up to date: what the home page shows now, written a few seconds after it changed.
     // T-338: on every tab, not only on Home: after a playlist load the next start must find a snapshot even when the app was
     // left on another tab (the inputs below do not depend on the tab; the big picture's candidates are the home page's own)
-    LaunchedEffect(data, dbLists, homeCandidates, histHome, watchHome, favLiveHome, favVod, resumeList, areaK) {
-        if (!HomeSnapshotLogic.writeWanted(all.isEmpty(), data.partial, PlaylistStore.sourceNames.size, PlaylistStore.sublistOn, areaK.isNotEmpty()))
+    // T-749c: also when the shown playlists change while the rows stay the same: the header names them
+    LaunchedEffect(data, dbLists, homeCandidates, histHome, watchHome, favLiveHome, favVod, resumeList, areaK, PlaylistStore.sourceUrls) {
+        if (!HomeSnapshotLogic.writeWanted(all.isEmpty(), data.partial, PlaylistStore.sublistOn, areaK.isNotEmpty()))
             return@LaunchedEffect
         val profile = Profiles.active   // the profile these rows belong to (a switch changes it before the old process ends)
         delay(HomeSnapshotLogic.WRITE_DELAY_MS)

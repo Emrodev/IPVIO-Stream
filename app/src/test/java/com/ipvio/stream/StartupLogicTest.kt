@@ -140,4 +140,60 @@ class StartupLogicTest {
         assertFalse("a playlist sent from the phone loads", StartupLogic.startAfterRecovery(adding = true, used = false, loading = true, listShown = false))
         assertFalse("a list is shown", StartupLogic.startAfterRecovery(adding = false, used = false, loading = false, listShown = true))
     }
+
+    // T-749b: read ahead while "Who's watching?" is on screen
+
+    @Test fun startWithoutTheQuestionReadsAheadAsBefore() {
+        assertTrue(StartupLogic.readAhead(question = false, listInMemory = false, loading = false))
+        assertTrue(StartupLogic.readAhead(question = false, listInMemory = true, loading = true))
+    }
+
+    @Test fun theQuestionReadsAheadOnlyWithoutAListInMemory() {
+        assertTrue(StartupLogic.readAhead(question = true, listInMemory = false, loading = false))
+        assertFalse(StartupLogic.readAhead(question = true, listInMemory = true, loading = false))
+        assertFalse(StartupLogic.readAhead(question = true, listInMemory = false, loading = true))
+    }
+
+    @Test fun storedCombineSeasonsCounts() {
+        assertTrue(StartupLogic.mergeSeasons(stored = true, savedPlaylist = true))
+        assertFalse(StartupLogic.mergeSeasons(stored = false, savedPlaylist = false))
+    }
+
+    @Test fun combineSeasonsWithoutAStoredValueIsOnForNewInstallsOnly() {
+        assertTrue(StartupLogic.mergeSeasons(stored = null, savedPlaylist = false))
+        assertFalse(StartupLogic.mergeSeasons(stored = null, savedPlaylist = true))
+    }
+
+    @Test fun memoryWarningWhileTheQuestionIsOpenDropsTheReadAhead() {
+        val g = ReadAheadGate()
+        g.begin(question = true)
+        assertFalse(g.dropped)
+        assertTrue(g.memoryWarning())
+        assertTrue(g.dropped)
+    }
+
+    @Test fun memoryWarningAfterTheAnswerKeepsTheReadAhead() {
+        val g = ReadAheadGate()
+        g.begin(question = true)
+        g.answered()
+        assertFalse(g.memoryWarning())
+        assertFalse(g.dropped)
+    }
+
+    @Test fun memoryWarningAtAStartWithoutTheQuestionKeepsTheReadAhead() {
+        val g = ReadAheadGate()
+        g.begin(question = false)
+        assertFalse(g.memoryWarning())
+        assertFalse(g.dropped)
+    }
+
+    @Test fun theNextReadAheadStartsAfresh() {
+        val g = ReadAheadGate()
+        g.begin(question = true)
+        g.memoryWarning()
+        g.answered()
+        assertTrue(g.dropped)   // a read still running stays unwanted
+        g.begin(question = false)
+        assertFalse(g.dropped)
+    }
 }
