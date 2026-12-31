@@ -195,7 +195,7 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
         if (wasPreview && !preview) tab = SportHubLogic.resolve(tab, layout.hidden, layout.tabOrder)
         wasPreview = preview
     }
-    val filter = remember { HubFilter(SportHubPrefs.sports, HubMemory.favOnly) { s, f -> SportHubPrefs.pickSports(ctx, s); HubMemory.favOnly = f } }
+    val filter = remember { HubFilter(SportHubPrefs.sports, HubMemory.favOnly, SportHubPrefs.mine, { SportHubPrefs.setMine(ctx, it) }) { s, f -> SportHubPrefs.pickSports(ctx, s); HubMemory.favOnly = f } }
     var quickOpen by remember { mutableStateOf(false) }   // T-262h: quick settings panel
     var retry by remember { mutableIntStateOf(0) }
     val nav = remember { HubNav().also { n -> if (!preview) { HubMemory.keep.forEach { n.open(it) }; HubMemory.keep = emptyList() } } }
@@ -261,7 +261,8 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
         while (!preview) {
             val now = System.currentTimeMillis() / 1000
             // T-490: the scan takes seconds with a large guide, so it runs below the screen's priority; the slots are sorted there too
-            withContext(BgWork.io) { SportWatch.setSlots(SportLogic.current(SportWatch.guideScan(live, now), now, 48 * 3600L)) }
+            val guide = Xmltv.channelCount
+            withContext(BgWork.io) { SportWatch.setSlots(SportLogic.current(SportWatch.guideScan(live, now), now, 48 * 3600L)); SportWatch.markScanned(live, guide) }   // T-743
             delay(60_000)
         }
     }

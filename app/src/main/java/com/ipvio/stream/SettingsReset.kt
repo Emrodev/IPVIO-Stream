@@ -123,6 +123,7 @@ object SettingsReset {
         SportHubPrefs.setJump(ctx, true)
         SportHubPrefs.setHideResults(ctx, false)
         SportHubPrefs.setShowField(ctx, true)
+        SportHubPrefs.setMine(ctx, false)   // T-743
         SportAlerts.resetSettings(ctx)
         DiscoverStore.resetSettings(ctx)
         // Only when changed: both setters also wake the download engine. The storage location is not touched (it moves files).

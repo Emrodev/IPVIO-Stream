@@ -158,19 +158,26 @@ internal fun HubTabs(tabs: List<String>, cur: String, first: FocusRequester? = n
     }
 }
 
-/** Chosen sports and "Favorites only" of the hub, with the number of entries per sport on the open tab. Every tab reads the same choice. */
-internal class HubFilter(sports: Set<String>, favOnly: Boolean, private val changed: (Set<String>, Boolean) -> Unit) {
+/** Chosen sports, "Favorites only" and "On my channels" of the hub, with the number of entries per sport on the open tab. Every tab reads the same choice. */
+internal class HubFilter(
+    sports: Set<String>, favOnly: Boolean, mine: Boolean = false, private val mineChanged: (Boolean) -> Unit = {},
+    private val changed: (Set<String>, Boolean) -> Unit
+) {
     /** Empty = "All sports". */
     var sports by mutableStateOf(sports)
         private set
     var favOnly by mutableStateOf(favOnly)
         private set
+    /** T-743: only games the user can watch ([SportOnlyMine]); stored, unlike "Favorites only". */
+    var mine by mutableStateOf(mine)
+        private set
     /** Entries per sport on the open tab; the tab writes it ([Counts]). */
     var counts by mutableStateOf<Map<String, Int>>(emptyMap())
-    val active: Boolean get() = sports.isNotEmpty() || favOnly
+    val active: Boolean get() = sports.isNotEmpty() || favOnly || mine
     fun pick(sports: Set<String>, favOnly: Boolean = this.favOnly) { this.sports = sports; this.favOnly = favOnly; changed(sports, favOnly) }
     fun toggle(sport: String) = pick(SportHubLogic.toggleSport(sports, sport, SportHubPrefs.SPORT_KEYS))
-    fun reset() = pick(emptySet(), false)
+    fun pickMine(on: Boolean) { mine = on; mineChanged(on) }
+    fun reset() { pick(emptySet(), false); pickMine(false) }
 
     @Composable
     fun Counts(now: Map<String, Int>) = SideEffect { if (counts != now) counts = now }
@@ -192,7 +199,8 @@ internal fun sportName(key: String): String = if (key == SPORT_OTHER) "Sonstige"
 internal fun HubFilterButton(filter: HubFilter) {
     var open by remember { mutableStateOf(false) }
     val label = SportFilterLogic.filterLabel(
-        filter.sports.map { Lang.tr(sportName(it)) }, filter.favOnly, Lang.tr("Alle Sportarten"), Lang.tr("Sportarten"), Lang.tr("Nur Favoriten"), Lang.tr("Favoriten"))
+        filter.sports.map { Lang.tr(sportName(it)) }, filter.favOnly, Lang.tr("Alle Sportarten"), Lang.tr("Sportarten"), Lang.tr("Nur Favoriten"), Lang.tr("Favoriten"),
+        filter.mine, Lang.tr(ONLY_MINE), Lang.tr(ONLY_MINE_SHORT))
     Box {
         HubChip(label, null, filter.active, Modifier.widthIn(max = 190.dp), icon = FIcon.Genre, caret = true) { open = true }
         if (open) SportPopup(filter) { open = false }
@@ -217,6 +225,7 @@ private fun SportPopup(filter: HubFilter, onDismiss: () -> Unit) {
                     OptionRow(Lang.tr(sportName(k)) + (SportFilterLogic.chipCount(filter.counts[k] ?: 0)?.let { "  ·  $it" } ?: ""), k in filter.sports) { filter.toggle(k) }
                 }
                 item(key = "fav") { OptionRow(Lang.tr("Nur Favoriten"), filter.favOnly, icon = AIcon.StarOutline) { filter.pick(filter.sports, !filter.favOnly) } }
+                item(key = "mine") { OptionRow(Lang.tr(ONLY_MINE), filter.mine, icon = AIcon.Live) { filter.pickMine(!filter.mine) } }
             }
         }
     }
