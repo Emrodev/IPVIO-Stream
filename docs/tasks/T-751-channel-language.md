@@ -1,6 +1,7 @@
 # T-751 – Sports Hub: channels of a game by language
 
-Session 2 of the maintainer's Sports Hub plan. Plan approved by the maintainer on 2026-12-31.
+Session 2 of the Sports Hub plan. The short plan and the choices below are **not yet confirmed by the maintainer**
+(see "Decisions for the maintainer to confirm").
 IDs: B-1166, TESTING T751. Branch `feature/t-751-channel-language`.
 
 ## Goal
@@ -29,10 +30,18 @@ When several channels show a game, the ones in the user's language come first.
 
 - Order: assigned by hand, audio language, second audio language, app language, unknown, others. Inside a group as before.
 - The language counts before the source: a channel found by its name in the user's language stands before a TV guide hit in
-  another language, so "Watch live" starts it (decision of the maintainer, 2026-12-31).
+  another language, so "Watch live" starts it.
 - Without an audio setting the app language counts, so the order can change for everyone.
-- The language is shown only on the page "Channels for this game", not in the choice window (decision of the maintainer).
+- The language is shown only on the page "Channels for this game", not in the choice window.
 - No setting, no stored key, no request, no new text (language names come from `LangTagLogic.NAMES`). No channel is hidden.
+
+## Decisions for the maintainer to confirm
+
+1. The language counts before the source of a hit (see above), as the session text describes.
+2. No language name in the choice window of the calendar and the Channels tab.
+3. Croatian, Serbian and Bosnian count for the channel tag `yu`.
+4. The app language counts without any audio setting, so the change is visible to all users (CLAUDE.md section 6: a visible
+   effect on existing users needs the maintainer's approval).
 
 ## Not changed
 
