@@ -114,7 +114,23 @@ object PlaylistStore {
     var homeSnap by mutableStateOf<List<Item>?>(null)
         private set
     /** T-285c: the start-up load returned: the snapshot is no longer used (frees its entries also when the load failed). */
-    fun dropHomeSnap() { homeSnap = null }
+    fun dropHomeSnap() { homeSnapHold = false; homeSnap = null }
+    /**
+     * T-742c: several playlists: Home keeps the snapshot also while the active playlist is in memory, until the further ones
+     * are there (at most [HomeSnapshotLogic.HOLD_MS]), so the rows change once and not twice.
+     */
+    var homeSnapHold by mutableStateOf(false)
+        private set
+    /** T-742c: Home no longer waits for the further playlists: the list that is there replaces the snapshot. */
+    private fun releaseSnapHold() {
+        if (!homeSnapHold) return
+        homeSnapHold = false
+        if (rawChannels.isNotEmpty()) homeSnap = null
+    }
+    /** T-742c: the database for clicks over the snapshot: none while Home waits, it holds the active playlist only. */
+    val snapDbKey: Int? get() = if (homeSnapHold) null else dbKey
+    /** T-742c: the playlists in the shown list, the active one first, with the codes each was read with. */
+    @Volatile private var shownSources: List<HomeSnapshotLogic.Source> = emptyList()
     /** T-285c: signature of the snapshot on disk (written again only when the entries change). */
     @Volatile private var homeSig = 0L
 
@@ -413,7 +429,7 @@ object PlaylistStore {
         private set
     /** Notice when a further playlist could not be loaded. */
     var extraError by mutableStateOf<String?>(null)
-    private class Extra(val items: List<Item>, val epg: List<String>, val order: Map<String, Int>)
+    private class Extra(val items: List<Item>, val epg: List<String>, val order: Map<String, Int>, val hidden: Set<String>)
     // T-549: read by [rebuild] in one thread while a load stores the next one in another
     private val extras: MutableMap<String, Extra> = java.util.concurrent.ConcurrentHashMap()
     /** T-548: shown playlists with a new stored copy; [loadExtras] reads them again, also when that is only possible later. */
@@ -1275,9 +1291,9 @@ object PlaylistStore {
     /** T-285c: home snapshot of the playlist in the active profile. */
     private fun homeFile(c: Context, url: String) = File(c.filesDir, HomeSnapshotLogic.fileName(key(url), Profiles.active))
 
-    /** T-285c: the home snapshot files of a playlist in every profile (and what a stopped write left). */
-    private fun homeFiles(c: Context, url: String): List<File> =
-        c.filesDir.listFiles { _, n -> HomeSnapshotLogic.isFileOf(n, key(url)) }?.toList().orEmpty()
+    /** T-285c: the home snapshot files (and what a stopped write left). T-742c: of every playlist, one can hold another's titles. */
+    private fun homeFiles(c: Context): List<File> =
+        c.filesDir.listFiles { _, n -> HomeSnapshotLogic.isSnapshotFile(n) }?.toList().orEmpty()
 
     /** T-285c: deletes the home snapshot files of a deleted profile (all playlists). */
     fun deleteProfileHomeFiles(c: Context, profile: Int) {
@@ -1295,8 +1311,8 @@ object PlaylistStore {
         // T-108 (F52): also what a load stopped by the system left: the temporary episode storage and the key writer's parts
         val left = CatalogDb.filesOf(EpisodeSpillDb.file(c, key(url))) + CatalogDb.filesOf(CatalogDb.tmpFile(c, key(url))) +
             SearchKeysLogic.Writer.partsOf(tmp(Catalog.keysFile(c, key(url)))) + liveOnlyFile(c, url)
-        (main + main.map { tmp(it) } + left + homeFiles(c, url)).forEach { runCatching { it.delete() } }
-        homeSnap = null; homeSig = 0L   // T-285c
+        (main + main.map { tmp(it) } + left + homeFiles(c)).forEach { runCatching { it.delete() } }
+        homeSnapHold = false; homeSnap = null; homeSig = 0L   // T-285c
         SeriesMod.delete(c, key(url))   // T-547: the series dates go with the playlist
         CatalogIndex.delete(c, url)   // T-385: the title index of a Stalker portal goes with the playlist
         NewChannels.delete(c, url)   // T-632
@@ -1312,15 +1328,22 @@ object PlaylistStore {
     fun writeHomeSnapshot(c: Context, all: List<Item>, picked: List<Item>, profile: Int) {
         val u = primaryUrl ?: return
         if (all.isEmpty() || all !== channels || profile != Profiles.active) return
+        // T-742c: the header names the shown combination, so the list must hold exactly that one
+        val sources = shownSources
+        val keys = sources.map { it.key }
+        fun complete() = keys == (listOf(u) + extraUrls(c)).map { key(it) }
         try {
+            if (!complete()) return
+            val header = HomeSnapshotLogic.headerHidden(sources)
             val list = HomeSnapshotLogic.subset(all, picked, { it.id })
-            val s = HomeSnapshotLogic.sig(list.map { it.id })
+            val s = HomeSnapshotLogic.sig(list.map { it.id }, header)
             if (s == homeSig || list.isEmpty()) return
             val t0 = SpeedLog.now()
             val f = File(c.filesDir, HomeSnapshotLogic.fileName(key(u), profile))
             val t = tmp(f)
-            BufferedOutputStream(FileOutputStream(t), 1 shl 16).use { PlaylistCacheIO.write(it, u, list, emptyList(), catOrder, hidden = shownHidden) }
-            if (profile != Profiles.active) { t.delete(); return }
+            BufferedOutputStream(FileOutputStream(t), 1 shl 16).use { PlaylistCacheIO.write(it, u, list, emptyList(), catOrder, hidden = header) }
+            // A playlist deleted or switched off meanwhile: its titles must not be stored again
+            if (profile != Profiles.active || !complete()) { t.delete(); return }
             // T-547: no sync, the snapshot is written often and only an extra: an unreadable one is dropped at the start
             if (!StoredFileLogic.replace(t, f, sync = false)) return
             homeSig = s
@@ -1331,26 +1354,32 @@ object PlaylistStore {
     }
 
     /**
-     * T-285c: reads the home snapshot of the saved playlist (list-preread thread, before the stored list). Only for one playlist
-     * shown on its own without a sublist, and only when it was written with the same language choice and content mode (both
-     * are in the file's header). Parental control is applied again here. A damaged file is deleted.
+     * T-285c: reads the home snapshot of the saved playlist (list-preread thread, before the stored list). Only without a
+     * sublist, and only when it was written with the same language choice and content mode (both are in the file's header).
+     * T-742c: also with several playlists shown, when it was written for exactly this combination. Parental control is applied
+     * again here. A damaged file is deleted.
      */
     private fun readHomeSnapshot(c: Context, u: String, hidden: Set<String>) {
         val f = homeFile(c, u)
         try {
-            if (!f.exists() || extraUrls(c).isNotEmpty() || SublistStore.active(c, key(u)) != null) return
+            if (!f.exists() || SublistStore.active(c, key(u)) != null) return
             val t0 = SpeedLog.now()
-            val r = BufferedInputStream(FileInputStream(f), 1 shl 16).use { PlaylistCacheIO.read(it, u, hidden) } ?: return
-            if (r.hidden != hidden) return
+            val extra = extraUrls(c)
+            val sources = listOf(HomeSnapshotLogic.Source(key(u), hidden)) +
+                extra.map { HomeSnapshotLogic.Source(key(it), PlaylistMode.withMode(c, it, LangFilter.hidden)) }
+            val header = HomeSnapshotLogic.headerHidden(sources)
+            val r = BufferedInputStream(FileInputStream(f), 1 shl 16).use { PlaylistCacheIO.read(it, u, HomeSnapshotLogic.readFilter(sources)) } ?: return
+            if (r.hidden != header) return
             // Parental control only: its state exists before this thread starts. The other filters (broken links, ignored
             // categories) keep Compose state that the first composition creates; creating it on this thread while the first
             // frame is composed ends the app ("state created after the snapshot was taken", seen on a TV). The snapshot is
             // written from the filtered list, and the full list applies every filter a moment later.
             val items = if (Parental.hideAdult) Parental.filter(r.items) else r.items
-            homeSig = HomeSnapshotLogic.sig(r.items.map { it.id })
+            homeSig = HomeSnapshotLogic.sig(r.items.map { it.id }, header)
             if (items.isEmpty() || rawChannels.isNotEmpty()) return
+            homeSnapHold = HomeSnapshotLogic.holdWanted(extra.map { cacheFile(c, it).exists() || gzFile(c, it).exists() })   // T-742c
             homeSnap = items
-            if (rawChannels.isNotEmpty()) homeSnap = null   // the full list came in meanwhile
+            if (rawChannels.isNotEmpty()) { homeSnapHold = false; homeSnap = null }   // the full list came in meanwhile
             SpeedLog.since("S7", "home snapshot read", t0, items.size)
         } catch (e: Throwable) {
             runCatching { f.delete() }
@@ -3283,6 +3312,7 @@ object PlaylistStore {
         extras.keys.retainAll(urls.toSet())
         val ex = urls.mapNotNull { url -> extras[url]?.let { url to it } }
         val names = listOf(nameOf(u)) + ex.map { nameOf(it.first) }
+        val parts = listOf(HomeSnapshotLogic.Source(key(u), shownHidden)) + ex.map { HomeSnapshotLogic.Source(key(it.first), it.second.hidden) }   // T-742c
         // Content mode per playlist (Live only / VOD only) is applied here, before merging
         val m = MultiLogic.merge(listOf(PlaylistMode.filter(c, u, base)) + ex.map { PlaylistMode.filter(c, it.first, it.second.items) }, names)
         val vis = m.visible()
@@ -3299,6 +3329,7 @@ object PlaylistStore {
             merged = m
             sourceNames = names
             sourceUrls = listOf(u) + ex.map { it.first }
+            shownSources = parts
             epgUrls = epg
             catOrder = order
             dbEarly = false   // T-287: the key below is the real one
@@ -3307,7 +3338,7 @@ object PlaylistStore {
             shownNow = next
         }
         if (!there) return   // T-549 (S2-10): emptied meanwhile (another playlist was chosen, this one deleted): its titles do not come back
-        if (vis.isNotEmpty()) homeSnap = null   // T-285c: the full list replaces the home snapshot
+        if (vis.isNotEmpty() && !homeSnapHold) homeSnap = null   // T-285c: the full list replaces the home snapshot
         Catchup.startAll(c, listOf(u to base) + ex.map { it.first to it.second.items })
         // Only refetch the TV guide if addresses or channels have changed
         val es = epg.hashCode().toLong() * 31 + sig(vis.filter { it.kind == Kind.LIVE })
@@ -3374,7 +3405,7 @@ object PlaylistStore {
         if (!network) {
             val head = readHeader(c, u)
             if (head != null && (head.hidden == null || head.hidden == hidden)) {
-                readCache(c, u, hidden)?.let { if (it.items.isNotEmpty()) return Extra(it.items, it.epg, it.order) }
+                readCache(c, u, hidden)?.let { if (it.items.isNotEmpty()) return Extra(it.items, it.epg, it.order, hidden) }
             }
             val gz = gzFile(c, u)
             if (gz.exists()) {
@@ -3385,7 +3416,7 @@ object PlaylistStore {
                     val order = head?.order ?: emptyMap()
                     writeCache(c, u, p.items, epg, order, p.counts, p.bytes, b.hidden)
                     Catchup.saveParsed(c, u, p.catchup)
-                    return Extra(p.items, epg, order)
+                    return Extra(p.items, epg, order, b.hidden)
                 }
             }
         }
@@ -3402,7 +3433,7 @@ object PlaylistStore {
         commitGz(c, u, gzTmp)
         NewChannels.commit(c, u, newch, downloadScope(c, u))   // T-632
         PlaylistRefresh.markForExtra(c, u)   // T-316: this list was downloaded now
-        return Extra(p.items, urls, order)
+        return Extra(p.items, urls, order, b.hidden)
     }
 
     /**
@@ -3816,6 +3847,7 @@ object PlaylistStore {
     /** Ends a load on every way out (done, failed, cancelled) and gives [loadLock] back. */
     private fun endLoad() {
         pre = null   // T-047: an unused read-ahead must not keep the list in memory
+        releaseSnapHold()   // T-742c: no way out of a load leaves Home waiting
         loading = false   // also on cancel: otherwise the loading state (and the screen keep-awake) would stay stuck
         silentRun = false   // T-318d
         heavy = false
@@ -3871,7 +3903,13 @@ object PlaylistStore {
             if (r == Local.FAILED) wholeRead = true
         }
         // Take further simultaneously shown playlists straight from the cache (fast start)
-        if (usedCache) withContext(Dispatchers.IO) { runCatching { loadExtras(c, network = false) }.onFailure { if (it is CancellationException) throw it } }
+        if (usedCache) {
+            // T-742c: Home keeps the snapshot until they are there, but not longer than HOLD_MS
+            val limit = if (homeSnapHold) refilterScope.launch { delay(HomeSnapshotLogic.HOLD_MS); releaseSnapHold() } else null
+            withContext(Dispatchers.IO) { runCatching { loadExtras(c, network = false) }.onFailure { if (it is CancellationException) throw it } }
+            limit?.cancel()
+        }
+        releaseSnapHold()   // T-742c
         if (usedCache && skipNetworkWhenCached) {
             if (save) finishSave(c, u)
             return true
