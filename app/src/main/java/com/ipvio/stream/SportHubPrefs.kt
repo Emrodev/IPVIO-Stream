@@ -38,6 +38,10 @@ object SportHubPrefs {
     /** T-262f (D5): "Hide results": finished games show "– : –" instead of the score (new key `hideResults`, additive, off by default). */
     var hideResults by mutableStateOf(false)
         private set
+    /** T-742: games whose result the viewer asked to see on their page. Memory only, so it lasts until the app is closed. */
+    private val shownResults = mutableStateListOf<String>()
+    fun revealed(key: String): Boolean = key in shownResults
+    fun reveal(key: String) { if (key !in shownResults) shownResults.add(key) }
     /** T-713: the drawn field of a running football game (new key `field`, additive, on by default). */
     var showField by mutableStateOf(true)
         private set

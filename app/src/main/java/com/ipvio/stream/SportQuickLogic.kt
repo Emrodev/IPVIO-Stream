@@ -36,7 +36,7 @@ object SportQuickLogic {
         Row.DELAY -> "Hinweis später, passend zum Stream"
         Row.REMINDER -> "Hinweis kurz vor dem Anstoß, auch wenn die Hinweise für deine Teams aus sind"
         Row.OVERLAY -> "Position auf dem Bildschirm"
-        Row.HIDE_RESULTS -> "Zeigt – : – statt der Ergebnisse beendeter Spiele"
+        Row.HIDE_RESULTS -> RESULTS_HIDE_HINT
         Row.START_TAB -> "Reiter beim Öffnen"
         Row.ALL_SETTINGS -> null
     }
