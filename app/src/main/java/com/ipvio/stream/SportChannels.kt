@@ -207,6 +207,7 @@ internal fun HubChannels(hub: HubCtx, filter: HubFilter) {
 
 private fun toggleShowReminder(ctx: android.content.Context, s: SportLogic.Slot) {
     val on = SportAlerts.toggleReminder(ctx, SportReminderLogic.broadcastKey(s.ch.id, s.prog.start), s.prog.start, s.prog.title + " · " + s.ch.title)
+    if (on) Reminders.askPermission(findActivity(ctx))   // T-752
     AppToast.show(ctx, Lang.tr(if (on) "Erinnerung gesetzt" else "Erinnerung entfernt"))
 }
 

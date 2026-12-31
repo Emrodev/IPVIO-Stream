@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-752: texts of the lead time of the Sports Hub reminders. */
+/** T-752: texts of the Sports Hub reminders. */
 class DictT752Test {
     private val rows = DictT752.lineSequence().filter { it.isNotBlank() }.map { it.split("¦") }.toList()
 
@@ -14,5 +14,5 @@ class DictT752Test {
     }
 
     @Test fun theKeysOfTheCodeHaveTheirRows() =
-        assertEquals(listOf(SPORT_LEAD, SPORT_LEAD_HELP), rows.map { it[0] })
+        assertEquals(listOf(SPORT_LEAD_HELP, SPORT_LEAD_CLOSED), rows.map { it[0] })
 }

@@ -70,4 +70,46 @@ class SportReminderLogicTest {
         val f = listOf(r("a", 50_000)); assertTrue(L.due(f, 10_000, 600).isEmpty()); assertTrue(L.stale(f, 10_000).isEmpty())
     }
     @Test fun broadcastKeyHasChannelAndStart() = assertEquals("ch|42|1700", L.broadcastKey("42", 1700))
+
+    // T-752: the notification while the app is closed
+    private fun next(list: List<SportReminderLogic.Reminder>, now: Long, lead: Int = 10, on: Boolean = true, front: Boolean = false, may: Boolean = true) =
+        L.nextAlarm(on, list, now, lead * 60L, front, may)
+
+    @Test fun theAlarmComesAtTheLeadOfTheFirstReminder() {
+        val l = listOf(r("b", 50_000), r("a", 40_000))
+        for (min in L.LEADS) assertEquals("$min", 40_000L - min * 60, next(l, 10_000, min))
+        assertEquals("removed", 50_000L - 600, next(l.filter { it.key != "a" }, 10_000))
+    }
+    @Test fun noAlarmWithoutARemainingReminder() {
+        assertEquals(null, next(emptyList(), 10_000))
+        assertEquals("stale", null, next(listOf(r("a", 10_000 - L.STALE_SEC - 1)), 10_000))
+    }
+    @Test fun noAlarmWhileTheSwitchIsOff() = assertEquals(null, next(listOf(r("a", 40_000), r("b", 10_100)), 10_000, on = false))
+    @Test fun aDueReminderComesAtOnce() {   // marked inside its lead, or the device was off
+        assertEquals(10_000L, next(listOf(r("a", 11_200)), 10_000, lead = 30))
+        assertEquals(10_000L, next(listOf(r("a", 9_000)), 10_000))
+    }
+    @Test fun inFrontTheCardGetsAMinute() {
+        assertEquals(10_000 + L.IN_FRONT_SEC, next(listOf(r("a", 10_300)), 10_000, front = true))
+        assertEquals("the next one is nearer", 10_010L, next(listOf(r("a", 10_300), r("b", 10_610)), 10_000, front = true))
+    }
+    @Test fun withoutThePermissionNoAlarmForADueReminder() {
+        assertEquals(null, next(listOf(r("a", 10_300)), 10_000, may = false))
+        assertEquals(39_400L, next(listOf(r("a", 10_300), r("b", 40_000)), 10_000, may = false))
+    }
+    @Test fun aReminderComesOnce() {
+        val l = listOf(r("due", 10_300), r("later", 40_000), r("old", 10_000 - L.STALE_SEC - 1))
+        val rest = L.rest(l, L.dueIf(true, l, 10_000, 600), 10_000)
+        assertEquals(listOf("later"), rest.map { it.key })
+        assertTrue(L.due(rest, 10_000, 600).isEmpty()); assertEquals(39_400L, next(rest, 10_000))
+        assertEquals("a longer lead does not bring it back", 38_200L, next(rest, 10_000, lead = 30))
+    }
+    @Test fun switchedOffKeepsWhatIsNotStale() {
+        val l = listOf(r("due", 10_300), r("old", 10_000 - L.STALE_SEC - 1))
+        assertEquals(listOf("due"), L.rest(l, L.dueIf(false, l, 10_000, 600), 10_000).map { it.key })
+    }
+    @Test fun aShowKnowsItsChannelAndAGameHasNone() {
+        assertEquals("42", L.channelOf(L.broadcastKey("42", 1700))); assertEquals("a|b", L.channelOf(L.broadcastKey("a|b", 1700)))
+        assertEquals(null, L.channelOf("soccer/ger.1|1")); assertEquals(null, L.channelOf("ch|")); assertEquals(null, L.channelOf("ch||5"))
+    }
 }

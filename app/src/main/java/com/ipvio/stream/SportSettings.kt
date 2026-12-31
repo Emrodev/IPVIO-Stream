@@ -52,7 +52,7 @@ internal fun SportSettingsPage(ctx: Context) {
         ToggleRow("Erinnerung für markierte Spiele", "Hinweis kurz vor dem Anstoß, auch wenn die Hinweise für deine Teams aus sind", SportAlerts.remindersOn) { SportAlerts.setRemindersOn(ctx, it) }
         // T-752: for the marked games and shows and for "plays soon"
         val leads = SportReminderLogic.LEADS
-        SelectRow(SPORT_LEAD, "${SportAlerts.leadMin} Min vorher", leads.map { "$it Min vorher" }, leads.indexOf(SportAlerts.leadMin), help = listOf(SPORT_LEAD_HELP)) { SportAlerts.setLead(ctx, leads[it]) }
+        SelectRow(SPORT_LEAD, "${SportAlerts.leadMin} Min vorher", leads.map { "$it Min vorher" }, leads.indexOf(SportAlerts.leadMin), help = listOf(SPORT_LEAD_HELP, SPORT_LEAD_CLOSED)) { SportAlerts.setLead(ctx, leads[it]) }
         ToggleRow("OK springt zum Spiel", "OK auf dem Hinweis bei Anstoß oder Tor öffnet einen Sender, der das Spiel zeigt", SportHubPrefs.jumpOnAlert) { SportHubPrefs.setJump(ctx, it) }
         val delays = SportAlerts.DELAYS
         SelectRow("Verzögerung", if (SportAlerts.delaySec == 0) Lang.tr("Sofort") else SportAlerts.delaySec.toString() + " s", delays.map { if (it == 0) Lang.tr("Sofort") else "$it s" }, delays.indexOf(SportAlerts.delaySec).coerceAtLeast(0)) {

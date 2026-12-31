@@ -59,6 +59,30 @@ object SportReminderLogic {
     /** Reminders that are too old to show any more. */
     fun stale(list: Collection<Reminder>, now: Long): List<Reminder> = list.filter { now - it.start > STALE_SEC }
 
+    /** While the app is in front its card takes a due reminder; an alarm for it comes this much later, in case the app is left first. */
+    const val IN_FRONT_SEC = 60L
+
+    /**
+     * T-752: when the next alarm is due (seconds), or null. [on]: the switch for marked games. [inFront]: the card of the app takes
+     * due reminders. [canNotify] = false: a due reminder waits for the card, an alarm for it would come again and again.
+     */
+    fun nextAlarm(on: Boolean, list: Collection<Reminder>, now: Long, leadSec: Long, inFront: Boolean, canNotify: Boolean): Long? {
+        if (!on) return null
+        val later = list.filter { it.start - leadSec > now }.minOfOrNull { it.start - leadSec }
+        if (!canNotify || due(list, now, leadSec).isEmpty()) return later
+        return if (inFront) minOf(now + IN_FRONT_SEC, later ?: Long.MAX_VALUE) else now
+    }
+
+    /** What is left once the [due] ones were shown and the stale ones dropped, so that a reminder comes once. */
+    fun rest(list: Collection<Reminder>, due: Collection<Reminder>, now: Long): List<Reminder> {
+        val gone = (due + stale(list, now)).mapTo(HashSet()) { it.key }
+        return list.filter { it.key !in gone }
+    }
+
+    /** The channel id in the key of a show, null for a game. */
+    fun channelOf(key: String): String? =
+        if (key.startsWith("ch|")) key.removePrefix("ch|").substringBeforeLast('|', "").ifBlank { null } else null
+
     /** Key of a TV guide show (channel id and start). */
     fun broadcastKey(channelId: String, start: Long): String = "ch|$channelId|$start"
 }

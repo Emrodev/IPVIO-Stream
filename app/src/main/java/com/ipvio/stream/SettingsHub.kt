@@ -190,7 +190,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Einfacher Modus", StudioLogic.BOOMER, "boomer senioren eltern großeltern große kacheln"),
     SettingHit("Sports Hub", 18, "sport liga"),
     SettingHit("Football-Spielfeld", 18, ""),   // T-713
-    SettingHit(SPORT_LEAD, 18, "sport erinnerung hinweis vorlauf minuten", "Hinweise"),   // T-752
+    SettingHit("Erinnerung für markierte Spiele", 18, "", "Hinweise"),   // T-752
     SettingHit("Sports Hub anpassen", 18, "sport reiter abschnitte dichte reihenfolge übersicht start-reiter anpassen", SPORT_STUDIO_ROW),
     SettingHit("Update-Prüfung", SettingsNav.UPDATES, "update version"),
     SettingHit("Automatisch nach Updates suchen", SettingsNav.UPDATES, "update glocke"),

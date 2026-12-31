@@ -144,6 +144,7 @@ internal fun HubFocusRestore(nav: HubNav) {
 internal fun toggleGameReminder(ctx: android.content.Context, g: SportData.Game) {
     val label = if (g.solo) g.title.ifBlank { g.groupName } else g.home.short + " – " + g.away.short
     val on = SportAlerts.toggleReminder(ctx, g.key, g.start, label)
+    if (on) Reminders.askPermission(findActivity(ctx))   // T-752
     AppToast.show(ctx, Lang.tr(if (on) "Erinnerung gesetzt" else "Erinnerung entfernt"))
 }
 

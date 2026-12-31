@@ -124,12 +124,12 @@ object SportAlerts {
     val reminders = androidx.compose.runtime.mutableStateMapOf<String, SportReminderLogic.Reminder>()
     /** T-262h: "Reminder for games you marked" switch (new key `remindersOn` of the alert file, on by default, see [SportQuickLogic]). */
     var remindersOn by mutableStateOf(true)
-    fun setRemindersOn(c: Context, v: Boolean) { init(c); remindersOn = v; prefs(c).edit().putBoolean("remindersOn", v).apply() }
+    fun setRemindersOn(c: Context, v: Boolean) { init(c); remindersOn = v; prefs(c).edit().putBoolean("remindersOn", v).apply(); SportReminderAlarm.schedule(c) }
     /** T-752: minutes before the start for reminders and "plays soon" (new key `lead` of the alert file, see [SportReminderLogic.LEADS]). */
     var leadMin by mutableIntStateOf(SportReminderLogic.DEFAULT_LEAD)
         private set
     internal val leadSec: Long get() = leadMin * 60L
-    fun setLead(c: Context, min: Int) { init(c); leadMin = SportReminderLogic.lead(min); prefs(c).edit().putInt("lead", leadMin).apply() }
+    fun setLead(c: Context, min: Int) { init(c); leadMin = SportReminderLogic.lead(min); prefs(c).edit().putInt("lead", leadMin).apply(); SportReminderAlarm.schedule(c) }
     fun hasReminder(key: String): Boolean = reminders.containsKey(key)
     private fun saveReminders(c: Context) { prefs(c).edit().putString("reminders", SportReminderLogic.encode(reminders.values)).apply() }
     /** Sets or removes the reminder of [key]; true = it is set now. */
@@ -138,7 +138,18 @@ object SportAlerts {
         val list = SportReminderLogic.toggle(reminders.values.toList(), SportReminderLogic.Reminder(key, start, label))
         reminders.clear(); list.forEach { reminders[it.key] = it }
         saveReminders(c)
+        SportReminderAlarm.schedule(c)
         return reminders.containsKey(key)
+    }
+    /** T-752: the reminders to show now, taken off the list together with the stale ones. For the card and for the notification. */
+    internal fun takeDue(c: Context, now: Long): List<SportReminderLogic.Reminder> {
+        val dueR = SportReminderLogic.dueIf(remindersOn, reminders.values, now, leadSec)
+        val rest = SportReminderLogic.rest(reminders.values, dueR, now)
+        if (rest.size != reminders.size) {
+            reminders.clear(); rest.forEach { reminders[it.key] = it }
+            saveReminders(c)
+        }
+        return dueR
     }
 
     /** Running games of your teams (for the mini window). */
@@ -212,13 +223,9 @@ object SportAlerts {
             launch { for (a in kickOffs) post(a, 0) }
             while (true) {
                 // T-262f: reminders of single games and broadcasts, independent of the team alerts below
-                val nowR = System.currentTimeMillis() / 1000
-                val dueR = SportReminderLogic.dueIf(remindersOn, reminders.values, nowR, leadSec)
-                val gone = dueR + SportReminderLogic.stale(reminders.values, nowR)
-                if (gone.isNotEmpty()) {
-                    gone.forEach { reminders.remove(it.key) }
-                    saveReminders(c)
-                    dueR.forEachIndexed { i, r -> launch { post(Alert(Lang.tr("Erinnerung"), r.label + "  ·  " + hhmm(r.start), SportFeed.latest[r.key]), i * 10) } }
+                // T-752: only in front; else nobody sees the card, and the notification takes them (SportReminderAlarm)
+                if (Reminders.foreground) {
+                    takeDue(c, System.currentTimeMillis() / 1000).forEachIndexed { i, r -> launch { post(Alert(Lang.tr("Erinnerung"), r.label + "  ·  " + hhmm(r.start), SportFeed.latest[r.key]), i * 10) } }
                 }
                 // T-618: nothing is asked while "Live results" is off
                 if (SportAlertLeagueLogic.asks(General.sportLive, enabled || miniOn, SportFavs.keys.isNotEmpty(), pinned.isNotEmpty())) {
