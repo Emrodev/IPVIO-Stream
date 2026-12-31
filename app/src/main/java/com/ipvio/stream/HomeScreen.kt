@@ -463,7 +463,7 @@ fun HomeScreen(
     val allShown = remember(allRaw, areaK, tab) { AreaCache.get(allRaw, tab, areaK) }
     // T-285c: at a cold start the home page builds its rows from the home snapshot until the full list is there
     val snap = PlaylistStore.homeSnap
-    // T-742c: with several playlists the snapshot stays while only the active one is in memory
+    // T-749c: with several playlists the snapshot stays while only the active one is in memory
     val holding = PlaylistStore.homeSnapHold && allRaw.isNotEmpty()
     val useSnap = HomeSnapshotLogic.use(
         tab, allRaw.isEmpty() || holding, startupPending, snap != null, !holding && PlaylistStore.loading && PlaylistStore.heavy,
@@ -946,7 +946,7 @@ fun HomeScreen(
     if (series.isNotEmpty()) lastSeries[0] = series.size
     val movieCount = snapCounts?.movies ?: if (movies.isEmpty() && PlaylistStore.loading) lastMovies[0] else movies.size
     val seriesCount = snapCounts?.series ?: if (series.isEmpty() && PlaylistStore.loading) lastSeries[0] else series.size
-    // T-742c: with several playlists no counts over the snapshot: only the active one's are stored, the merged ones follow
+    // T-749c: with several playlists no counts over the snapshot: only the active one's are stored, the merged ones follow
     val noCounts = remember(data.partial) { data.partial && PlaylistStore.extraUrls(ctx).isNotEmpty() }
     // T-212c: the style decides between the areas' own hues and the neutral tone (DS.tileTone)
     val tLive = DS.tileTone(DS.TileLive); val tMovies = DS.tileTone(DS.TileMovies); val tSeries = DS.tileTone(DS.TileSeries)
@@ -1151,7 +1151,7 @@ fun HomeScreen(
     // T-285c: keep the home snapshot up to date: what the home page shows now, written a few seconds after it changed.
     // T-338: on every tab, not only on Home: after a playlist load the next start must find a snapshot even when the app was
     // left on another tab (the inputs below do not depend on the tab; the big picture's candidates are the home page's own)
-    // T-742c: also when the shown playlists change while the rows stay the same: the header names them
+    // T-749c: also when the shown playlists change while the rows stay the same: the header names them
     LaunchedEffect(data, dbLists, homeCandidates, histHome, watchHome, favLiveHome, favVod, resumeList, areaK, PlaylistStore.sourceUrls) {
         if (!HomeSnapshotLogic.writeWanted(all.isEmpty(), data.partial, PlaylistStore.sublistOn, areaK.isNotEmpty()))
             return@LaunchedEffect

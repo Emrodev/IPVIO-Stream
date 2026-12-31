@@ -222,7 +222,7 @@ class HomeSnapshotLogicTest {
         assertFalse("other tab", use(tab = 1))
     }
 
-    // T-742c: several playlists shown at the same time
+    // T-749c: several playlists shown at the same time
 
     private fun source(key: Int, vararg hidden: String) = HomeSnapshotLogic.Source(key, hidden.toSet())
     private fun header(vararg s: HomeSnapshotLogic.Source) = HomeSnapshotLogic.headerHidden(s.toList())

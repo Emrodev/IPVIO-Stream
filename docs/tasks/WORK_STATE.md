@@ -1,7 +1,6 @@
-## UPDATE 2026-12-31 - T-742c fast start with several playlists (branch claude/t742c-snapshot-multi-playlist)
+## UPDATE 2026-12-31 - T-749c fast start with several playlists (branch claude/t742c-snapshot-multi-playlist)
 
-- `docs/tasks/T-742c-snapshot-multi-playlist.md`, B-1156, TESTING T742c. Step c of the plan "Home at once at every start"; steps a, b and d run in parallel sessions on the same files.
-- **ID clash, maintainer decides:** `dev` (commit 5c061c91) uses T-742 and reserves B-1154 to B-1160 for the Sports Hub plans; this plan was given T-742 and B-1156 for step c before that was seen.
+- `docs/tasks/T-749c-snapshot-multi-playlist.md`, B-1163, TESTING T749c. Step c of the plan "Home at once at every start" (now T-749; the branch name keeps the old number, as does the first commit). Steps a, b and d run in parallel sessions on the same files.
 - **Not device tested.** Next: device steps of the task file.
 
 ## UPDATE 2026-12-31 - T-742 to T-748 Sports Hub: seven plans (branch dev, documentation only)

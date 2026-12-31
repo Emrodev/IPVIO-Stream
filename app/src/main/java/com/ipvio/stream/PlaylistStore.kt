@@ -116,20 +116,20 @@ object PlaylistStore {
     /** T-285c: the start-up load returned: the snapshot is no longer used (frees its entries also when the load failed). */
     fun dropHomeSnap() { homeSnapHold = false; homeSnap = null }
     /**
-     * T-742c: several playlists: Home keeps the snapshot also while the active playlist is in memory, until the further ones
+     * T-749c: several playlists: Home keeps the snapshot also while the active playlist is in memory, until the further ones
      * are there (at most [HomeSnapshotLogic.HOLD_MS]), so the rows change once and not twice.
      */
     var homeSnapHold by mutableStateOf(false)
         private set
-    /** T-742c: Home no longer waits for the further playlists: the list that is there replaces the snapshot. */
+    /** T-749c: Home no longer waits for the further playlists: the list that is there replaces the snapshot. */
     private fun releaseSnapHold() {
         if (!homeSnapHold) return
         homeSnapHold = false
         if (rawChannels.isNotEmpty()) homeSnap = null
     }
-    /** T-742c: the database for clicks over the snapshot: none while Home waits, it holds the active playlist only. */
+    /** T-749c: the database for clicks over the snapshot: none while Home waits, it holds the active playlist only. */
     val snapDbKey: Int? get() = if (homeSnapHold) null else dbKey
-    /** T-742c: the playlists in the shown list, the active one first, with the codes each was read with. */
+    /** T-749c: the playlists in the shown list, the active one first, with the codes each was read with. */
     @Volatile private var shownSources: List<HomeSnapshotLogic.Source> = emptyList()
     /** T-285c: signature of the snapshot on disk (written again only when the entries change). */
     @Volatile private var homeSig = 0L
@@ -1291,7 +1291,7 @@ object PlaylistStore {
     /** T-285c: home snapshot of the playlist in the active profile. */
     private fun homeFile(c: Context, url: String) = File(c.filesDir, HomeSnapshotLogic.fileName(key(url), Profiles.active))
 
-    /** T-285c: the home snapshot files (and what a stopped write left). T-742c: of every playlist, one can hold another's titles. */
+    /** T-285c: the home snapshot files (and what a stopped write left). T-749c: of every playlist, one can hold another's titles. */
     private fun homeFiles(c: Context): List<File> =
         c.filesDir.listFiles { _, n -> HomeSnapshotLogic.isSnapshotFile(n) }?.toList().orEmpty()
 
@@ -1328,7 +1328,7 @@ object PlaylistStore {
     fun writeHomeSnapshot(c: Context, all: List<Item>, picked: List<Item>, profile: Int) {
         val u = primaryUrl ?: return
         if (all.isEmpty() || all !== channels || profile != Profiles.active) return
-        // T-742c: the header names the shown combination, so the list must hold exactly that one
+        // T-749c: the header names the shown combination, so the list must hold exactly that one
         val sources = shownSources
         val keys = sources.map { it.key }
         fun complete() = keys == (listOf(u) + extraUrls(c)).map { key(it) }
@@ -1356,7 +1356,7 @@ object PlaylistStore {
     /**
      * T-285c: reads the home snapshot of the saved playlist (list-preread thread, before the stored list). Only without a
      * sublist, and only when it was written with the same language choice and content mode (both are in the file's header).
-     * T-742c: also with several playlists shown, when it was written for exactly this combination. Parental control is applied
+     * T-749c: also with several playlists shown, when it was written for exactly this combination. Parental control is applied
      * again here. A damaged file is deleted.
      */
     private fun readHomeSnapshot(c: Context, u: String, hidden: Set<String>) {
@@ -1377,7 +1377,7 @@ object PlaylistStore {
             val items = if (Parental.hideAdult) Parental.filter(r.items) else r.items
             homeSig = HomeSnapshotLogic.sig(r.items.map { it.id }, header)
             if (items.isEmpty() || rawChannels.isNotEmpty()) return
-            homeSnapHold = HomeSnapshotLogic.holdWanted(extra.map { cacheFile(c, it).exists() || gzFile(c, it).exists() })   // T-742c
+            homeSnapHold = HomeSnapshotLogic.holdWanted(extra.map { cacheFile(c, it).exists() || gzFile(c, it).exists() })   // T-749c
             homeSnap = items
             if (rawChannels.isNotEmpty()) { homeSnapHold = false; homeSnap = null }   // the full list came in meanwhile
             SpeedLog.since("S7", "home snapshot read", t0, items.size)
@@ -3312,7 +3312,7 @@ object PlaylistStore {
         extras.keys.retainAll(urls.toSet())
         val ex = urls.mapNotNull { url -> extras[url]?.let { url to it } }
         val names = listOf(nameOf(u)) + ex.map { nameOf(it.first) }
-        val parts = listOf(HomeSnapshotLogic.Source(key(u), shownHidden)) + ex.map { HomeSnapshotLogic.Source(key(it.first), it.second.hidden) }   // T-742c
+        val parts = listOf(HomeSnapshotLogic.Source(key(u), shownHidden)) + ex.map { HomeSnapshotLogic.Source(key(it.first), it.second.hidden) }   // T-749c
         // Content mode per playlist (Live only / VOD only) is applied here, before merging
         val m = MultiLogic.merge(listOf(PlaylistMode.filter(c, u, base)) + ex.map { PlaylistMode.filter(c, it.first, it.second.items) }, names)
         val vis = m.visible()
@@ -3847,7 +3847,7 @@ object PlaylistStore {
     /** Ends a load on every way out (done, failed, cancelled) and gives [loadLock] back. */
     private fun endLoad() {
         pre = null   // T-047: an unused read-ahead must not keep the list in memory
-        releaseSnapHold()   // T-742c: no way out of a load leaves Home waiting
+        releaseSnapHold()   // T-749c: no way out of a load leaves Home waiting
         loading = false   // also on cancel: otherwise the loading state (and the screen keep-awake) would stay stuck
         silentRun = false   // T-318d
         heavy = false
@@ -3904,12 +3904,12 @@ object PlaylistStore {
         }
         // Take further simultaneously shown playlists straight from the cache (fast start)
         if (usedCache) {
-            // T-742c: Home keeps the snapshot until they are there, but not longer than HOLD_MS
+            // T-749c: Home keeps the snapshot until they are there, but not longer than HOLD_MS
             val limit = if (homeSnapHold) refilterScope.launch { delay(HomeSnapshotLogic.HOLD_MS); releaseSnapHold() } else null
             withContext(Dispatchers.IO) { runCatching { loadExtras(c, network = false) }.onFailure { if (it is CancellationException) throw it } }
             limit?.cancel()
         }
-        releaseSnapHold()   // T-742c
+        releaseSnapHold()   // T-749c
         if (usedCache && skipNetworkWhenCached) {
             if (save) finishSave(c, u)
             return true
