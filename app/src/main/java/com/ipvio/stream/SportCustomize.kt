@@ -169,7 +169,7 @@ private fun sampleModel(now: Long): TodayModel {
 internal fun HubPreview(hub: HubCtx, tab: SportHubLogic.Tab, layout: SportHubLogic.Layout) {
     val m = remember { sampleModel(System.currentTimeMillis() / 1000) }
     val pad = Modifier.padding(horizontal = DS.PageX)
-    val per = hubColumns()
+    val lay = hubLayout()
     val classic = LocalHubFrame.current == null   // in the frame the tab says its name already
     val list = rememberLazyListState()
     val mark = ViewLive.spot.keys.firstOrNull()
@@ -179,9 +179,9 @@ internal fun HubPreview(hub: HubCtx, tab: SportHubLogic.Tab, layout: SportHubLog
         for (s in layout.sections) {
             if (mark == SportHubLogic.sectionKey(s)) { list.scrollToItem(at); return@LaunchedEffect }
             at += when (s) {
-                SportHubLogic.Section.LIVE -> 1 + SportFilterLogic.rows(m.live, per).size
-                SportHubLogic.Section.UPCOMING -> 1 + SportFilterLogic.rows(m.upcoming, per).size
-                SportHubLogic.Section.FINALS -> 1 + SportFilterLogic.rows(m.finals, per).size
+                SportHubLogic.Section.LIVE -> 1 + lay.rows(m.live)
+                SportHubLogic.Section.UPCOMING -> 1 + lay.rows(m.upcoming)
+                SportHubLogic.Section.FINALS -> 1 + lay.rows(m.finals)
                 else -> 1
             }
         }
@@ -190,9 +190,9 @@ internal fun HubPreview(hub: HubCtx, tab: SportHubLogic.Tab, layout: SportHubLog
     LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(top = hubTop(2.dp), bottom = 20.dp)) {
         if (tab != SportHubLogic.Tab.OVERVIEW) {
             if (classic) item(key = "head") { HubHead(tabName(tab), pad, top = 4.dp) }
-            hubCells(if (tab == SportHubLogic.Tab.LIVE) m.live else m.games, per, { "p" + it.key }, pad) { g, mod -> GameCell(g, hub, mod) }
+            hubCells(if (tab == SportHubLogic.Tab.LIVE) m.live else m.games, lay, { "p" + it.key }, pad) { g, mod -> GameCell(g, hub, mod) }
         } else if (layout.sections.isEmpty()) item(key = "custom") { Box(pad) { HubNoParts() } }
-        else todayGames(m, hub, pad, per, layout) { _, p -> SampleNews(p) }
+        else todayGames(m, hub, pad, lay, layout) { _, p -> SampleNews(p) }
     }
 }
 

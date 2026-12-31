@@ -192,11 +192,11 @@ internal fun HubSchedule(hub: HubCtx, filter: HubFilter) {
     filter.Counts(SportFilterLogic.counts(watchable, filter.favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) }))
     val search = rememberArchiveSearch(hub, rememberArchivePool(hub), day, list, data.done && SportStateLogic.searchesArchive(day, false))
     val hits = SportArchiveMemory.hits
+    val lay = hubLayout()
     val shown = SportFilterLogic.scheduleOrder(filter.of(watchable), { it.start }, { popularity(it) }, { it.groupName })
-    val heir = rememberCellHeir(filter.mine, shown.map { it.key }) { hub.stay(SportHubLogic.Tab.SCHEDULE) }
+    val heir = rememberCellHeir(filter.mine, lay.order(shown).map { it.key }) { hub.stay(SportHubLogic.Tab.SCHEDULE) }
     val leagues = SportLeagues.enabled()
     val service = SportStateLogic.feed(leagues.map { SportData.state(it) }, list.size)
-    val per = hubColumns()
     val pad = Modifier.padding(horizontal = DS.PageX)
     Column(Modifier.fillMaxSize()) {
         val pick: (Int) -> Unit = { day = it; HubMemory.day = it }
@@ -211,7 +211,7 @@ internal fun HubSchedule(hub: HubCtx, filter: HubFilter) {
             fun state(key: String, content: @Composable () -> Unit) = item(key = key) { Box(pad) { content() } }
             when {
                 leagues.isEmpty() -> state("none") { HubEmpty(AIcon.Info, "Keine Liga aktiv.", "Alle Wettbewerbe sind ausgeschaltet. Schalte in den Einstellungen die ein, die du verfolgen willst.") }
-                shown.isNotEmpty() -> hubCells(shown, per, { "g" + it.key }, pad) { g, cell ->
+                shown.isNotEmpty() -> hubCells(shown, lay, { "g" + it.key }, pad) { g, cell ->
                     val mod = heir.modifier(g.key, cell)
                     val found = hits[g.key]
                     // T-594: one call for both, so the cell (and the cursor on it) stays when the archive search finds its show
@@ -271,10 +271,10 @@ internal fun HubArchive(hub: HubCtx, filter: HubFilter) {
     val hits = SportArchiveMemory.hits
     val rows = list.filter { it.key in hits }
     filter.Counts(SportFilterLogic.counts(rows, filter.favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) }))
+    val lay = hubLayout()
     val shown = SportArchiveLogic.order(filter.of(rows), { it.start }, { popularity(it) }, { it.groupName })
     val leagues = SportLeagues.enabled()
     val service = SportStateLogic.feed(leagues.map { SportData.state(it) }, list.size)
-    val per = hubColumns()
     val pad = Modifier.padding(horizontal = DS.PageX)
     val now = System.currentTimeMillis() / 1000
     Column(Modifier.fillMaxSize()) {
@@ -295,7 +295,7 @@ internal fun HubArchive(hub: HubCtx, filter: HubFilter) {
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 4.dp)) {
             fun state(key: String, content: @Composable () -> Unit) = item(key = key) { Box(pad) { content() } }
             when {
-                shown.isNotEmpty() -> hubCells(shown, per, { "a" + it.key }, pad) { g, mod ->
+                shown.isNotEmpty() -> hubCells(shown, lay, { "a" + it.key }, pad) { g, mod ->
                     val found = hits[g.key].orEmpty()
                     HubGameCell(g, null, { hub.menu(g) }, mod, archive = found.firstOrNull()?.channel?.title) { hub.playArchive(found) }
                 }

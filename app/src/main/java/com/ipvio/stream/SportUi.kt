@@ -433,7 +433,7 @@ internal fun hubLarge(): Boolean = SportHubPrefs.density == SportHubLogic.Densit
  * T-594: the game cells that have the cursor, cell key to row key: one per open page, because a page below another one keeps its cursor.
  * [hubCells] reads it when a list changes. No Compose state on purpose: moving the cursor must not build a list again.
  */
-private object HubCellFocus {
+internal object HubCellFocus {
     val held = HashMap<String, String>()
     fun changed(cell: String, row: String, focused: Boolean) { if (focused) held[cell] = row else held.remove(cell) }
 }
@@ -465,13 +465,14 @@ internal fun <T> LazyListScope.hubCells(list: List<T>, per: Int, key: (T) -> Str
 /**
  * T-403: the compact game cell of the overview, Live, Schedule, Favorites and Archive (before: full-width rows and tall cards). Two lines:
  * teams with the score between them; competition and channel below. Left: time, live mark or final status, with [day] under it.
- * [line] null = no channel is named. On touch a play or bell key stands at the end.
+ * [line] null = no channel is named. On touch a play or bell key stands at the end. The new view draws [HubBoardRow] instead.
  */
 @Composable
 internal fun HubGameCell(
     g: SportData.Game, line: ChanLine?, onMenu: (() -> Unit)?, modifier: Modifier = Modifier, day: String? = null, archive: String? = null, comp: Boolean = true,
     onRemind: (() -> Unit)? = null, onPlay: (() -> Unit)? = null, onClick: () -> Unit
 ) {
+    if (hubBoard()) return HubBoardRow(g, line, onMenu, modifier, day, archive, comp, onRemind, onPlay, onClick)   // T-749: the row of the new view
     val kind = statusKind(g)
     val hide = SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state)
     val long = !g.solo && SportFilterLogic.longScore(g.home.score, g.away.score) && !hide
@@ -668,7 +669,7 @@ internal fun HubTodayRow(g: SportData.Game, onMenu: () -> Unit, modifier: Modifi
 /**
  * Featured game of the overview, T-403 as a low strip: status and competition, the two teams with the score in one line, the channel; the
  * buttons stand at the right (on a narrow screen below). The main button opens the channel that shows the game. On a weak device the plain
- * surface has no team colours. [line] is the stored channel line (never resolved while composing).
+ * surface has no team colours, nor in the new view (T-749: no glow). [line] is the stored channel line (never resolved while composing).
  */
 @Composable
 internal fun HubHero(g: SportData.Game, line: ChanLine, modifier: Modifier, onMain: () -> Unit, onOpen: () -> Unit) {
@@ -689,7 +690,7 @@ internal fun HubHero(g: SportData.Game, line: ChanLine, modifier: Modifier, onMa
     }
     Row(
         modifier.fillMaxWidth().clip(shape).background(Surf).then(if (isTouch()) Modifier.clickable(onClick = onOpen) else Modifier)
-            .then(if (DevicePerf.reduceVisuals) Modifier else Modifier.drawBehind {
+            .then(if (DevicePerf.reduceVisuals || hubBoard()) Modifier else Modifier.drawBehind {
                 drawRect(Brush.radialGradient(listOf(a.copy(alpha = 0.24f), Color.Transparent), center = Offset(size.width * 0.18f, size.height / 2), radius = size.width * 0.24f))
                 drawRect(Brush.radialGradient(listOf(b.copy(alpha = 0.18f), Color.Transparent), center = Offset(size.width * 0.50f, size.height / 2), radius = size.width * 0.22f))
             })

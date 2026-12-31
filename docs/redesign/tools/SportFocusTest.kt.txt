@@ -60,6 +60,7 @@ abstract class SportFocusBase {
         return texts(f).joinToString("/").take(70) + " @" + f.positionInRoot.x.toInt() + "," + f.positionInRoot.y.toInt() + if (b.height < 5) " NOT VISIBLE" else ""
     }
     protected fun shown(part: String) = nodes().flatMap { texts(it) }.distinct().count { part in it }
+    protected fun exact(text: String) = nodes().flatMap { texts(it) }.distinct().count { it == text }
     protected fun key(vararg ks: Int, n: Int = 10) { for (k in ks) { Calm.onKey(); for (e in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) KeyEvent(e, k).let { ev -> dialog()?.dispatchKeyEvent(ev) ?: a.dispatchKeyEvent(ev) }; pump(n) } }
     protected fun say(s: String) = System.err.println("SHOT $s -> " + focus())
     protected fun note(s: String) = System.err.println("SHOT $s")
@@ -104,12 +105,13 @@ abstract class SportFocusBase {
         a = c.get()
         val factor = ThemeMath.uiFactor(Look.uiScale, 960, 540)
         Design.k = 960f / factor / Design.WIDTH
+        val frame = if (LOOK == 0) HubFrameSlot() else null   // T-749: a tab on its own is in the view "Classic" without it
         a.setContent {
             val d = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density * factor, d.fontScale), LocalUiFactor provides factor, androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides SmoothSpec) {
                 Row(Modifier.fillMaxSize()) {
                     Box(Modifier.size(60.dp).clickable {}) { Text(raw = true, text = "SIDEBAR") }
-                    Box(Modifier.fillMaxSize()) { page() }
+                    Box(Modifier.fillMaxSize()) { CompositionLocalProvider(LocalHubFrame provides frame) { page() } }
                 }
             }
         }
@@ -218,9 +220,9 @@ class SportFocusLeagueTest : SportFocusBase() {
         }
     }
     @Test fun score() = run({ day(0, 0, listOf(game(1, 1))) }, { LeagueCenterPage(SportData.LEAGUES[0], hub()) }) {
-        pump(20); note("league page, 1 : 0 shown " + shown("1 : 0"))
+        pump(20); note("league page, 1 : 0 shown " + (shown("1 : 0") + exact("1")))
         val n = game(1, 1); SportFeed.put(listOf(SportData.Game("f1", "Nordliga", "Fußball", n.start, 1, "20'", SportData.Team("Home 1", "Home 1", "H1", null, "5", false, null, "1f6feb", "h1"), n.away))); pump(20)
-        note("league page, 5 : 0 shown " + shown("5 : 0"))
+        note("league page, 5 : 0 shown " + (shown("5 : 0") + exact("5")))
     }
 }
 
@@ -302,3 +304,27 @@ abstract class SportFocusFrame(private val below: Boolean) : SportFocusBase() {
 class SportFocusFrameTest : SportFocusFrame(false) { @Test fun line() = paths() }
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "en-w620dp-h540dp-land-television-xhdpi")
 class SportFocusFrameBelowTest : SportFocusFrame(true) { @Test fun below() = paths() }
+
+/** T-749 (step 2): panels of several competitions that begin, grow, shrink and go while the cursor stands on a game; Left and Right where a line has one game only. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportFocusBoardTest : SportFocusBase() {
+    private fun league(i: Int) = when (i) { in 1..4 -> "Nordliga"; 5 -> "Inselpokal"; 6, 7, in 20..23 -> "Eisliga"; 8 -> "Hallenliga"; else -> "Strandpokal" }
+    private fun state(ids: List<Int>) = SportFeed.State(ids.map { game(it, 1, league = league(it)) }, 1, 1)
+    @Test fun panels() {
+        val L = KeyEvent.KEYCODE_DPAD_LEFT; val U = KeyEvent.KEYCODE_DPAD_UP
+        var ids = (1..9).toList()
+        var feed by mutableStateOf(state(ids))
+        fun set(s: String, l: List<Int>) { ids = l.sorted(); feed = state(ids); pump(20); say("board, $s") }
+        val filter = HubFilter(emptySet(), false) { _, _ -> }
+        run(page = { HubLive(feed, hub(), filter) }) {
+            key(R, D); say("board, first Down"); repeat(6) { key(D); say("board, Down") }
+            repeat(6) { key(U); say("board, Up") }
+            key(R, R); say("board, Right"); repeat(4) { key(D); say("board, right column, Down") }
+            key(U); say("board, Up"); key(L); say("board, Left"); key(R); say("board, Right")
+            key(D, D, U); say("board, before the changes")
+            set("Eisliga grows to both columns", ids + (20..23)); set("Inselpokal ends", ids - 5); set("Nordliga ends", ids - (1..4).toSet()); set("a new competition begins at the end", ids + 30)
+            set("Nordliga is back", ids + (1..4)); set("Eisliga shrinks to one game", ids - setOf(6, 20, 21, 22, 23)); set("the game itself ends", ids - 7); set("only one game left", listOf(9)); set("a longer panel on the right", listOf(8, 9, 30)); key(D); say("board, Down"); key(L); say("board, Left with nothing beside it"); key(R); say("board, Right")
+            set("a longer panel on the left", listOf(6, 7, 8)); key(D); say("board, Down"); key(R); say("board, Right with nothing beside it"); key(U, R); say("board, Up Right"); key(D); say("board, Down with nothing below"); set("none left", emptyList())
+        }
+    }
+}
