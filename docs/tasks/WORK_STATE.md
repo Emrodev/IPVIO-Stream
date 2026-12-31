@@ -5,6 +5,13 @@
 - Open: the match page shows the note of the service (for example "... advance 5-3 on aggregate") also with "Hide results" on, existing behaviour, belongs to T-742. Step 2 (drawn tree) is decided after step 1 was seen on a TV.
 - Next: device steps of the task file.
 
+## UPDATE 2026-12-31 - T-749 Sports Hub: one frame, cleaner lists, more to customize (branch dev, documentation only)
+
+- Review and plan in `docs/tasks/T-749-sports-hub-own-app.md`, with a clickable draft. **Nothing implemented**, six decisions for the maintainer.
+- Its step 1 (the frame) should come before T-743, T-745 and T-746, because they place elements into it. T-742 and T-748 are independent.
+- IDs reserved: T-749, B-1161, TESTING T749. Next free: T-750, B-1162.
+- Next: the maintainer chooses the direction (side or top navigation) and approves step 1.
+
 ## UPDATE 2026-12-31 - T-742 to T-748 Sports Hub: seven plans (branch dev, documentation only)
 
 - Plans written on the maintainer's request, **nothing implemented**. Each has its own decisions for the maintainer.
@@ -20,7 +27,7 @@
 | 7 | `T-748-knockout-rounds.md` | medium, two steps | - |
 
 - One session and one pull request each. No new tab at the top of the hub; betting odds and videos of the results service are left out on purpose.
-- IDs reserved: T-742 to T-748, B-1154 to B-1160, TESTING T742 to T748. Next free: T-749, B-1161.
+- IDs reserved: T-742 to T-748, B-1154 to B-1160, TESTING T742 to T748. Next free: see T-749 above.
 - Next: the maintainer decides the open points of T-742 and T-743.
 
 ## UPDATE 2026-12-30 - T-741 filter in a portal category (branch fix/filter-keeps-loading)
