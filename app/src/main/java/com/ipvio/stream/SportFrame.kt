@@ -129,12 +129,14 @@ internal fun rememberHubNumbers(feed: State<SportFeed.State>, filter: HubFilter,
 /**
  * Up or Down into the group goes to the first of [targets] that takes the cursor; every other way in keeps the normal search. The move is not
  * cancelled: Compose sees that the cursor was sent elsewhere and stops, while after a cancelled one it goes on to the next element above.
+ * [onUp] (T-755) sends the cursor somewhere else when it leaves the group with Up.
  */
-internal fun Modifier.entersAt(targets: () -> List<FocusRequester>): Modifier =
+internal fun Modifier.entersAt(onUp: (() -> Unit)? = null, targets: () -> List<FocusRequester>): Modifier =
     this.focusProperties {
         onEnter = {
             if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) targets().any { t -> runCatching { t.requestFocus() }.getOrDefault(false) }
         }
+        if (onUp != null) onExit = { if (requestedFocusDirection == FocusDirection.Up) onUp() }
     }.focusGroup()
 
 /** [gap] above the element, but only when it draws something. */

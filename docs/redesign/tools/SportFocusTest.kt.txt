@@ -351,6 +351,6 @@ class SportFocusSearchTabTest : SportFocusSearch() {
         guide(listOf(EpgEntry("Home 1 Story: Fußball live", "", now - 60, now + 3600))); pump(60)
         if (LOOK == 1) key(D, D, L) else key(U)
         say("Channels tab, field"); key(OK, KeyEvent.KEYCODE_H, KeyEvent.KEYCODE_O, KeyEvent.KEYCODE_M, KeyEvent.KEYCODE_E); pump(80); note("text of the link " + shown("Search Sports Hub"))
-        key(KeyEvent.KEYCODE_ENTER, n = 20); say("Done"); if (LOOK == 0) key(D); key(D); say("Down"); if (LOOK == 1) key(R) else key(U); say("on the link"); key(OK, n = 60); say("OK, " + text())
+        key(KeyEvent.KEYCODE_ENTER, n = 20); say("Done"); if (LOOK == 0) key(D); key(D); say("Down"); key(U); say("on the link"); key(OK, n = 60); say("OK, " + text())
     }
 }

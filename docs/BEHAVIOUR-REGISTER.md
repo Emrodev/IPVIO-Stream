@@ -7576,7 +7576,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Both views: a day key says "Yesterday", "Today", "Tomorrow" or weekday and date once ("Sat 2 Jan"), and the chosen day is always in view.
 - Marker: `val frame = remember { HubFrameSlot() }.takeIf { SportHubLogic.lookOf(layout.look) == SportHubLogic.Look.NEW }` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Marker: `if (slot == null) classic() else HandTools(slot, entry) { { tools() } }` in `app/src/main/java/com/ipvio/stream/SportFrame.kt`
-- Marker: `private fun Modifier.entersAt(targets: () -> List<FocusRequester>): Modifier` in `app/src/main/java/com/ipvio/stream/SportFrame.kt`
+- Marker: `internal fun Modifier.entersAt(onUp: (() -> Unit)? = null, targets: () -> List<FocusRequester>): Modifier` in `app/src/main/java/com/ipvio/stream/SportFrame.kt`
 - Marker: `Box(Modifier.handsOverToTab(offered))` in `app/src/main/java/com/ipvio/stream/ConferencePicker.kt`
 - Marker: `fun lookOf(id: Int): Look` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
 - Marker: `look = SportHubLogic.lookOf(p.getInt("look", 0)).id` in `app/src/main/java/com/ipvio/stream/SportHubPrefs.kt`
