@@ -14,7 +14,7 @@ object SportFilterLogic {
     ): String {
         val sport = if (names.size > 1) "$many · ${names.size}" else names.firstOrNull()
         // T-743: "On my channels" is named too; alone with its full text, else with the short one
-        // T-753: "My languages" includes it and stands in its place
+        // T-753: "In my languages" includes it and stands in its place
         if (mine || lang) {
             val others = listOfNotNull(sport, favorites.takeIf { favOnly })
             return if (others.isEmpty()) (if (lang) langText else mineText) else (others + if (lang) langText else mineShort).joinToString(" · ")

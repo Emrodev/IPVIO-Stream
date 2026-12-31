@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-753: texts of the filter "Channels in my languages". */
+/** T-753: texts of the filter "In my languages". */
 class DictT753Test {
     private val rows = DictT753.lineSequence().filter { it.isNotBlank() }.map { it.split("¦") }.toList()
 
@@ -14,5 +14,5 @@ class DictT753Test {
     }
 
     @Test fun theKeysOfTheCodeHaveTheirRows() =
-        assertEquals(listOf(MINE_LANG, MINE_LANG_SHORT, MINE_LANG_EMPTY), rows.map { it[0] })
+        assertEquals(listOf(MINE_LANG, MINE_LANG_EMPTY), rows.map { it[0] })
 }

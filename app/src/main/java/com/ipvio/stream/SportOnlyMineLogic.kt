@@ -14,7 +14,7 @@ object SportOnlyMineLogic {
         if (hits > 0) true else if (matchReady && guideKnown) false else null
 
     /**
-     * T-753: the same for "Channels in my languages": true = a channel in one of the languages [preferred] or one chosen by hand
+     * T-753: the same for "In my languages": true = a channel in one of the languages [preferred] or one chosen by hand
      * ([own]) shows the game. [channel] = the answer of [channelKnown], [langs] = languages of the channels found. A channel in
      * another language or without a known one decides nothing until the search is [complete]; then the answer is false.
      */

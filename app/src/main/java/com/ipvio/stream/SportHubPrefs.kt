@@ -54,7 +54,7 @@ object SportHubPrefs {
     /** T-743: "On my channels" in the filter of the hub as the user chose it (new key `mine`, additive, off by default). */
     var onMine by mutableStateOf(false)
         private set
-    /** T-753: "Channels in my languages" (new key `mineLang`, additive, off by default). */
+    /** T-753: "In my languages" (new key `mineLang`, additive, off by default). */
     var mineLang by mutableStateOf(false)
         private set
     /** Only games with a channel: chosen itself, or included in [mineLang]. */

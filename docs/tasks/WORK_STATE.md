@@ -1,3 +1,12 @@
+## UPDATE 2026-12-31 - T-753 filter "In my languages" (branch feature/t-753-language-filter, session 6 of 12)
+
+- Implemented, draft pull request into `dev`: `docs/tasks/T-753-language-filter.md` (six decisions, **not confirmed by the maintainer**), B-1169, TESTING T753.
+- Holds the branches of T-749 step 1 and T-757; merge those two first.
+- For session 9 (saved filters): the whole choice is in `HubFilter` (`sports`, `favOnly`, `mine`, `lang`); set it through `pick`, `pickMine`, `pickLang`. `mine` is also true
+  while `lang` is on; the stored switch alone is `SportHubPrefs.onMine`.
+- Checks run in the cloud session (numbers in the pull request). Android Lint not run, speed not measured. **Not device tested.**
+- Next: the maintainer confirms the decisions; review, device steps of the task file.
+
 ## UPDATE 2026-12-31 - T-749 step 1, frame of the Sports Hub and "Classic" (branch feature/t-749-1-frame, session 1 of 12)
 
 - Decided by the maintainer: navigation **on top only** (no side navigation, no `navPos`), the new view is the default for everyone, "Classic" keeps the

@@ -36,7 +36,7 @@ internal object SportOnlyMine {
     /** T-753: the user's languages, the same as for the order of the channels (T-757). */
     fun userLangs(): List<String> = SportChannelLangLogic.preferred(LangVersions.pref())
 
-    /** T-753: the languages a channel must have, or null while "Channels in my languages" is off. */
+    /** T-753: the languages a channel must have, or null while "In my languages" is off. */
     private fun langs(): List<String>? = if (SportHubPrefs.mineLang) userLangs() else null
 
     /** Is [g] listed while the filter is on? Cheap, safe while composing. */

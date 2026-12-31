@@ -166,7 +166,7 @@ internal fun HubTabs(tabs: List<String>, cur: String, first: FocusRequester? = n
     }
 }
 
-/** Chosen sports, "Favorites only", "On my channels" and "Channels in my languages" of the hub, with the number of entries per sport on the open tab. Every tab reads the same choice. */
+/** Chosen sports, "Favorites only", "On my channels" and "In my languages" of the hub, with the number of entries per sport on the open tab. Every tab reads the same choice. */
 internal class HubFilter(
     sports: Set<String>, favOnly: Boolean, mine: Boolean = false, private val mineChanged: (Boolean) -> Unit = {},
     lang: Boolean = false, private val langChanged: (Boolean) -> Unit = {},
@@ -215,7 +215,7 @@ internal fun HubFilterButton(filter: HubFilter, compact: Boolean = false) {
     var open by remember { mutableStateOf(false) }
     val label = SportFilterLogic.filterLabel(
         filter.sports.map { Lang.tr(sportName(it)) }, filter.favOnly, Lang.tr("Alle Sportarten"), Lang.tr("Sportarten"), Lang.tr("Nur Favoriten"), Lang.tr("Favoriten"),
-        filter.mine, Lang.tr(ONLY_MINE), Lang.tr(ONLY_MINE_SHORT), filter.lang, Lang.tr(MINE_LANG_SHORT))
+        filter.mine, Lang.tr(ONLY_MINE), Lang.tr(ONLY_MINE_SHORT), filter.lang, Lang.tr(MINE_LANG))
     Box {
         if (compact) HubKey(
             { open = true }, Modifier.height(touchHeight(30.dp)).widthIn(min = touchHeight(30.dp)).semantics { contentDescription = label },
@@ -232,6 +232,9 @@ internal fun HubFilterButton(filter: HubFilter, compact: Boolean = false) {
     }
 }
 
+/** The check mark of a row for a screen reader. */
+private fun Modifier.ticked(on: Boolean): Modifier = this.semantics { toggleableState = ToggleableState(on) }
+
 /** The list of the filter button: check boxes, stays open; Back, Left or Right close it. */
 @Composable
 private fun SportPopup(filter: HubFilter, onDismiss: () -> Unit) {
@@ -245,13 +248,13 @@ private fun SportPopup(filter: HubFilter, onDismiss: () -> Unit) {
             }
         ) {
             LazyColumn(Modifier.weight(1f, fill = false)) {
-                item(key = "all") { OptionRow(Lang.tr("Alle Sportarten"), filter.sports.isEmpty(), Modifier.focusRequester(first)) { filter.pick(emptySet()) } }
+                item(key = "all") { OptionRow(Lang.tr("Alle Sportarten"), filter.sports.isEmpty(), Modifier.focusRequester(first).ticked(filter.sports.isEmpty())) { filter.pick(emptySet()) } }
                 items(sports, key = { it }) { k ->
-                    OptionRow(Lang.tr(sportName(k)) + (SportFilterLogic.chipCount(filter.counts[k] ?: 0)?.let { "  ·  $it" } ?: ""), k in filter.sports) { filter.toggle(k) }
+                    OptionRow(Lang.tr(sportName(k)) + (SportFilterLogic.chipCount(filter.counts[k] ?: 0)?.let { "  ·  $it" } ?: ""), k in filter.sports, Modifier.ticked(k in filter.sports)) { filter.toggle(k) }
                 }
-                item(key = "fav") { OptionRow(Lang.tr("Nur Favoriten"), filter.favOnly, icon = AIcon.StarOutline) { filter.pick(filter.sports, !filter.favOnly) } }
-                item(key = "mine") { OptionRow(Lang.tr(ONLY_MINE), filter.mine, icon = AIcon.Live) { filter.pickMine(!filter.mine) } }
-                item(key = "lang") { OptionRow(Lang.tr(MINE_LANG), filter.lang, icon = AIcon.Globe, note = SportChannelLangLogic.names(SportOnlyMine.userLangs())) { filter.pickLang(!filter.lang) } }
+                item(key = "fav") { OptionRow(Lang.tr("Nur Favoriten"), filter.favOnly, Modifier.ticked(filter.favOnly), icon = AIcon.StarOutline) { filter.pick(filter.sports, !filter.favOnly) } }
+                item(key = "mine") { OptionRow(Lang.tr(ONLY_MINE), filter.mine, Modifier.ticked(filter.mine), icon = AIcon.Live) { filter.pickMine(!filter.mine) } }
+                item(key = "lang") { OptionRow(Lang.tr(MINE_LANG), filter.lang, Modifier.ticked(filter.lang), icon = AIcon.Globe, note = SportChannelLangLogic.names(SportOnlyMine.userLangs())) { filter.pickLang(!filter.lang) } }
             }
         }
     }

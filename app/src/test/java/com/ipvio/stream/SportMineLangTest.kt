@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** T-753: the filter "Channels in my languages": decision per game, label, switches, reset and backup. */
+/** T-753: the filter "In my languages": decision per game, label, switches, reset and backup. */
 class SportMineLangTest {
     private val now = 1_000_000L
     private val german = SportChannelLangLogic.preferred(listOf("de"))
@@ -67,12 +67,12 @@ class SportMineLangTest {
     }
 
     private fun label(names: List<String>, fav: Boolean, mine: Boolean, lang: Boolean) =
-        SportFilterLogic.filterLabel(names, fav, "All sports", "Sports", "Favorites only", "Favorites", mine, "On my channels", "My channels", lang, "My languages")
+        SportFilterLogic.filterLabel(names, fav, "All sports", "Sports", "Favorites only", "Favorites", mine, "On my channels", "My channels", lang, "In my languages")
 
     @Test fun theButtonNamesTheChoice() {
-        assertEquals("My languages", label(emptyList(), fav = false, mine = true, lang = true))
-        assertEquals("Football · My languages", label(listOf("Football"), fav = false, mine = true, lang = true))
-        assertEquals("Favorites · My languages", label(emptyList(), fav = true, mine = false, lang = true))
+        assertEquals("In my languages", label(emptyList(), fav = false, mine = true, lang = true))
+        assertEquals("Football · In my languages", label(listOf("Football"), fav = false, mine = true, lang = true))
+        assertEquals("Favorites · In my languages", label(emptyList(), fav = true, mine = false, lang = true))
         assertEquals("On my channels", label(emptyList(), fav = false, mine = true, lang = false))
         assertEquals("All sports", label(emptyList(), fav = false, mine = false, lang = false))
     }
