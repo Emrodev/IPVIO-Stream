@@ -31,6 +31,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -144,7 +145,7 @@ internal fun HubToday(feed: SportFeed.State, hub: HubCtx, filter: HubFilter, onS
     val cells = if (filter.mine && state == SportStateLogic.Today.GAMES) m?.cells(layout).orEmpty() else emptyList()
     val heir = rememberCellHeir(filter.mine, cells) { hub.stay(SportHubLogic.Tab.OVERVIEW) }
     Column(Modifier.fillMaxSize()) {   // T-743: room for the line under the list (not indented on purpose)
-    LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(top = 2.dp, bottom = 20.dp)) {
+    LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(top = hubTop(2.dp), bottom = 20.dp)) {
         if (state == SportStateLogic.Today.GAMES && service == SportStateLogic.Feed.STALE) item(key = "stale") { Box(pad.padding(bottom = 9.dp)) { HubStaleNotice(leagues) { onRetry() } } }
         // T-404: every part switched off: say so and lead to the studio
         if (layout.sections.isEmpty()) {
@@ -343,14 +344,22 @@ internal fun HubLive(feed: SportFeed.State, hub: HubCtx, filter: HubFilter) {
     val heirFocus = remember { FocusRequester() }
     LaunchedEffect(keys) { if (heir != null) focusSoon(600) { runCatching { heirFocus.requestFocus() }.getOrDefault(false) } }
     Column(Modifier.fillMaxSize()) {
-        Row(pad.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            HubHead("Läuft jetzt", Modifier.weight(1f), count = shown.size, top = 2.dp)
-            HubConference(inSport, hub)
-            if (comps.size > 1) HubDropdown("Wettbewerb", c ?: Lang.tr("Alle"), listOf(Lang.tr("Alle Wettbewerbe")) + comps, if (c == null) 0 else comps.indexOf(c) + 1, active = c != null, height = 28.dp) { i ->
-                comp = if (i == 0) null else comps[i - 1]
+        // A function, not a stored lambda: see HubTabTools
+        @Composable fun competition(high: Dp) {
+            Box(Modifier.handsOverToTab(comps.size > 1)) {
+                if (comps.size > 1) HubDropdown("Wettbewerb", c ?: Lang.tr("Alle"), listOf(Lang.tr("Alle Wettbewerbe")) + comps, if (c == null) 0 else comps.indexOf(c) + 1, active = c != null, height = high) { i ->
+                    comp = if (i == 0) null else comps[i - 1]
+                }
             }
         }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 3.dp)) {
+        HubTabTools(classic = {
+            Row(pad.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                HubHead("Läuft jetzt", Modifier.weight(1f), count = shown.size, top = 2.dp)
+                HubConference(inSport, hub)
+                competition(28.dp)
+            }
+        }) { HubConference(inSport, hub, HUB_TOOL); competition(HUB_TOOL) }
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = hubTop(3.dp), bottom = 3.dp)) {
             when {
                 feed.loading -> item(key = "load") { Box(pad) { HubLoading("Lade Spiele …") } }
                 shown.isEmpty() && filter.mine && filter.of(liveG).isNotEmpty() && inSport.isEmpty() -> item(key = "mine") {

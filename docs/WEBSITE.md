@@ -139,5 +139,6 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-746 | pages about the Sports Hub and about connection limits | New key "Conference" on the Live tab of the hub: several running games side by side; limit by device and by the connections of the login, "Try anyway" with one connection |
 | T-751 | pages about playback problems (no picture, stuttering) | New switch "FFmpeg decoder for H.264 video" under Settings > Player > Source & quality (off by default) |
 | T-752 | pages about playback problems | Channels whose sound and picture are timed far apart now play; if lip sync is off, use the audio delay |
+| T-749 | pages about the Sports Hub, and pictures of it | The hub looks different: title, tools and sport filter in one line on every tab, tabs with icons below, sport filter also on Channels and Archive (no row of sport keys), new default order of the tabs; "Classic" under Settings > Sports Hub > "Sports Hub view" brings the earlier hub back. Texts that say where a key stands and all pictures need a check |
 
 The list was started on 2026-12-23 from the CHANGELOG since 1.5.8. The page texts were searched for these topics, not read line by line. Only the English source was searched.

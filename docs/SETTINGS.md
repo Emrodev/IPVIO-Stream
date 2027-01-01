@@ -86,6 +86,10 @@ Settings > Playlists > "Own servers": Jellyfin, Tvheadend and the WebDAV folder 
 
 On by default, key `field` in `ipvio_sportset`. Settings > Sports Hub, player menu of live channels.
 
+## Sports Hub view
+
+"New" (default) or "Classic", key `look` in `ipvio_sportset` (0 = new, 1 = classic; missing or unknown = new), per profile. Settings > Sports Hub, first row of "Customize Sports Hub", settings search. "Classic" is the hub as it was before T-749. "Reset" in "Customize Sports Hub" and "Reset all settings" set "New". The order of the tabs (key `taborder`) is only stored once the user arranged one; without it each view has its own default order.
+
 ## Sports Hub: On my channels
 
 Off by default, key `mine` in `ipvio_sportset`. Set in the filter button of the Sports Hub; "Reset filters" and "Reset all settings" switch it off.

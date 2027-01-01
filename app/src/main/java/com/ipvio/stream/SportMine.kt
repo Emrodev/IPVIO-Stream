@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,6 +31,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.async
@@ -267,16 +269,22 @@ internal fun HubLeagues(hub: HubCtx, filter: HubFilter) {
     }
     val narrow = hubNarrow()
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = DS.PageX), verticalAlignment = Alignment.CenterVertically) {
-            HubHead("Alle Ligen", Modifier.weight(1f), count = ordered.size, top = 2.dp)
-            if (cur != null && !narrow) HubDropdown("Tabelle", cur.name, ordered.map { it.name }, ordered.indexOf(cur), active = false, height = 28.dp) { chosen = ordered[it].path }
+        // A function, not a stored lambda: see HubTabTools
+        @Composable fun table(high: Dp) {
+            if (cur != null && !narrow) HubDropdown("Tabelle", cur.name, ordered.map { it.name }, ordered.indexOf(cur), active = false, height = high) { chosen = ordered[it].path }
         }
+        HubTabTools(classic = {
+            Row(Modifier.fillMaxWidth().padding(horizontal = DS.PageX), verticalAlignment = Alignment.CenterVertically) {
+                HubHead("Alle Ligen", Modifier.weight(1f), count = ordered.size, top = 2.dp)
+                table(28.dp)
+            }
+        }) { table(HUB_TOOL) }
         if (ordered.isEmpty()) {
             Box(Modifier.padding(horizontal = DS.PageX)) { HubEmpty(AIcon.Info, "Keine Treffer", "Den Filter findest du oben rechts.", "Filter zurücksetzen") { filter.reset(); hub.stay(SportHubLogic.Tab.LEAGUES) } }
             return@Column
         }
         Row(Modifier.fillMaxSize()) {
-            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = DS.PageX, end = if (narrow) DS.PageX else 12.dp, top = 6.dp, bottom = 20.dp)) {
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = DS.PageX, end = if (narrow) DS.PageX else 12.dp, top = hubTop(6.dp), bottom = 20.dp)) {
                 if (top.isNotEmpty()) item(key = "tg") {
                     HubGrid(top) { l, m -> HubTile(l.name, SportData.leagueLogos[l.path], SportFilterLogic.leagueAbbr(l.name), isFav(l), 28.dp, 68.dp, m) { hub.nav.open(HubPage.League(l)) } }
                 }
@@ -285,7 +293,7 @@ internal fun HubLeagues(hub: HubCtx, filter: HubFilter) {
                     item(key = "oc") { Chips(other) { l -> HubChip(l.name, null, isFav(l), aicon = if (isFav(l)) AIcon.Star else null) { hub.nav.open(HubPage.League(l)) } } }
                 }
             }
-            if (!narrow) LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 12.dp, end = DS.PageX, top = 2.dp, bottom = 20.dp)) {
+            if (!narrow) LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 12.dp, end = DS.PageX, top = hubTop(2.dp), bottom = 20.dp)) {
                 val onTeam: ((SportData.Team) -> Unit)? = if (cur?.kind == SportData.KIND_TEAM) ({ t: SportData.Team -> hub.nav.open(HubPage.Team(cur, t)) }) else null
                 when {
                     groups == null -> item(key = "load") { HubLoading() }
@@ -319,7 +327,8 @@ internal fun HubTeams(hub: HubCtx, filter: HubFilter, onSettings: () -> Unit) {
     val teams = groups?.flatMap { it.rows.map { r -> r.team } }?.distinctBy { it.id + it.name }
         ?.let { l -> SportFilterLogic.teamsView(l.filter { !filter.favOnly || SportFavs.has(it) }, query, { it.name }, { it.abbr }, { SportFavs.has(it) }) }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = DS.PageX, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // A function, not a stored lambda: see HubTabTools
+        @Composable fun RowScope.tools() {
             if (cur != null) Box(Modifier.weight(1f)) {
                 Field(
                     query, { query = it }, "Team suchen …", modifier = Modifier.fillMaxWidth(), height = touchHeight(32.dp), textSize = 13.sp, padStart = 10.dp,
@@ -328,7 +337,10 @@ internal fun HubTeams(hub: HubCtx, filter: HubFilter, onSettings: () -> Unit) {
             }
             if (cur != null) HubDropdown("Liga", cur.name, leagues.map { it.name }, leagues.indexOf(cur), active = false, height = 32.dp) { sel = leagues[it].path }
         }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = DS.PageX, end = DS.PageX, top = 6.dp, bottom = 20.dp)) {
+        HubTabTools(classic = {
+            Row(Modifier.fillMaxWidth().padding(horizontal = DS.PageX, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { tools() }
+        }) { tools() }
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = DS.PageX, end = DS.PageX, top = hubTop(6.dp), bottom = 20.dp)) {
             when {
                 cur == null -> item(key = "none") { HubEmpty(AIcon.Info, "Keine Liga aktiv.", "Alle Wettbewerbe sind ausgeschaltet. Schalte in den Einstellungen die ein, die du verfolgen willst.", "Wettbewerbe auswählen") { onSettings() } }
                 teams == null -> item(key = "load") { HubLoading("Lade Teams …") }

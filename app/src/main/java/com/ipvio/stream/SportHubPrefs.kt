@@ -19,7 +19,10 @@ object SportHubPrefs {
         private set
     val hiddenTabs = mutableStateListOf<Int>()
     /** T-404: the user's own order, parts, size and line content (new keys, all additive; see [SportHubLogic.Layout]). */
-    var tabOrder by mutableStateOf(SportHubLogic.TABS)
+    private var ownOrder by mutableStateOf<List<SportHubLogic.Tab>?>(null)
+    val tabOrder: List<SportHubLogic.Tab> get() = ownOrder ?: SportHubLogic.lookOf(look).tabs
+    /** T-749: the view of the hub (new key `look`, additive, 0 = new, 1 = "Classic"; see [SportHubLogic.Look]). */
+    var look by mutableStateOf(SportHubLogic.Look.NEW.id)
         private set
     var sectionOrder by mutableStateOf(SportHubLogic.SECTIONS)
         private set
@@ -65,7 +68,8 @@ object SportHubPrefs {
         startTab = p.getInt("start", 0).coerceIn(0, SportHubLogic.TAB_COUNT - 1)
         hiddenTabs.clear(); hiddenTabs.addAll(SportHubLogic.decode(p.getString("hidden", "")))
         sports = SportHubLogic.decodeSports(p.getString("sports", ""), SPORT_KEYS)
-        tabOrder = SportHubLogic.tabOrder(p.getString("taborder", ""))
+        ownOrder = SportHubLogic.ownOrder(p.getString("taborder", ""))
+        look = SportHubLogic.lookOf(p.getInt("look", 0)).id
         sectionOrder = SportHubLogic.sectionOrder(p.getString("sections", ""))
         sectionsOff = SportHubLogic.sectionsOff(p.getString("sectionsOff", ""))
         yours = p.getBoolean("yours", true)
@@ -76,11 +80,11 @@ object SportHubPrefs {
     }
 
     /** The arrangement as one value. */
-    fun layout() = SportHubLogic.Layout(tabOrder, hidden(), startTab, sectionOrder, sectionsOff, yours, density, rowCrests, rowChannel, rowLeague)
+    fun layout() = SportHubLogic.Layout(ownOrder, hidden(), startTab, sectionOrder, sectionsOff, yours, density, rowCrests, rowChannel, rowLeague, look)
 
     /** T-430: [l] in memory only, for [StudioTrial]; nothing is stored. */
     fun preview(l: SportHubLogic.Layout) {
-        tabOrder = l.tabOrder; sectionOrder = l.sectionOrder; sectionsOff = l.sectionsOff; yours = l.yours
+        ownOrder = l.ownOrder; look = l.look; sectionOrder = l.sectionOrder; sectionsOff = l.sectionsOff; yours = l.yours
         density = l.density; rowCrests = l.crests; rowChannel = l.channel; rowLeague = l.league; startTab = l.start
         hiddenTabs.clear(); hiddenTabs.addAll(l.hidden)
     }
@@ -91,7 +95,7 @@ object SportHubPrefs {
         preview(l)
         forgetHidden()
         prefs(c).edit()
-            .putString("taborder", l.tabOrder.joinToString(",") { it.id })
+            .putString("taborder", SportHubLogic.encodeOrder(l.ownOrder)).putInt("look", l.look)
             .putString("sections", l.sectionOrder.joinToString(",") { it.id })
             .putString("sectionsOff", l.sectionsOff.sorted().joinToString(","))
             .putBoolean("yours", l.yours).putInt("density", l.density)
@@ -110,6 +114,7 @@ object SportHubPrefs {
     fun setMine(c: Context, v: Boolean) { init(c); mine = v; prefs(c).edit().putBoolean("mine", v).apply() }
     fun setShowField(c: Context, v: Boolean) { init(c); showField = v; prefs(c).edit().putBoolean("field", v).apply() }
     fun setJump(c: Context, v: Boolean) { init(c); jumpOnAlert = v; prefs(c).edit().putBoolean("jump", v).apply() }
+    fun setLook(c: Context, id: Int) { init(c); look = SportHubLogic.lookOf(id).id; prefs(c).edit().putInt("look", look).apply() }
     fun setStart(c: Context, tab: SportHubLogic.Tab) { init(c); startTab = tab.index; prefs(c).edit().putInt("start", startTab).apply() }
     fun startingTab(): SportHubLogic.Tab = layout().startTab
     fun showTab(c: Context, tab: SportHubLogic.Tab, shown: Boolean) {

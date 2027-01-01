@@ -191,6 +191,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Sports Hub", 18, "sport liga"),
     SettingHit("Football-Spielfeld", 18, ""),   // T-713
     SettingHit("Erinnerung für markierte Spiele", 18, "", "Hinweise"),   // T-758
+    SettingHit(SPORT_LOOK, 18, "sport ansicht layout neu klassisch reiter"),   // T-749
     SettingHit("Sports Hub anpassen", 18, "sport reiter abschnitte dichte reihenfolge übersicht start-reiter anpassen", SPORT_STUDIO_ROW),
     SettingHit("Update-Prüfung", SettingsNav.UPDATES, "update version"),
     SettingHit("Automatisch nach Updates suchen", SettingsNav.UPDATES, "update glocke"),

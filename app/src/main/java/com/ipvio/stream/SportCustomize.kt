@@ -32,7 +32,7 @@ internal fun openSportStudio(from: Int) = ViewLive.open(StudioLogic.SPORT_HUB, f
 internal const val SPORT_STUDIO_ROW = "sporthub"
 
 /** Id of the first row of the rail. */
-internal val SPORT_FIRST_ROW = "t:" + SportHubLogic.Tab.OVERVIEW.id
+internal const val SPORT_FIRST_ROW = SPORT_LOOK
 
 /** Channel every invented game of the preview names. */
 internal const val SPORT_SAMPLE_CHANNEL = "Arena Sport 1"
@@ -58,6 +58,11 @@ internal fun SportHubRail(st: StudioState) {
     fun save(next: SportHubLogic.Layout) = SportHubPrefs.apply(ctx, next)
 
     Hint("Die Vorschau zeigt Beispielspiele.")
+    // T-749: the view first: it decides how everything below looks
+    StudioChoice(
+        SPORT_LOOK, SPORT_LOOKS, SportHubLogic.lookOf(l.look).id, OVERVIEW_SPOT, listOf(SPORT_LOOK_HINT),
+        trial = { v, i -> v.copy(hub = v.hub.copy(look = i)) }
+    ) { save(now().copy(look = it)) }
     StudioHeading("Reiter")
     l.tabOrder.forEachIndexed { i, t ->
         // key: the row and the focus on it move together with the tab
@@ -71,7 +76,7 @@ internal fun SportHubRail(st: StudioState) {
                 },
                 onMove = { d ->
                     val ids = now().tabOrder.map { it.id }
-                    save(now().copy(tabOrder = SportHubLogic.tabOrder(StudioLogic.moveShown(ids, t.id, d, fixedFirst = false).joinToString(","))))
+                    save(now().copy(ownOrder = SportHubLogic.tabOrder(StudioLogic.moveShown(ids, t.id, d, fixedFirst = false).joinToString(","))))
                 },
                 onToggle = {
                     val n = now()
@@ -130,6 +135,9 @@ private fun sampleTeam(name: String, score: String? = null, winner: Boolean = fa
 private fun sample(id: Int, state: Int, start: Long, detail: String, home: SportData.Team, away: SportData.Team) =
     SportData.Game("preview|$id", SAMPLE_LEAGUE, "Fußball", start, state, detail, home, away)
 
+/** T-749: the numbers of the invented games in line 1 of the frame. */
+internal fun sampleNumbers(): SportFrameLogic.Numbers = sampleModel(0L).let { SportFrameLogic.Numbers(it.live.size, it.games.size) }
+
 /** Invented games around [now] (seconds): two running, four to come, two finished. Enough for every part of the overview. */
 private fun sampleModel(now: Long): TodayModel {
     val h = 3600L
@@ -162,6 +170,7 @@ internal fun HubPreview(hub: HubCtx, tab: SportHubLogic.Tab, layout: SportHubLog
     val m = remember { sampleModel(System.currentTimeMillis() / 1000) }
     val pad = Modifier.padding(horizontal = DS.PageX)
     val per = hubColumns()
+    val classic = LocalHubFrame.current == null   // in the frame the tab says its name already
     val list = rememberLazyListState()
     val mark = ViewLive.spot.keys.firstOrNull()
     LaunchedEffect(mark, tab, layout) {
@@ -178,9 +187,9 @@ internal fun HubPreview(hub: HubCtx, tab: SportHubLogic.Tab, layout: SportHubLog
         }
         list.scrollToItem(0)
     }
-    LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(top = 2.dp, bottom = 20.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(top = hubTop(2.dp), bottom = 20.dp)) {
         if (tab != SportHubLogic.Tab.OVERVIEW) {
-            item(key = "head") { HubHead(tabName(tab), pad, top = 4.dp) }
+            if (classic) item(key = "head") { HubHead(tabName(tab), pad, top = 4.dp) }
             hubCells(if (tab == SportHubLogic.Tab.LIVE) m.live else m.games, per, { "p" + it.key }, pad) { g, mod -> GameCell(g, hub, mod) }
         } else if (layout.sections.isEmpty()) item(key = "custom") { Box(pad) { HubNoParts() } }
         else todayGames(m, hub, pad, per, layout) { _, p -> SampleNews(p) }

@@ -69,11 +69,15 @@ abstract class AppShotBase {
     /** Finger down without up: the pressed look. Last step of a run. */
     protected fun press(x: Int, y: Int): Int = 10_000_000 + x * 1000 + y
 
+    /** The open list (Compose popup, a window of its own without a dialog); without it the keys would reach the page behind it. */
+    private fun popup(a: android.app.Activity): android.view.View? =
+        org.robolectric.shadow.api.Shadow.extract<org.robolectric.shadows.ShadowWindowManagerImpl>(a.windowManager).views.lastOrNull()?.takeIf { it !== a.window.decorView && it.isShown }
+
     /** Keys and taps go to the open dialog window (for example the quick settings panel), else to the page. */
     private fun send(a: android.app.Activity, k: Int) {
         val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }
         if (k < 1_000_000) {
-            for (e in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) KeyEvent(e, k).let { if (dialog != null) dialog.dispatchKeyEvent(it) else a.dispatchKeyEvent(it) }
+            for (e in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) KeyEvent(e, k).let { ev -> if (dialog != null) dialog.dispatchKeyEvent(ev) else popup(a)?.dispatchKeyEvent(ev) ?: a.dispatchKeyEvent(ev) }
             return
         }
         val d = a.resources.displayMetrics.density
@@ -99,7 +103,7 @@ abstract class AppShotBase {
         if (weak) DevicePerf.set(app, DevicePerfLogic.WEAK)
         before(app)
         DemoMode.enter()
-        val c = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val c = Robolectric.buildActivity(AppActivity::class.java).setup()
         DemoMode.enter()
         items?.let { PlaylistStore.showDemo(it) }   // own channels instead of the demo titles
         val a = c.get()
