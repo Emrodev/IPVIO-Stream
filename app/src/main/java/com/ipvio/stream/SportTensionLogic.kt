@@ -14,10 +14,10 @@ object SportTensionLogic {
      * Only competitions whose running answers were recorded take part (table "Recorded answers" in `docs/tasks/T-745-exciting-now.md`). An entry is
      * the path of a competition, or the first part of it for all of a sport ("soccer"). Switching one on = one entry and a test with its recorded texts.
      */
-    val RECORDED: Set<String> = setOf("basketball/nba", "hockey/nhl", "football/college-football")
+    val RECORDED: Set<String> = setOf("basketball/nba", "basketball/mens-college-basketball", "hockey/nhl", "football/nfl", "football/college-football", "soccer")
 
-    /** The same for overtime (soccer: extra time and penalties): none is recorded yet. */
-    val OVERTIME_RECORDED: Set<String> = emptySet()
+    /** The same for overtime (soccer: extra time and penalties): recorded for the NFL only. */
+    val OVERTIME_RECORDED: Set<String> = setOf("football/nfl")
 
     private const val FINAL_SECONDS = 300
     private const val FINAL_MINUTE = 75
@@ -71,7 +71,7 @@ object SportTensionLogic {
         return SECONDS.matchEntire(c)?.let { it.groupValues[1].toInt() + if (it.groupValues[2] == "0") 0 else 1 }
     }
 
-    /** Minute of a soccer game, stoppage time as the minute it belongs to. The form of the text is not recorded, so soccer is not in [RECORDED]. */
+    /** Minute of a soccer game, whose clock counts up: "77'", stoppage time as the minute it belongs to ("90'+1'" = 90). */
     fun minute(clock: String): Int? = MINUTE.matchEntire(clock.trim())?.groupValues?.get(1)?.toIntOrNull()
 
     /** [games] in the order of the part: favorites, games with a channel, popularity (lower is more popular), the smallest gap. */

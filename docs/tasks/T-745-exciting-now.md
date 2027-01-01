@@ -76,16 +76,18 @@ it, at last the tab. When the part appears above, the cursor stays on its game.
 
 | On | Off, and why |
 |---|---|
-| NBA, NHL, college football: final phase and breaks are recorded | NFL, men's college basketball: not recorded yet |
-| | WNBA: not recorded; its own path, so NBA does not switch it on |
-| | Soccer: final phase, stoppage time, extra time and penalties not recorded |
-| | MLB: out of season |
+| NBA, NHL, college football (pull request #690) | WNBA: not recorded; its own path, so NBA does not switch it on |
+| NFL with overtime, men's college basketball (branch `feature/t-745-1-more-sports`) | MLB: out of season |
+| Soccer, all competitions: minute 75 and stoppage time (same branch) | Soccer: extra time and penalties not recorded |
 | | All competitions of the extra sources (TheSportsDB, CFL): no clock |
 
-- **Overtime is off for every sport** (`OVERTIME_RECORDED` is empty): none is recorded. A period after the last regular one means "not exciting", so a game that
-  goes into overtime leaves the part when the overtime begins.
-- At the end of the regular time (recorded: `End of 4th` with `0.1`, `End of 3rd` with `0:00`) a game stays only when it is level; otherwise it is decided.
-- Clocks that are read: `4:46` and, below one minute, the form of the recorded `0.1`. Everything else means "not exciting".
+- **Soccer is switched on as a whole, but recorded is only the Championship.** That the other competitions write the minute the same way is **unverified**. If one writes it
+  differently, its games do not appear ("not readable = not exciting").
+- **Overtime counts for the NFL only** (`OVERTIME_RECORDED`). Elsewhere a period after the last regular one means "not exciting", so the game leaves the part when the
+  overtime begins. In soccer that goes for extra time and penalties; which `period` they get is not recorded, a number above 2 is assumed.
+- The name of the status is not used: a running second half came as `STATUS_SECOND_HALF` and as `STATUS_IN_PROGRESS`.
+- At the end of the regular time (recorded: `End of 4th` with `0.1` or `0:00`, `End of 3rd` with `0:00`) a game stays only when it is level; otherwise it is decided.
+- Clocks that are read: `4:46`, below one minute the form of the recorded `0.1`, and in soccer `77'` and `90'+1'` (counts up). Everything else means "not exciting".
 - To switch one on: one entry in `RECORDED` (the path, or `soccer` for all soccer), one test with its recorded texts.
 
 ## Step 1: games in sight
@@ -133,11 +135,11 @@ mirrored languages, phone sideways (all through the shared row and heading). The
 
 ## Step 1: device steps (**not device tested**)
 
-On an evening with NBA, NHL or college football games, competitions switched on under Settings > Sports Hub:
+On a day with soccer, NBA, NHL, NFL or college games, competitions switched on under Settings > Sports Hub:
 
-1. Fire TV, Overview: a game with 5 minutes or less in the last period and a close score appears in "Exciting now" within about 30 seconds after the hub shows that time, and also stays in "On now".
-2. It leaves the part when the gap gets too large, when it ends and when overtime begins. Rest the cursor on it meanwhile: the cursor goes to the same game in "On now", or to a neighbour, never to the menu.
-3. Half-time and quarter breaks: the game does not appear.
+1. Fire TV, Overview: a game with 5 minutes or less in the last period (soccer: from minute 75) and a close score appears in "Exciting now" within about 30 seconds after the hub shows that time, and also stays in "On now".
+2. It leaves the part when the gap gets too large, when it ends and when overtime begins (the NFL stays in overtime). Rest the cursor on it meanwhile: the cursor goes to the same game in "On now", or to a neighbour, never to the menu.
+3. Half-time (soccer also in the stoppage time of the first half) and quarter breaks: the game does not appear.
 4. Quick settings > "Hide results" on: the part goes at once; off: it is back.
 5. "Customize Sports Hub": move "Exciting now" below "On now", hide it, show it, "Reset". An order arranged before the update is unchanged.
 6. OK opens the game, Menu or long OK its menu, as in the other parts.
@@ -245,5 +247,5 @@ Step 1, 2027-01-01: `testDebugUnitTest` 5,464 tests, 0 failed, 3 skipped; `assem
 
 ## Status
 
-Step 1: built on branch `feature/t-745-1-exciting-now` (on top of T-749 step 3), draft pull request into `dev`, **not device tested**; the decisions above wait for the
-maintainer. Step 2 (the alert): not started, after the device test of step 1.
+Step 1: merged into `dev` (pull request #692, 1 January 2027), **not device tested**; the decisions above wait for the maintainer.
+Step 1, more sports (soccer, NFL with overtime, men's college basketball): branch `feature/t-745-1-more-sports`, draft pull request into `dev`, **not device tested**. Step 2 (the alert): not started, after the device test of step 1.
