@@ -15,7 +15,7 @@ An open Movies or Series category has filters but no search; only the global sea
 - `BrowseSearchLogic.kt`: every typed word must be in the title, normalised as in the global search (`SearchIndex.norm`).
 - `BrowseDbLogic.kt`: a search takes the old path; in the database mode the pass over the cards of the list, as a rating filter does.
 - `FilterWindows.kt`: `FilterWindow` is `internal`. `FilterIcons.kt`: magnifier `FIcon.Search`.
-- `DictT765.kt`, `Lang.kt`: one new text. "Titel suchen" and "Suche" exist already.
+- `DictT765.kt`, `Lang.kt`: one new text; the English "Search titles" and "Search" exist already.
 
 ## Decisions
 - Every Movies and Series title list has the search, also "All movies" and genre lists, not only provider categories.
