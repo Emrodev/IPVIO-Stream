@@ -1,0 +1,30 @@
+package com.ipvio.stream
+
+// T-756: the week in the schedule of the Sports Hub.
+// Format: de ¦ en ¦ tr ¦ bs ¦ hr ¦ sr ¦ es ¦ fr ¦ it ¦ nl ¦ ar ¦ pl ¦ zh ¦ pt ¦ he ¦ uk.
+// Written by the assistant; not yet checked by native speakers.
+
+/** The view beside "Tag" (an existing text). */
+internal const val WEEK = "Woche"
+internal const val WEEK_NO_FAVORITES = "Keine Favoriten für die Woche"
+internal const val WEEK_NO_FAVORITES_TEXT = "Hier stehen die Spiele deiner Lieblingsteams und Lieblingsligen, soweit ihre Wettbewerbe eingeschaltet sind. Merke dir welche oder lass dir alle Spiele anzeigen."
+internal const val WEEK_NONE = "Keine Spiele in diesen Tagen"
+internal const val WEEK_NONE_FAVORITES = "In diesen Tagen ist für deine Auswahl nichts angesetzt."
+internal const val WEEK_NONE_ALL = "In diesen Tagen ist in deinen Ligen nichts angesetzt."
+/** Below the list: names of the competitions the week does not load. */
+internal const val WEEK_LEFT_OUT = "Nur in der Ansicht „Tag“: {0}"
+
+/** Registers the rows of DictT756. Called once at app start (see Lang.kt). */
+fun loadT756Texts() {
+    I18nCore.load(DictT756)
+}
+
+val DictT756 = """
+Woche¦Week¦Hafta¦Sedmica¦Tjedan¦Недеља¦Semana¦Semaine¦Settimana¦Week¦أسبوع¦Tydzień¦周¦Semana¦שבוע¦Тиждень
+Keine Favoriten für die Woche¦No favorites for the week¦Bu hafta için favori yok¦Nema favorita za sedmicu¦Nema favorita za tjedan¦Нема омиљених за недељу¦No hay favoritos para la semana¦Aucun favori pour la semaine¦Nessun preferito per la settimana¦Geen favorieten voor de week¦لا توجد مفضلة لهذا الأسبوع¦Brak ulubionych na ten tydzień¦本周没有收藏¦Nenhum favorito para a semana¦אין מועדפים לשבוע¦Немає улюбленого на тиждень
+Hier stehen die Spiele deiner Lieblingsteams und Lieblingsligen, soweit ihre Wettbewerbe eingeschaltet sind. Merke dir welche oder lass dir alle Spiele anzeigen.¦This shows the games of your favorite teams and leagues, as far as their competitions are switched on. Add some or show all games.¦Burada, turnuvaları açık olan favori takımlarının ve liglerinin maçları görünür. Favori ekle ya da tüm maçları göster.¦Ovdje su utakmice tvojih omiljenih timova i liga čija su takmičenja uključena. Dodaj neke ili prikaži sve utakmice.¦Ovdje su utakmice tvojih omiljenih timova i liga čija su natjecanja uključena. Dodaj neke ili prikaži sve utakmice.¦Овде су утакмице твојих омиљених тимова и лига чија су такмичења укључена. Додај неке или прикажи све утакмице.¦Aquí aparecen los partidos de tus equipos y ligas favoritos cuyas competiciones están activadas. Añade alguno o muestra todos los partidos.¦Ici s’affichent les matchs de tes équipes et ligues favorites dont les compétitions sont activées. Ajoutes-en ou affiche tous les matchs.¦Qui trovi le partite delle tue squadre e dei tuoi campionati preferiti, se le loro competizioni sono attive. Aggiungine alcuni o mostra tutte le partite.¦Hier staan de wedstrijden van je favoriete teams en competities, voor zover die competities zijn ingeschakeld. Voeg er een toe of toon alle wedstrijden.¦تظهر هنا مباريات فرقك ودورياتك المفضلة إذا كانت مسابقاتها مفعّلة. أضف بعضها أو اعرض كل المباريات.¦Tutaj są mecze twoich ulubionych drużyn i lig, których rozgrywki są włączone. Dodaj ulubione lub pokaż wszystkie mecze.¦这里显示你收藏的球队和联赛的比赛（其赛事需已开启）。请添加收藏，或显示全部比赛。¦Aqui ficam os jogos dos teus times e ligas favoritos cujas competições estão ativadas. Adiciona alguns ou mostra todos os jogos.¦כאן מוצגים המשחקים של הקבוצות והליגות המועדפות שלך, אם התחרויות שלהן מופעלות. אפשר להוסיף מועדפים או להציג את כל המשחקים.¦Тут показано ігри ваших улюблених команд і ліг, якщо їхні змагання увімкнено. Додайте улюблені або покажіть усі ігри.
+Keine Spiele in diesen Tagen¦No games on these days¦Bu günlerde maç yok¦Nema utakmica ovih dana¦Nema utakmica ovih dana¦Нема утакмица ових дана¦No hay partidos estos días¦Aucun match ces jours-ci¦Nessuna partita in questi giorni¦Geen wedstrijden op deze dagen¦لا مباريات في هذه الأيام¦Brak meczów w tych dniach¦这几天没有比赛¦Nenhum jogo nestes dias¦אין משחקים בימים אלה¦У ці дні ігор немає
+In diesen Tagen ist für deine Auswahl nichts angesetzt.¦Nothing is scheduled for your selection on these days.¦Bu günlerde seçimin için planlanmış maç yok.¦Ovih dana za tvoj izbor ništa nije na rasporedu.¦Ovih dana za tvoj odabir ništa nije na rasporedu.¦Ових дана за твој избор ништа није на распореду.¦No hay nada programado para tu selección en estos días.¦Rien n’est prévu pour ta sélection ces jours-ci.¦In questi giorni non c’è nulla in programma per la tua selezione.¦Voor je keuze staat er op deze dagen niets gepland.¦لا يوجد شيء مجدول لاختيارك في هذه الأيام.¦W tych dniach nic nie zaplanowano dla twojego wyboru.¦这几天你的选择中没有安排比赛。¦Não há nada marcado para a tua seleção nestes dias.¦לא נקבע דבר לבחירה שלך בימים אלה.¦На ці дні для вашого вибору нічого не заплановано.
+In diesen Tagen ist in deinen Ligen nichts angesetzt.¦Nothing is scheduled in your leagues on these days.¦Bu günlerde liglerinde planlanmış maç yok.¦Ovih dana u tvojim ligama ništa nije na rasporedu.¦Ovih dana u tvojim ligama ništa nije na rasporedu.¦Ових дана у твојим лигама ништа није на распореду.¦No hay nada programado en tus ligas en estos días.¦Rien n’est prévu dans tes ligues ces jours-ci.¦In questi giorni non c’è nulla in programma nei tuoi campionati.¦In je competities staat er op deze dagen niets gepland.¦لا يوجد شيء مجدول في دورياتك في هذه الأيام.¦W tych dniach nic nie zaplanowano w twoich ligach.¦这几天你的联赛没有安排比赛。¦Não há nada marcado nas tuas ligas nestes dias.¦לא נקבע דבר בליגות שלך בימים אלה.¦На ці дні у ваших лігах нічого не заплановано.
+Nur in der Ansicht „Tag“: {0}¦Only in the view “Day”: {0}¦Yalnızca “Gün” görünümünde: {0}¦Samo u prikazu „Dan“: {0}¦Samo u prikazu „Dan“: {0}¦Само у приказу „Дан“: {0}¦Solo en la vista «Día»: {0}¦Uniquement dans la vue « Jour » : {0}¦Solo nella vista “Giorno”: {0}¦Alleen in de weergave ‘Dag’: {0}¦فقط في عرض «يوم»: {0}¦Tylko w widoku „Dzień”: {0}¦仅在“天”视图中：{0}¦Apenas na visualização “Dia”: {0}¦רק בתצוגת „יום”: {0}¦Лише у вигляді «День»: {0}
+"""

@@ -95,6 +95,9 @@ object PlaybackPrefs {
     /** T-676 (#583): the last picture of the old channel stays while the next live channel starts. On by default. */
     var keepFrame by mutableStateOf(true)
         private set
+    /** H.264 tries the FFmpeg decoder first ([H264DecoderLogic]). Off by default. */
+    var ffmpegH264 by mutableStateOf(false)
+        private set
     /** T-222: automatic retries after errors, [PlaybackTuningLogic.FEWER] … [PlaybackTuningLogic.MORE]; NORMAL = the old limits. */
     var retryLevel by mutableIntStateOf(PlaybackTuningLogic.NORMAL)
         private set
@@ -127,6 +130,7 @@ object PlaybackPrefs {
         autoFallback = p.getBoolean("fallback", true)
         probe = p.getBoolean("probe", true)
         tunneling = p.getBoolean("tunneling", false)
+        ffmpegH264 = p.getBoolean("ffmpeg_h264", false)
         keepFrame = p.getBoolean("keep_frame", true)
         readAhead = p.getBoolean("read_ahead", false)
         pipHome = p.getBoolean("pip_home", false)
@@ -169,6 +173,7 @@ object PlaybackPrefs {
         private set
     fun setPipHome(c: Context, v: Boolean) { pipHome = v; prefs(c).edit().putBoolean("pip_home", v).apply() }
     fun setKeepFrame(c: Context, v: Boolean) { keepFrame = v; prefs(c).edit().putBoolean("keep_frame", v).apply() }
+    fun setFfmpegH264(c: Context, v: Boolean) { ffmpegH264 = v; prefs(c).edit().putBoolean("ffmpeg_h264", v).apply() }
     fun setRetryLevel(c: Context, v: Int) { retryLevel = PlaybackTuningLogic.clamp(v); prefs(c).edit().putInt("retry_level", retryLevel).apply() }
     fun setLiveFallback(c: Context, v: Boolean) { liveFallback = v; prefs(c).edit().putBoolean("live_fallback", v).apply() }
     fun setFpsAlways(c: Context, v: Boolean) { fpsAlways = v; prefs(c).edit().putBoolean("fps_always", v).apply() }

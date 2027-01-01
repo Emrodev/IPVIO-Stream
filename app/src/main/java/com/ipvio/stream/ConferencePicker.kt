@@ -1,6 +1,7 @@
 package com.ipvio.stream
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -21,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -34,7 +36,7 @@ private class Running(val channels: List<Item>, val max: Int)
  * nothing is matched on the main thread.
  */
 @Composable
-internal fun HubConference(games: List<SportData.Game>, hub: HubCtx) {
+internal fun HubConference(games: List<SportData.Game>, hub: HubCtx, height: Dp = 28.dp) {
     val ordered = ConferenceLogic.order(games, { it.state == 1 }, { SportHubFavs.isFavGame(it) }, { popularity(it) }, { it.start })
     val channelsOf: (SportData.Game) -> List<Item> = { hub.chansShown(it) }
     val offered = ConferenceLogic.offered(assignChannels(ordered, channelsOf))
@@ -49,7 +51,7 @@ internal fun HubConference(games: List<SportData.Game>, hub: HubCtx) {
         delay(120)
         if (!focusSoon(600) { runCatching { key.requestFocus() }.getOrDefault(false) }) runCatching { ContentFocus.req.requestFocus() }
     }
-    if (offered) HubChip("Konferenz", null, false, Modifier.padding(end = 6.dp).focusRequester(key), aicon = AIcon.Grid, translate = true, height = 28.dp) { picking = true }
+    Box(Modifier.handsOverToTab(offered)) { if (offered) HubChip("Konferenz", null, false, Modifier.padding(end = 6.dp).focusRequester(key), aicon = AIcon.Grid, translate = true, height = height) { picking = true } }
     if (picking) ConferencePicker(ordered, channelsOf, onClose = { picking = false; closed++ }) { channels, max ->
         // No other picture and no kept player beside the tiles
         PlayerHandover.releaseKept("conference")

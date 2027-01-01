@@ -86,9 +86,35 @@ Settings > Playlists > "Own servers": Jellyfin, Tvheadend and the WebDAV folder 
 
 On by default, key `field` in `ipvio_sportset`. Settings > Sports Hub, player menu of live channels.
 
+## Sports Hub view
+
+"New" (default) or "Classic", key `look` in `ipvio_sportset` (0 = new, 1 = classic; missing or unknown = new), per profile. Settings > Sports Hub, first row of "Customize Sports Hub" > "Layout", settings search. "Classic" is the hub as it was before T-749. "Reset" in "Customize Sports Hub" and "Reset all settings" set "New". The order of the tabs (key `taborder`) is only stored once the user arranged one; without it each view has its own default order.
+
+## Customize Sports Hub: values of the view "New"
+
+All in `ipvio_sportset`, per profile, in the backup, set back by "Reset" in "Customize Sports Hub" and by "Reset all settings". A missing or unknown number is 0 = the hub as it comes. "Classic" keeps and ignores them (T-749, step 4).
+
+| Key | Values | Where |
+|---|---|---|
+| `navLabel` | 0 icon and text, 1 text, 2 icons | "Layout" > "Tab labels" |
+| `cols` | 0 automatic, 1, 2 | "Layout" > "Columns" |
+| `sectionCount` | 0 automatic, 3, 5, 8 | "Overview" > "Games per section" |
+| `group` | 0 competition, 1 time, 2 sport | "Games" > "Group games by" |
+| `rowStyle` | 0 scoreboard, 1 one line | "Games" > "Game row" |
+
+The optional sections `again`, `channels` and `table` have no key of their own: one is on when `sections` (the order) names it and `sectionsOff` does not. Versions before them never wrote their names, so they are off with every older value or backup. "Arrangements" write these values and nothing else.
+
 ## Sports Hub: On my channels
 
 Off by default, key `mine` in `ipvio_sportset`. Set in the filter button of the Sports Hub; "Reset filters" and "Reset all settings" switch it off.
+
+## Sports Hub: In my languages
+
+Off by default, key `mineLang` in `ipvio_sportset`, per profile. Set in the filter button of the Sports Hub; includes "On my channels". Languages: audio language, second audio language, app language. "Reset filters", "Reset all settings" and switching "On my channels" off switch it off.
+
+## Sports Hub: saved filters (T-754)
+
+None by default, key `filters` in `ipvio_sportset` (text, one line per filter: switches `f`, `m`, `l`; sports; tab; name, separated by tabs), per profile, at most eight. Set in the list of the filter button of the Sports Hub. Kept by "Reset filters" and "Reset all settings", because they are the user's own data; part of backup and sync.
 
 ## Running games in the player
 
@@ -109,6 +135,10 @@ Settings > Live TV, TV guide: "Correct the TV guide's time zone automatically", 
 ## Automatic reminders
 
 Settings > Live TV, reminders. Names are matched as whole words against programme titles of the loaded TV guide, optionally also descriptions. Searched while the app is open: after a guide load, after a change and every 30 minutes. Names are stored per profile and are part of the backup.
+
+## Reminder time of the Sports Hub
+
+Settings > Sports Hub > Alerts: 5, 10 (default), 15 or 30 minutes before the start, for marked games and shows and for "Your team plays soon". Stored per profile (`lead` in `ipvio_sportalerts`), part of the backup and of "Reset all settings". Live TV reminders have their own lead time.
 
 ## Event times from channel names
 

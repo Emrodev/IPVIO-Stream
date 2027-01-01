@@ -32,18 +32,19 @@ import kotlinx.coroutines.withContext
 
 /**
  * T-473: one entry of the Channels tab: a game (or a show) with every channel that carries it. [shows] = the show of each channel,
- * in the order of the guide; [sport] = key of the sport filter; [hay] = the searchable text.
+ * in the order of the guide; [sport] = key of the sport filter; [hay] = the searchable text; [game] = key of the
+ * game of the results service this is (T-755; null = unknown, or only a repeat, highlights or a talk show about it).
  */
 internal class ShowEntry(
     val id: String, val title: String, val shows: List<SportLogic.Slot>, val start: Long, val sport: String, val cat: String,
-    val fav: Boolean, val hay: String
+    val fav: Boolean, val hay: String, val game: String? = null
 ) {
     val end: Long = shows.maxOf { it.prog.end }
     fun liveAt(nowSec: Long) = shows.any { it.prog.start <= nowSec && it.prog.end > nowSec }
     /** The entry without the channels whose show is over; null when none is left. */
     fun at(nowSec: Long): ShowEntry? {
         val left = shows.filter { it.prog.end > nowSec }
-        return if (left.size == shows.size) this else if (left.isEmpty()) null else ShowEntry(id, title, left, start, sport, cat, fav, hay)
+        return if (left.size == shows.size) this else if (left.isEmpty()) null else ShowEntry(id, title, left, start, sport, cat, fav, hay, game)
     }
 }
 
@@ -88,7 +89,7 @@ internal fun showEntries(all: List<ChShow>, nowSec: Long): List<ShowEntry> {
         texts.add(cat); texts.add(Lang.tr(cat))
         if (game != null) { texts.add(game.home.name); texts.add(game.away.name); texts.add(game.groupName) }
         val first = members.minByOrNull { it.s.prog.start * 31 + it.s.ch.id.hashCode() }!!.s
-        ShowEntry(first.ch.id + "|" + first.prog.start, title, perChannel, g.start, sport, cat, members.any { it.fav }, entryTexts[texts.distinct()])
+        ShowEntry(first.ch.id + "|" + first.prog.start, title, perChannel, g.start, sport, cat, members.any { it.fav }, entryTexts[texts.distinct()], game?.key?.takeIf { g.variant.isEmpty() })
     }
 }
 
@@ -105,10 +106,12 @@ internal fun rememberShowEntries(shows: SportShows): List<ShowEntry>? {
     return entries
 }
 
-/** The channels of [e] in the order they are offered: favorites, watched lately, better quality; for a running entry the running ones first. */
+/** The channels of [e] in the order they are offered: favorites, watched lately, language, better quality; for a running entry the running ones first. */
 internal fun orderedShows(e: ShowEntry, nowSec: Long): List<SportLogic.Slot> {
+    val langs = SportChannelLangLogic.preferred(LangVersions.pref())
     val ordered = SportShowGroupLogic.channelOrder(
-        e.shows, { Library.isFav(it.ch.id) }, { History.ids.indexOf(it.ch.id) }, { QualityLogic.rank(qualityOf(it.ch)) })
+        e.shows, { Library.isFav(it.ch.id) }, { History.ids.indexOf(it.ch.id) }, { SportChannelLangLogic.rank(it.ch.lang, langs) },
+        { QualityLogic.rank(qualityOf(it.ch)) })
     return if (!e.liveAt(nowSec)) ordered else ordered.sortedBy { if (it.prog.start <= nowSec) 0 else 1 }
 }
 
@@ -171,7 +174,10 @@ internal fun CalendarPick(g: SportData.Game, hub: HubCtx, onClose: () -> Unit) {
     if (hits.isEmpty()) return
     // T-490: the channels chosen by hand stay first, in their order; the found ones are sorted as before
     val (own, found) = hits.partition { it.why == 0 }
-    val ordered = own + SportShowGroupLogic.channelOrder(found, { Library.isFav(it.ch.id) }, { History.ids.indexOf(it.ch.id) }, { QualityLogic.rank(qualityOf(it.ch)) })
+    val langs = SportChannelLangLogic.preferred(LangVersions.pref())
+    val ordered = own + SportShowGroupLogic.channelOrder(
+        found, { Library.isFav(it.ch.id) }, { History.ids.indexOf(it.ch.id) }, { SportChannelLangLogic.rank(it.ch.lang, langs) },
+        { QualityLogic.rank(qualityOf(it.ch)) })
     val choices = ordered.map {
         ChannelChoice(it.ch, when (it.why) { 0 -> Lang.tr("Von dir zugeordnet"); 1 -> it.show; else -> Lang.tr("Sendername passt") })
     }

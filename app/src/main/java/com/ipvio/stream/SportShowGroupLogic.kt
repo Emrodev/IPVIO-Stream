@@ -295,10 +295,12 @@ object SportShowGroupLogic {
 
     /**
      * The order in which the channels of an entry are offered: favorites first, then the ones watched lately ([recent] = place in
-     * the history, -1 = never), then the better quality, then the order of the list.
+     * the history, -1 = never), then the user's language ([lang] = [SportChannelLangLogic.rank], T-757), then the better quality,
+     * then the order of the list.
      */
-    fun <T> channelOrder(channels: List<T>, fav: (T) -> Boolean, recent: (T) -> Int, quality: (T) -> Int): List<T> =
-        channels.sortedWith(compareBy<T>({ if (fav(it)) 0 else 1 }, { recent(it).let { r -> if (r < 0) Int.MAX_VALUE else r } }).thenByDescending { quality(it) })
+    fun <T> channelOrder(channels: List<T>, fav: (T) -> Boolean, recent: (T) -> Int, lang: (T) -> Int, quality: (T) -> Int): List<T> =
+        channels.sortedWith(compareBy<T>({ if (fav(it)) 0 else 1 }, { recent(it).let { r -> if (r < 0) Int.MAX_VALUE else r } }, { lang(it) })
+            .thenByDescending { quality(it) })
 
     // ───────── search ─────────
 

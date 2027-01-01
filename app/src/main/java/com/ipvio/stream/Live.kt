@@ -129,7 +129,11 @@ object Reminders {
         )
         val next = ReminderAlarmLogic.next(pruned.filter { it.key !in done }, now, leadMin * 60L, foreground)
         if (next == null) { am.cancel(pi); return }
-        val at = next * 1000L
+        setAlarm(am, next * 1000L, pi)
+    }
+
+    /** One reminder alarm at [at] (ms), also for the Sports Hub (T-758). */
+    internal fun setAlarm(am: AlarmManager, at: Long, pi: PendingIntent) {
         try {
             // Exact if allowed; otherwise approximate (the system may shift by a few minutes)
             if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
@@ -150,12 +154,18 @@ object Reminders {
     }
 
     /** Text of the reminder: "In 5 min" or "Running now". */
-    fun whenText(r: Reminder, nowSec: Long): String {
-        val m = (r.start - nowSec + 30) / 60
+    fun whenText(r: Reminder, nowSec: Long): String = whenText(r.start, nowSec)
+
+    internal fun whenText(start: Long, nowSec: Long): String {
+        val m = (start - nowSec + 30) / 60
         return if (m <= 0) Lang.tr("Läuft jetzt") else Lang.tr("In $m Min")
     }
 
-    private fun notify(c: Context, r: Reminder, nowSec: Long) {
+    private fun notify(c: Context, r: Reminder, nowSec: Long) =
+        show(c, r.key, whenText(r, nowSec) + ": " + r.title, r.chTitle + " · " + Lang.tr("Antippen öffnet den Sender"), r.chId)
+
+    /** The notification of a reminder; a tap opens the channel [chId], without one the app (T-758). */
+    internal fun show(c: Context, key: String, title: String, text: String, chId: String?) {
         runCatching {
             val nm = c.getSystemService(NotificationManager::class.java) ?: return
             if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(
@@ -164,18 +174,18 @@ object Reminders {
             if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
             val open = Intent(c, AppActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra(EXTRA_CH, r.chId)
-            val pi = PendingIntent.getActivity(c, r.key.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            if (chId != null) open.putExtra(EXTRA_CH, chId)
+            val pi = PendingIntent.getActivity(c, key.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             @Suppress("DEPRECATION")
             val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(c, CHANNEL) else Notification.Builder(c).setPriority(Notification.PRIORITY_HIGH)
             val n = b.setSmallIcon(android.R.drawable.ic_popup_reminder)
-                .setContentTitle(whenText(r, nowSec) + ": " + r.title)
-                .setContentText(r.chTitle + " · " + Lang.tr("Antippen öffnet den Sender"))
+                .setContentTitle(title)
+                .setContentText(text)
                 .setContentIntent(pi)
                 .setAutoCancel(true)
                 .setCategory(Notification.CATEGORY_REMINDER)
                 .build()
-            nm.notify(r.key.hashCode(), n)
+            nm.notify(key.hashCode(), n)
         }
     }
 
@@ -194,5 +204,6 @@ class ReminderReceiver : BroadcastReceiver() {
         // Language of the app for the notification text (the app may be closed)
         runCatching { General.init(c) }
         runCatching { Reminders.fire(c) }
+        runCatching { SportReminderAlarm.fire(c) }   // T-758
     }
 }

@@ -9,16 +9,16 @@ class SportQuickLogicTest {
     private fun r(k: String, s: Long) = SportReminderLogic.Reminder(k, s, "A – B")
 
     @Test fun remindersAreOnByDefault() { assertTrue(SportQuickLogic.remindersOn(null)); assertTrue(SportQuickLogic.remindersOn(true)); assertFalse(SportQuickLogic.remindersOn(false)) }
-    @Test fun switchOnShowsDueReminders() = assertEquals(listOf("a"), SportReminderLogic.dueIf(true, listOf(r("a", 1000), r("b", 5000)), 900).map { it.key })
-    @Test fun switchOffShowsNothing() = assertTrue(SportReminderLogic.dueIf(false, listOf(r("a", 1000)), 900).isEmpty())
+    @Test fun switchOnShowsDueReminders() = assertEquals(listOf("a"), SportReminderLogic.dueIf(true, listOf(r("a", 1000), r("b", 5000)), 900, 600).map { it.key })
+    @Test fun switchOffShowsNothing() = assertTrue(SportReminderLogic.dueIf(false, listOf(r("a", 1000)), 900, 600).isEmpty())
     @Test fun switchOffDoesNotKeepStaleReminders() {
         val l = listOf(r("a", 1000), r("b", 100_000))
         assertEquals(listOf("a"), SportReminderLogic.stale(l, 1000 + SportReminderLogic.STALE_SEC + 1).map { it.key })
     }
     @Test fun switchedOffReminderShowsAgainWhenOnAndNotStale() {
         val l = listOf(r("a", 1000))
-        assertTrue(SportReminderLogic.dueIf(false, l, 1100).isEmpty())
-        assertEquals(1, SportReminderLogic.dueIf(true, l, 1100).size)
+        assertTrue(SportReminderLogic.dueIf(false, l, 1100, 600).isEmpty())
+        assertEquals(1, SportReminderLogic.dueIf(true, l, 1100, 600).size)
     }
     @Test fun panelRowsAreInDraftOrderWithoutDuplicates() {
         assertEquals(SportQuickLogic.Row.values().toList(), SportQuickLogic.ROWS)

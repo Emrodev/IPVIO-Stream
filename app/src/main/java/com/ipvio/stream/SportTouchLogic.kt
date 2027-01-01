@@ -23,6 +23,9 @@ object SportTouchLogic {
     /** T-390: [screenDp] = width of the screen in system dp, [uiFactor] = the factor the app scales its layout with. */
     fun narrow(screenDp: Int, uiFactor: Float): Boolean = uiFactor > 0f && screenDp / uiFactor < NARROW_DP
 
+    /** T-749: on a phone the channel of a game stands below the teams, also held sideways: beside them and the play or bell key it is cut. */
+    fun channelBelow(size: SizeClass): Boolean = size == SizeClass.PHONE
+
     /** T-394: on a tablet held sideways the page of a game opens next to the list. [widthAppDp], [heightAppDp] = size of the hub in the dp of the layout. */
     fun split(size: SizeClass, widthAppDp: Float, heightAppDp: Float): Boolean =
         size == SizeClass.TABLET && widthAppDp > heightAppDp && widthAppDp >= SPLIT_DP

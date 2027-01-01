@@ -5,18 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,20 +63,17 @@ internal fun ProfilePicture(pic: ProfilePicLogic.Pic, size: Dp, modifier: Modifi
 @Composable
 internal fun ProfilePictureDialog(title: String, letter: String, current: Int, onClose: () -> Unit, onPick: (Int) -> Unit) {
     val fr = remember { FocusRequester() }
-    PageWindow(onClose) { CompositionLocalProvider(LocalInWindow provides true) {
+    // T-759: a window of its own on every device, like the other profile windows. Drawn inside the page (PageWindow) on phone and
+    // tablet, its own scrolling sat in the scrolling settings list and Compose stopped the app.
+    AppDialog(onClose) {
         LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(600)) { runCatching { fr.requestFocus() }.getOrDefault(false) } }
-        Box(Modifier.fillMaxSize().background(DS.Scrim).touchScrim(onClose), contentAlignment = Alignment.Center) {
-            Column(
-                Modifier.width(560.dp).touchCard().windowSurface().verticalScroll(rememberScrollState()).padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                WindowTitle(title)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 5) {
-                    for (i in 0..ProfilePicLogic.PICS.size) PictureTile(i, letter, if (i == current) Modifier.focusRequester(fr) else Modifier) { onPick(i) }
-                }
+        WindowCard(560.dp, scroll = true, gap = 16.dp) {
+            WindowTitle(title)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 5) {
+                for (i in 0..ProfilePicLogic.PICS.size) PictureTile(i, letter, if (i == current) Modifier.focusRequester(fr) else Modifier) { onPick(i) }
             }
         }
-    } }
+    }
 }
 
 @Composable

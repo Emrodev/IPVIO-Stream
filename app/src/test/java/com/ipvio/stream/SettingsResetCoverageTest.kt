@@ -61,7 +61,7 @@ class SettingsResetCoverageTest {
         "DualPrefs.set" to "DualPrefs.set(", "DeadLinks.setHide" to "DeadLinks.setHide(",
         "DeadLinks.setRetry" to "DeadLinks.setRetry(",
         "PlaybackPrefs.setQuality" to "PlaybackPrefs.setQuality(", "PlaybackPrefs.setFallback" to "PlaybackPrefs.setFallback(",
-        "PlaybackPrefs.setProbe" to "PlaybackPrefs.setProbe(", "PlaybackPrefs.setTunneling" to "PlaybackPrefs.setTunneling(",
+        "PlaybackPrefs.setProbe" to "PlaybackPrefs.setProbe(", "PlaybackPrefs.setTunneling" to "PlaybackPrefs.setTunneling(", "PlaybackPrefs.setFfmpegH264" to "PlaybackPrefs.setFfmpegH264(",
         "PlaybackPrefs.setRetryLevel" to "PlaybackPrefs.setRetryLevel(", "PlaybackPrefs.setLiveFallback" to "PlaybackPrefs.setLiveFallback(",
         "PlaybackPrefs.setSoundMode" to "PlaybackPrefs.setSoundMode(", "PlaybackPrefs.setFpsAlways" to "PlaybackPrefs.setFpsAlways(",
         "PlaybackPrefs.setHomePreview" to "PlaybackPrefs.setHomePreview(",
@@ -85,8 +85,10 @@ class SettingsResetCoverageTest {
         "AudioLevel.setMode" to "AudioLevel.reset(", "AudioLevel.setCustom" to "AudioLevel.reset(",
         "SportHubPrefs.setJump" to "SportHubPrefs.setJump(", "SportHubPrefs.setHideResults" to "SportHubPrefs.setHideResults(",
         "SportHubPrefs.setShowField" to "SportHubPrefs.setShowField(",   // T-713
+        "SportHubPrefs.setLook" to "SportHubPrefs.resetLayout(",   // T-749
         "SportHubPrefs.setStart" to "SportHubPrefs.resetLayout(", "SportHubPrefs.showTab" to "SportHubPrefs.resetLayout(",
         "SportAlerts.setEnabled" to "SportAlerts.resetSettings(", "SportAlerts.setRemindersOn" to "SportAlerts.resetSettings(",
+        "SportAlerts.setLead" to "SportAlerts.resetSettings(",   // T-758
         "DiscoverStore.setFlag" to "DiscoverStore.resetSettings(",
         "DownloadStore.setWifiOnly" to "DownloadStore.setWifiOnly(", "DownloadStore.setAutoDeleteDays" to "DownloadStore.setAutoDeleteDays(",
         "AppUpdate.setAuto" to "AppUpdate.setAuto(",

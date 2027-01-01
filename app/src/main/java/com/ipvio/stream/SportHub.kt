@@ -130,6 +130,8 @@ class HubCtx(
     /** After an action that removes the pressed button (retry, reset the filter): the tab stays, the cursor goes to it. */
     fun stay(tab: SportHubLogic.Tab) = goTab(tab)
     fun menu(g: SportData.Game?) { menuFor = g }
+    /** T-755: opens the one search, with [query] typed already. */
+    fun search(query: String = "") { HubMemory.searchQuery = query; nav.open(HubPage.Search) }
     fun go(tab: SportHubLogic.Tab) = goTab(tab)
     /** Opens the schedule of today, or with [archive] the archive of today. */
     fun schedule(archive: Boolean = false) {
@@ -156,6 +158,8 @@ internal object HubMemory {
     var channelGroup = ""
     /** T-473: the search of the Channels tab, kept while a channel plays. */
     var channelQuery = ""
+    /** T-755: the text of the one search, kept while one of its results is open or a channel plays. */
+    var searchQuery = ""
 }
 
 /** Name of a tab (German key); also used by the settings page and the quick settings. */
@@ -195,7 +199,7 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
         if (wasPreview && !preview) tab = SportHubLogic.resolve(tab, layout.hidden, layout.tabOrder)
         wasPreview = preview
     }
-    val filter = remember { HubFilter(SportHubPrefs.sports, HubMemory.favOnly, SportHubPrefs.mine, { SportHubPrefs.setMine(ctx, it) }) { s, f -> SportHubPrefs.pickSports(ctx, s); HubMemory.favOnly = f } }
+    val filter = remember { HubFilter(SportHubPrefs.sports, HubMemory.favOnly, SportHubPrefs.onMine, { SportHubPrefs.setMine(ctx, it) }, SportHubPrefs.mineLang, { SportHubPrefs.setMineLang(ctx, it) }) { s, f -> SportHubPrefs.pickSports(ctx, s); HubMemory.favOnly = f } }
     var quickOpen by remember { mutableStateOf(false) }   // T-262h: quick settings panel
     var retry by remember { mutableIntStateOf(0) }
     val nav = remember { HubNav().also { n -> if (!preview) { HubMemory.keep.forEach { n.open(it) }; HubMemory.keep = emptyList() } } }
@@ -215,9 +219,12 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
         HubCtx(nav, live, onPlay, { t -> tab = t; HubMemory.tab = t; jump++ }, if (preview) SPORT_SAMPLE_CHANNEL else null)
     }
 
+    // T-754: a saved filter that opens its tab moves the cursor there, like every jump inside the hub
+    remember(filter) { HubSavedFilters(ctx, filter, { tab }) { t -> tab = t; HubMemory.tab = t; jump++ }.also { filter.saved = it } }
+
     // Today's games of all active leagues, each league with its own refresh interval
     val leaguesKey = SportLeagues.off.joinToString("|")
-    val feed by produceState(SportFeed.State(emptyList(), 0, 0), leaguesKey, General.sportLive, retry, preview) {
+    val feedState = produceState(SportFeed.State(emptyList(), 0, 0), leaguesKey, General.sportLive, retry, preview) {
         if (preview) return@produceState
         if (!General.sportLive) { value = SportFeed.State(emptyList(), 0, 0); return@produceState }
         val ls = SportLeagues.enabled()
@@ -253,6 +260,10 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
             }
         }
     }
+    val feed by feedState
+    // T-749: the frame of the new view; null = "Classic", the hub as it was before. Everything below asks only this
+    val frame = remember { HubFrameSlot() }.takeIf { SportHubLogic.lookOf(layout.look) == SportHubLogic.Look.NEW }
+    val numbers = if (frame != null) rememberHubNumbers(feedState, filter, preview).value else null
     // Sports shows of the TV guide (once a minute, off the main thread)
     // T-101: all sports shows of all channels (before: cut after 1,200 shows in playlist order), read again every 30 minutes
     // or when the guide changes; once a minute only the ended shows are dropped.
@@ -287,17 +298,29 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
     // T-404: the size the user chose scales the tab bar and the tabs as one, so text, rows and gaps keep their proportions
     val base = LocalDensity.current
     val scale = SportHubLogic.densityOf(layout.density).scale
+    val room = (if (side != null) maxWidth / 2 else maxWidth) / scale - DS.PageX * 2   // T-749: between the side margins, in the dp of the tabs
     CompositionLocalProvider(LocalHubPane provides pane, LocalDensity provides Density(base.density * scale, base.fontScale)) {
     Row(Modifier.fillMaxSize()) {
     Column(Modifier.weight(1f).fillMaxHeight().onFocusChanged { hubFocused = it.hasFocus }) {
+        // T-404: the preview shows only the tabs that are switched on
+        val row = if (preview) layout.tabs else SportHubLogic.tabRow(layout.hidden, tab, layout.tabOrder)
+        val marked: (SportHubLogic.Tab) -> Boolean = { t -> preview && ViewLive.spot.keys.firstOrNull().let { it == SportHubLogic.tabKey(t) || (it == SportHubLogic.START_KEY && t == shownTab) } }
+        val keys: @Composable () -> Unit = {
+            HeaderKey("Sports Hub anpassen", AIcon.Edit, showText = false) { openSportStudio(MenuLogic.SPORT) }
+            QuickSettings(text = false, onOpen = { quickOpen = it }) { close, leave ->
+                SportQuickSettings(onClose = close, onAll = { leave(); onSettings() })
+            }
+        }
+        if (frame != null) HubFrame(
+            frame, room, row, shownTab, tabList, numbers, filter, marked, onHead = { inTabRow = it },
+            onPick = { tab = it; HubMemory.tab = it }, onSearch = { hub.search() }, keys = keys
+        ) else {
         // zIndex: the name below the focused quick settings button lies over the page
         val tabs: @Composable (Modifier) -> Unit = { m ->
             LazyRow(m, state = tabList, contentPadding = PaddingValues(start = DS.PageX - 9.dp, end = 6.dp)) {
-                // T-404: the preview shows only the tabs that are switched on
-                items(if (preview) layout.tabs else SportHubLogic.tabRow(layout.hidden, tab, layout.tabOrder), key = { it.name }) { t ->
+                items(row, key = { it.name }) { t ->
                     // The chosen tab is where the focus lands when coming from the sidebar
-                    val mark = preview && ViewLive.spot.keys.firstOrNull().let { it == SportHubLogic.tabKey(t) || (it == SportHubLogic.START_KEY && t == shownTab) }
-                    Box(Modifier.studioMark(mark)) {
+                    Box(Modifier.studioMark(marked(t))) {
                         HubTab(Lang.tr(tabName(t)), t == shownTab, if (t == shownTab) ContentFocus.req else null) { tab = t; HubMemory.tab = t }
                     }
                 }
@@ -311,13 +334,11 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
             if (Design.narrow) Spacer(Modifier.weight(1f)) else tabs(Modifier.weight(1f))
             // Channels and Archive show the sports as keys of their own
             if (shownTab != SportHubLogic.Tab.CHANNELS && shownTab != SportHubLogic.Tab.ARCHIVE) HubFilterButton(filter)
-            HeaderKey("Sports Hub anpassen", AIcon.Edit, showText = false) { openSportStudio(MenuLogic.SPORT) }
-            QuickSettings(text = false, onOpen = { quickOpen = it }) { close, leave ->
-                SportQuickSettings(onClose = close, onAll = { leave(); onSettings() })
-            }
+            keys()
+        }
         }
         val resultsOff: @Composable () -> Unit = { Column(Modifier.fillMaxSize().padding(horizontal = DS.PageX, vertical = 4.dp)) { HubResultsOff(ctx) } }
-        when {
+        CompositionLocalProvider(LocalHubFrame provides frame) { when {
             preview -> HubPreview(hub, shownTab, layout)
             // The channels and the TV guide need no results service; every other tab says that the results are off
             tab == SportHubLogic.Tab.CHANNELS -> HubChannels(hub, filter)
@@ -325,17 +346,18 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
             !General.sportLive -> resultsOff()
             tab == SportHubLogic.Tab.LIVE -> HubLive(feed, hub, filter)
             tab == SportHubLogic.Tab.SCHEDULE -> HubSchedule(hub, filter)
-            tab == SportHubLogic.Tab.LEAGUES -> HubLeagues(hub, filter)
+            tab == SportHubLogic.Tab.LEAGUES -> HubLeagues(feed, hub, filter)
             tab == SportHubLogic.Tab.TEAMS -> HubTeams(hub, filter, onSettings)
             tab == SportHubLogic.Tab.FAVORITES -> HubMine(feed, hub, filter)
             else -> HubArchive(hub, filter)
-        }
+        } }
     }
     if (side != null) Box(Modifier.weight(1f).fillMaxHeight()) { key(side.key) { MatchCenterPage(side, hub) } }
     }
     }
     }
     HubFocusRestore(nav)
+    CompositionLocalProvider(LocalHubFrame provides frame) {   // T-749: the lists of games on the pages follow the view too (not indented on purpose)
     nav.stack.forEachIndexed { i, p ->
         key(i, p) {
             when (p) {
@@ -345,10 +367,13 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
                 is HubPage.Player -> SportPlayerPage(p.l, p.id, p.name, hub)
                 is HubPage.Watch -> WatchPage(p.g, hub)
                 is HubPage.AllChannels -> AllChannelsPage(hub)
+                is HubPage.Search -> SportSearchPage(hub)
             }
         }
     }
+    }
     hub.menuFor?.let { HubGameMenu(it, hub) }
+    SavedFilterWindows(filter)
     }
 }
 

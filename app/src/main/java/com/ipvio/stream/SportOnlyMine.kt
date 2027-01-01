@@ -22,32 +22,50 @@ import kotlinx.coroutines.withContext
  * [SportWatch], which is dropped with every new guide version: a hidden game must not come back while it is searched again.
  */
 internal object SportOnlyMine {
-    /** [fixed] = the channels chosen by hand when [channel] was decided; another choice makes the game unknown again. */
-    private class Decision(val fixed: Int, val channel: Boolean)
+    /**
+     * [fixed] = the channels chosen by hand when [channel] was decided; another choice makes the game unknown again.
+     * T-753: [own] = one of the channels was chosen by hand, [langs] = languages of the channels, [complete] = the search was complete.
+     */
+    private data class Decision(val fixed: Int, val channel: Boolean, val own: Boolean, val langs: Set<String>, val complete: Boolean)
 
     private var decisions by mutableStateOf<Map<String, Decision>>(emptyMap())
 
-    /** Changes with every new decision; lists that are built off the main thread use it as their key. */
-    val version: Any get() = decisions
+    /** Changes with every new decision and with the languages asked for; lists that are built off the main thread use it as their key. */
+    val version: Any get() = decisions to langs()
+
+    /** T-753: the user's languages, the same as for the order of the channels (T-757). */
+    fun userLangs(): List<String> = SportChannelLangLogic.preferred(LangVersions.pref())
+
+    /** T-753: the languages a channel must have, or null while "In my languages" is off. */
+    private fun langs(): List<String>? = if (SportHubPrefs.mineLang) userLangs() else null
 
     /** Is [g] listed while the filter is on? Cheap, safe while composing. */
-    fun shows(g: SportData.Game): Boolean {
+    fun shows(g: SportData.Game): Boolean = shows(g, langs())
+
+    private fun shows(g: SportData.Game, langs: List<String>?): Boolean {
         val fixed = SportFix.ids(g)
+        val known = decisions[g.key]?.takeIf { it.fixed == fixed.hashCode() }
+        val archive = SportArchiveMemory.hits[g.key].orEmpty()
         return SportOnlyMineLogic.shown(
             g.state, g.start, System.currentTimeMillis() / 1000,
-            decisions[g.key]?.takeIf { it.fixed == fixed.hashCode() }?.channel,
-            fixed.isNotEmpty(), g.key in SportArchiveMemory.hits, g.key in SportArchiveMemory.searched
+            if (langs == null || known == null) known?.channel else SportOnlyMineLogic.languageKnown(known.channel, known.own, known.langs, known.complete, langs),
+            fixed.isNotEmpty(), if (langs == null) archive.isNotEmpty() else archive.any { SportChannelLangLogic.matches(it.channel.lang, langs) },
+            g.key in SportArchiveMemory.searched
         )
     }
 
-    fun apply(on: Boolean, games: List<SportData.Game>): List<SportData.Game> = if (on) games.filter { shows(it) } else games
+    fun apply(on: Boolean, games: List<SportData.Game>): List<SportData.Game> {
+        if (!on) return games
+        val langs = langs()
+        return games.filter { shows(it, langs) }
+    }
 
     private fun guideKnown(live: List<Item>): Boolean =
         !SportOnlyMineLogic.guidePending(Xmltv.channelCount, GuideSetupLogic.loading(Xmltv.busy, Xmltv.status)) &&
             SportWatch.isScanned(live, Xmltv.channelCount)
 
     @Synchronized private fun put(found: Map<String, Decision>) {
-        if (found.all { (k, d) -> decisions[k].let { it != null && it.fixed == d.fixed && it.channel == d.channel } }) return
+        if (found.all { (k, d) -> decisions[k] == d }) return
         decisions = (if (decisions.size > MAX) emptyMap() else decisions) + found
     }
 
@@ -66,8 +84,11 @@ internal object SportOnlyMine {
             for (g in batch) {
                 ensureActive()
                 val fixed = SportFix.ids(g).hashCode()
-                val hits = SportWatch.resolve(g, live).size
-                SportOnlyMineLogic.channelKnown(hits, !SportWatch.matchPending(live), guideKnown(live))?.let { found[g.key] = Decision(fixed, it) }
+                val hits = SportWatch.resolve(g, live)
+                val match = !SportWatch.matchPending(live); val guide = guideKnown(live)
+                SportOnlyMineLogic.channelKnown(hits.size, match, guide)?.let { known ->
+                    found[g.key] = Decision(fixed, known, hits.any { it.why == 0 }, hits.mapTo(HashSet()) { it.ch.lang }, match && guide)
+                }
             }
             put(found)
         }
@@ -94,7 +115,7 @@ internal class CellCursor {
     var cell: String? = null
 }
 
-/** Hands the cursor of a filtered out game to its neighbour ([SportGamePageLogic.heir]); [modifier] goes on every game cell. */
+/** Hands the cursor of a game that goes (filtered out, or in the new view for any reason) to its neighbour ([SportGamePageLogic.heir]); [modifier] goes on every game cell. */
 internal class CellHeir(private val on: Boolean, private val heir: String?, private val focus: FocusRequester, private val cursor: CellCursor) {
     fun modifier(cell: String, base: Modifier): Modifier {
         if (!on) return base
@@ -104,23 +125,24 @@ internal class CellHeir(private val on: Boolean, private val heir: String?, priv
 }
 
 /**
- * [cells] = the ids of the game cells of the page in their order. Active while the filter is [on]; [lost] runs when the cell with
- * the cursor goes and no other cell is left.
+ * [cells] = the ids of the cells of the page in their order. Active while [on]: with the filter, and always in the new view (T-749); [lost] runs
+ * when the cell with the cursor goes and no other cell takes it. [twin] = the cell of the same game in another part ([SportGamePageLogic.heir]).
  */
 @Composable
-internal fun rememberCellHeir(on: Boolean, cells: List<String>, lost: () -> Unit): CellHeir {
+internal fun rememberCellHeir(on: Boolean, cells: List<String>, twin: (String) -> String? = { null }, lost: () -> Unit): CellHeir {
     val cursor = remember { CellCursor() }
     val focus = remember { FocusRequester() }
     // Decided while the old cell is still there
     val move = remember(on, cells) {
         val at = cursor.cell
-        val heir = if (on) SportGamePageLogic.heir(cursor.cells, cells, at) else null
+        val heir = if (on) SportGamePageLogic.heir(cursor.cells, cells, at, at?.let(twin)) else null
         val gone = on && heir == null && at != null && at in cursor.cells && at !in cells
         cursor.cells = cells
         heir to gone
     }
     LaunchedEffect(cells) {
-        if (move.first != null) focusSoon(600) { runCatching { focus.requestFocus() }.getOrDefault(false) }
+        // T-749: the neighbour can stand outside the part of the list that is drawn, then the cursor would be lost
+        if (move.first != null) { if (!focusSoon(600) { runCatching { focus.requestFocus() }.getOrDefault(false) }) lost() }
         else if (move.second) lost()
     }
     return CellHeir(on, move.first, focus, cursor)
@@ -129,7 +151,7 @@ internal fun rememberCellHeir(on: Boolean, cells: List<String>, lost: () -> Unit
 /** Why games are missing: the empty area of a tab, with the way out. */
 @Composable
 internal fun HubOnlyMineEmpty(onReset: () -> Unit) = HubEmpty(
-    AIcon.Info, "Keine Spiele für diese Auswahl.", ONLY_MINE_EMPTY, "Filter zurücksetzen", onAction = onReset
+    AIcon.Info, "Keine Spiele für diese Auswahl.", if (SportHubPrefs.mineLang) MINE_LANG_EMPTY else ONLY_MINE_EMPTY, "Filter zurücksetzen", onAction = onReset
 )
 
 /** The line under a list that holds games later than the TV guide reaches. */

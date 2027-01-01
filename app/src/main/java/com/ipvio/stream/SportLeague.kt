@@ -142,6 +142,9 @@ object SportStandings {
         })
     }
 
+    /** T-755: the last loaded table of [l], whatever its age, without a request; null = never loaded (always for the extra sources). */
+    fun peek(l: SportData.League): List<Group>? = synchronized(cache) { cache[l.path] }?.second
+
     suspend fun fetch(l: SportData.League): List<Group> = withContext(Dispatchers.IO) {
         if (!l.espn) return@withContext extra(SportExtraSources.table(l), l)
         if (l.kind == SportData.KIND_CRICKET) return@withContext emptyList()
@@ -472,6 +475,7 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx, start: String? =
     }
     val games = loaded?.let { current(it) }   // the newest scores of the feed
     val per = hubColumns()
+    val lay = hubLayout(comp = false, gap = ROW_GAP)   // the page names the competition
     val first = remember { FocusRequester() }
     val shownRound = if (cur != KNOCKOUT_TAB) null else rounds.firstOrNull { it.key == round }
         ?: rounds.getOrNull(SportBracketLogic.openAt(rounds, System.currentTimeMillis() / 1000, SportHubPrefs.hideResults))
@@ -482,13 +486,13 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx, start: String? =
     }) {
         HubTabs(tabs, cur, first) { tab = it }
         if (shownRound != null) BracketChips(rounds, shownRound.key, chip) { round = it }
-        LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
             val onTeam: ((SportData.Team) -> Unit)? = if (team) ({ t: SportData.Team -> hub.nav.open(HubPage.Team(l, t)) }) else null
             when (cur) {
                 KNOCKOUT_TAB -> shownRound?.let { r -> bracketItems(bracket, r, hub, per) { runCatching { chip.requestFocus() }; retry++ } }
                 "Tabelle" -> standings.orEmpty().let { gs -> gs.forEach { hubStandingsItems(it, gs.size, onTeam, wide = true) } }
-                "Spielplan" -> gameList(games, hub, upcoming = true, per)
-                "Ergebnisse" -> gameList(games, hub, upcoming = false, per)
+                "Spielplan" -> gameList(games, hub, upcoming = true, lay)
+                "Ergebnisse" -> gameList(games, hub, upcoming = false, lay)
                 topTitle -> leaders.orEmpty().firstOrNull()?.let { leaderItems(it, l, hub, 25) }
                 "Statistik" -> leaders.orEmpty().drop(1).forEach { leaderItems(it, l, hub, 10) }
                 else -> {
@@ -496,7 +500,7 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx, start: String? =
                     item(key = "tt") { HubSectionTitle(if (team) "Heute" else "Aktuell") }
                     if (games == null) item(key = "tl") { HubLoading() }
                     else if (today.isEmpty()) item(key = "te") { Text(if (team) "Heute keine Spiele." else "Gerade keine Ereignisse.", color = Tok.TextLow, fontSize = 13.sp, modifier = Modifier.padding(start = 12.dp)) }
-                    hubCells(today.take(20), per, { "o" + it.key }) { g, mod -> GameCell(g, hub, mod, comp = false) }
+                    hubCells(today.take(20), lay, { "o" + it.key }) { g, mod -> GameCell(g, hub, mod, comp = false) }
                     standings.orEmpty().firstOrNull()?.let { grp ->
                         item(key = "st") { HubSectionTitle("Tabelle", action = "Alle anzeigen") { tab = "Tabelle" } }
                         hubStandingsItems(SportStandings.Group(grp.name, grp.cols, grp.rows.take(5)), standings.orEmpty().size, onTeam, wide = true)
@@ -511,14 +515,17 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx, start: String? =
     }
 }
 
-private fun LazyListScope.gameList(games: List<SportData.Game>?, hub: HubCtx, upcoming: Boolean, per: Int) {
+/** Space between the rows of the league page. */
+private val ROW_GAP = 5.dp
+
+private fun LazyListScope.gameList(games: List<SportData.Game>?, hub: HubCtx, upcoming: Boolean, lay: HubLayout) {
     if (games == null) { item(key = "load") { HubLoading("Lade Spiele …") }; return }
     val list = if (upcoming) games.filter { it.state != 2 }.sortedBy { it.start } else games.filter { it.state == 2 }.sortedByDescending { it.start }
     if (list.isEmpty()) { item(key = "e") { HubEmpty(AIcon.Info, if (upcoming) "Keine Spiele geplant" else "Keine Ergebnisse", "In diesem Zeitraum liefert ESPN keine Spiele.") }; return }
     list.groupBy { dayLabel(it.start) }.forEach { (d, day) ->
         item(key = "d$d") { HubGroupTitle(d) }
         // T-594: the day belongs to the key, the service can send the same game on two days
-        hubCells(day, per, { "g" + d + "|" + it.key }) { g, mod -> GameCell(g, hub, mod, comp = false) }
+        hubCells(day, lay, { "g" + d + "|" + it.key }) { g, mod -> GameCell(g, hub, mod, comp = false) }
     }
 }
 

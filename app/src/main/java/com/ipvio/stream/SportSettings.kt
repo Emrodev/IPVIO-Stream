@@ -21,6 +21,8 @@ internal fun SportSettingsPage(ctx: Context) {
 
     Hint("Wähle, was der Sports Hub zeigt. Ausgeschaltete Sportarten und Wettbewerbe erscheinen nicht und werden nicht abgefragt. Die Ergebnisse kommen von ESPN (inoffizielle Quelle).")
     PillButton("Sports Hub anpassen") { openSportStudio(MenuLogic.SETTINGS) }
+    val look = SportHubLogic.lookOf(SportHubPrefs.look).id
+    SelectRow(SPORT_LOOK, Lang.tr(SPORT_LOOKS[look]), SPORT_LOOKS.map { Lang.tr(it) }, look) { SportHubPrefs.setLook(ctx, it) }   // T-749
     ToggleRow("Live-Ergebnisse", "Ergebnisse, Tabellen und Spielpläne von ESPN", General.sportLive) { General.setSportLive(ctx, it) }
 
     SettingsTabs(listOf("Sportarten", "Wettbewerbe", "Hinweise", "Reiter des Sports Hub"), "sportsettings") { tab ->
@@ -50,6 +52,9 @@ internal fun SportSettingsPage(ctx: Context) {
         ToggleRow("Hinweise bei Spielen deiner Teams", "Hinweise bei Anstoß und Toren", SportAlerts.enabled) { SportAlerts.setEnabled(ctx, it) }
         // T-262h: switch for the reminders of games you marked (also in the quick settings panel)
         ToggleRow("Erinnerung für markierte Spiele", "Hinweis kurz vor dem Anstoß, auch wenn die Hinweise für deine Teams aus sind", SportAlerts.remindersOn) { SportAlerts.setRemindersOn(ctx, it) }
+        // T-758: for the marked games and shows and for "plays soon"
+        val leads = SportReminderLogic.LEADS
+        SelectRow(SPORT_LEAD, "${SportAlerts.leadMin} Min vorher", leads.map { "$it Min vorher" }, leads.indexOf(SportAlerts.leadMin), help = listOf(SPORT_LEAD_HELP, SPORT_LEAD_CLOSED)) { SportAlerts.setLead(ctx, leads[it]) }
         ToggleRow("OK springt zum Spiel", "OK auf dem Hinweis bei Anstoß oder Tor öffnet einen Sender, der das Spiel zeigt", SportHubPrefs.jumpOnAlert) { SportHubPrefs.setJump(ctx, it) }
         val delays = SportAlerts.DELAYS
         SelectRow("Verzögerung", if (SportAlerts.delaySec == 0) Lang.tr("Sofort") else SportAlerts.delaySec.toString() + " s", delays.map { if (it == 0) Lang.tr("Sofort") else "$it s" }, delays.indexOf(SportAlerts.delaySec).coerceAtLeast(0)) {

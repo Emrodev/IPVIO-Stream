@@ -52,6 +52,7 @@ object SettingsReset {
                 PlaybackPrefs.setFallback(ctx, true)
                 PlaybackPrefs.setProbe(ctx, true)
                 PlaybackPrefs.setTunneling(ctx, false)
+                PlaybackPrefs.setFfmpegH264(ctx, false)
                 PlaybackPrefs.setKeepFrame(ctx, true)   // T-676
                 PlaybackPrefs.setReadAhead(ctx, false)   // T-719
                 PlaybackPrefs.setPipHome(ctx, false)   // T-706
@@ -117,13 +118,14 @@ object SettingsReset {
         count++
     }
 
-    /** S14-04: settings of pages without a reset button. Followed sports and leagues, teams, mutes and reminders stay. */
+    /** S14-04: settings of pages without a reset button. Followed sports and leagues, teams, mutes, reminders and saved filters of the hub (T-754) stay. */
     private fun resetOtherPages(ctx: Context) {
         SportHubPrefs.resetLayout(ctx)   // T-404: order, parts and size of the Sports Hub
         SportHubPrefs.setJump(ctx, true)
         SportHubPrefs.setHideResults(ctx, false)
         SportHubPrefs.setShowField(ctx, true)
         SportHubPrefs.setMine(ctx, false)   // T-743
+        SportHubPrefs.setMineLang(ctx, false)   // T-753
         SportAlerts.resetSettings(ctx)
         DiscoverStore.resetSettings(ctx)
         // Only when changed: both setters also wake the download engine. The storage location is not touched (it moves files).

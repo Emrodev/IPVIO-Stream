@@ -1199,6 +1199,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follow the new code._
 
 - Expected: the four areas at the top are text tabs with an icon and an accent underline, not pills (T-390, before: eight tabs). The focused tab is filled with the accent colour.
+- T-749: this look belongs to the view "Classic". In the new view (B-1161) a tab has an icon and its name, and the chosen one a tinted accent surface instead of the underline. The page tabs inside the hub (`HubTabs`) keep the underline in both views.
 - Marker: `HubTab(Lang.tr(tabName(t)), t == shownTab, if (t == shownTab) ContentFocus.req else null)` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Marker: `Top-level navigation tab (B-133)` in `app/src/main/java/com/ipvio/stream/TopTab.kt`
 - Test steps: Sports Hub: the chosen area is underlined; Left and Right move over the areas, then to the filter and the quick settings.
@@ -2282,6 +2283,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-249 Rows remember the chosen element: cast / similar titles, person tabs, Sports Hub tabs, filter pills, header tabs (T-230)
 
 - Expected: 1. Detail page: in "Cast" move right to the third person, Down to "Similar titles in your playlist", right to the fourth title, Up: the cursor is on the third person again; Down: on the fourth title again (before: the card that happened to be above / below). Back from a person page or a similar title still lands on the card that was opened (DetailFocus, B-243). 2. Person page: with "Filmography" open, Down into the titles, Up: the cursor is on "Filmography", also when the first title sits under "Overview". 3. Sports Hub: with a tab open (e.g. "Schedule"), Down into the content, Up: the cursor is on that tab. On "Live", Down from the tab still goes to the sport filter first. 4. Movies / Series > a title list: focus "Genre" in the filter row, Down into the grid, scroll, Up from the first grid row: the cursor is on "Genre". Back still goes to "Sort" ("Back = Filters"), Menu too. 5. Movies / Series home: focus "Top rated" in the header, Down into the rows, Up into the header from below the tabs: the cursor is on "Top rated". Back from "All Movies" still highlights the tab that opened it.
+- T-749, new view of the Sports Hub: Up from the content enters the tab row at the chosen tab as before; with the tools of the tab below the tabs (narrow screen) it enters the tools first, then the tab. "On "Live", Down from the tab still goes to the sport filter first" does not apply any more in either view.
 - Sideways (Left / Right) and direct jumps (sidebar Right, "Back = Filters", return from a sub page) keep their own target.
 - Marker: `fun Modifier.enterRemembered(choice: FocusChoice): Modifier =` in `app/src/main/java/com/ipvio/stream/FocusPark.kt`
 - Marker: `fun rowEntersRemembered(dir: Dir): Boolean = dir == Dir.UP || dir == Dir.DOWN` in `app/src/main/java/com/ipvio/stream/FocusSwapLogic.kt`
@@ -2312,9 +2314,9 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-252 Sports Hub with a very large playlist: no freeze while the sports channels are found (T-232)
 
-- Expected: opening the Sports Hub, a game list, "Watch live", or pressing OK on a goal or kick-off alert never blocks the remote, also with 56,000 live channels or more. The sports channels of the playlist are filtered once per channel list in the background; until that is done (a few seconds after a new list on a slow box) a game may show no channel when its only match is a channel name, then the same channels appear as before. TV guide matches and channels you assigned by hand show at once. The matching rules, the channel order and the hits are unchanged.
+- Expected: opening the Sports Hub, a game list, "Watch live", or pressing OK on a goal or kick-off alert never blocks the remote, also with 56,000 live channels or more. The sports channels of the playlist are filtered once per channel list in the background; until that is done (a few seconds after a new list on a slow box) a game may show no channel when its only match is a channel name, then the same channels appear as before. TV guide matches and channels you assigned by hand show at once. The matching rules and the hits are unchanged; the channel order follows B-1175 (T-757).
 - Marker: `if (Looper.myLooper() == Looper.getMainLooper()) {` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
-- Marker: `if (sportCh == null) { sportReady; return out.distinctBy { it.ch.id } }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Marker: `if (sportCh == null) { sportReady; return ordered(out, langs) }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
 - Marker: `class SigOnce<T : Any> {` in `app/src/main/java/com/ipvio/stream/SportWatchLogic.kt`
 - Marker: `remember(a, SportWatch.version, SportWatch.sportReady, SportWatch.matchTick) { SportAlerts.jumpTarget(a) }` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
 - Test steps (**not device tested**, Fire TV): see `docs/tasks/T-232-sport-hub-anr.md`.
@@ -3137,6 +3139,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follow the new code._
 
 - Expected: Back in the content of the hub goes to the chosen tab first, from there into the sidebar. In a list below an area (all running games, all leagues, find teams) Back first returns to the area.
+- T-749: the same in the new view. Line 1 (tools of the tab, sport filter, "Customize Sports Hub", quick settings) counts like the tab row: Back leads to the sidebar. Tools that stand below the tabs count as content.
 - Marker: `fun back(hubFocused: Boolean, inTabRow: Boolean, pageOpen: Boolean, quickOpen: Boolean): Back` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
 - Marker: `BackHandler(enabled = backStep != SportHubLogic.Back.PASS)` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Test steps: cursor in a list of Today: Back goes to the tab, Back again to the sidebar. "Show all" at "On now": Back returns to Today.
@@ -3168,7 +3171,8 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follow the new code._
 
 - Expected: one filter button in the tab row (T-390, before: a bar of sport chips under the tabs). It names the active choice ("All sports", "Football · Favorites"); its list has "Favorites only" and the sports with games, each with its number. The choice applies to every area and lasts for the session. The quick settings button is the last one in the row.
-- Marker: `internal fun HubFilterButton(filter: HubFilter)` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- T-749: in the new view the button stands in line 1 on all eight tabs, also on Channels and Archive. Where line 1 is too narrow (phone held upright) it is an icon with an accent edge and the number of choices.
+- Marker: `internal fun HubFilterButton(filter: HubFilter, compact: Boolean = false)` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
 - Marker: `HubFilterButton(filter)` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Marker: `val TABS: List<Tab> = listOf(` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
 - Marker: `fun filterLabel(names: List<String>, favOnly: Boolean` in `app/src/main/java/com/ipvio/stream/SportFilterLogic.kt`
@@ -3178,6 +3182,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 ### B-351 Sports Hub Overview: featured game with "Today for you", compact live and result cards, your leagues, coming up, news (T-262b)
 
 - Expected: Today shows the featured game (one the user can watch comes first) with "Today for you" beside it, then "On now" (up to four cards, watchable games first, each with its channel), "Up next" with time and channel, the results of today and the news. The leagues moved to "My teams & leagues" (T-390).
+- T-749 (step 3): in the view "New" every game stands here once (B-1171): a later part leaves out what an earlier one shows, and "Today for you" goes when nothing is left for it. "Classic" repeats the games as described above.
 - Marker: `internal fun LazyListScope.todayGames(` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
 - Marker: `private fun YourGamesPanel(` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
 - Marker: `quick: Boolean = false, keepTop: String? = null, alive: () -> Unit = {}` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
@@ -3188,6 +3193,8 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 ### B-352 Sports Hub Live: one flat list with the competition in each row (T-262c)
 
 - Expected: "Show all" at "On now" opens all running games as one list: favourites first, then popular competitions; a choice of the competition at the top right (T-390, before: the Live tab).
+- T-749: in the view "New" the games stand in one panel per competition (B-1168); the first game of this order decides which competition comes first. The flat list belongs to "Classic".
+- T-749 (step 3): in the view "New" the games that start soon stand below the running ones (B-1171).
 - Marker: `internal fun HubLive(` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
 - Marker: `SportFilterLogic.liveOrder(` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
 - Marker: `fun <T> liveOrder(` in `app/src/main/java/com/ipvio/stream/SportFilterLogic.kt`
@@ -3197,6 +3204,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 ### B-353 Sports Hub Schedule: day chips, full-date heading and a flat list by kick-off time (T-262d)
 
 - Expected: Schedule: day row from 7 days back to 14 days ahead with a calendar button, heading with the full date, the games by kick-off time. A running game of yesterday is refreshed too (T-390). A sport without a calendar says so instead of "no games".
+- T-749: in the view "New" the games are grouped by competition, by kick-off time inside each (B-1168). The flat list belongs to "Classic" and to "League" off.
 - Marker: `internal fun HubSchedule(` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
 - Marker: `SportFilterLogic.scheduleChips(` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
 - Marker: `fun <T> scheduleOrder(` in `app/src/main/java/com/ipvio/stream/SportFilterLogic.kt`
@@ -3206,7 +3214,8 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 ### B-354 Sports Hub Leagues and Teams: league grid with standings, team crest grid with search (T-262e)
 
 - Expected: "All leagues" and "Find teams" (both opened from "My teams & leagues", T-390, before: two tabs) show the leagues with a table, and the search with the teams of a league. Favourites come first.
-- Marker: `internal fun HubLeagues(hub: HubCtx, filter: HubFilter` in `app/src/main/java/com/ipvio/stream/SportMine.kt`
+- T-749 (step 3): in the view "New" Leagues is a list with the games and the table of the chosen league beside it (B-1171). "Classic" and narrow screens (phone held upright) keep the tiles.
+- Marker: `internal fun HubLeagues(feed: SportFeed.State, hub: HubCtx, filter: HubFilter` in `app/src/main/java/com/ipvio/stream/SportMine.kt`
 - Marker: `internal fun HubTeams(hub: HubCtx, filter: HubFilter` in `app/src/main/java/com/ipvio/stream/SportMine.kt`
 - Marker: `fun <T> splitLeagues(` in `app/src/main/java/com/ipvio/stream/SportFilterLogic.kt`
 - Marker: `fun <T> teamsView(` in `app/src/main/java/com/ipvio/stream/SportFilterLogic.kt`
@@ -3218,6 +3227,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follow the new code._
 
 - Expected: My teams & leagues shows the teams as large cards (position, form, running or next game), running and next games, the leagues with the top of a table, players, sports and the latest results on one page. Channels shows sports on TV now, later shows and all sports channels (T-390).
+- T-749 (step 3): in the view "New" the games of today are a part of their own on Favorites, the table is that of the league of the first team, and the later shows on Channels stand in two columns (B-1171).
 - Marker: `internal fun HubMine(` in `app/src/main/java/com/ipvio/stream/SportMine.kt`
 - Marker: `private fun FavTeamCard(` in `app/src/main/java/com/ipvio/stream/SportMine.kt`
 - Marker: `internal fun HubChannels(` in `app/src/main/java/com/ipvio/stream/SportChannels.kt`
@@ -3229,10 +3239,10 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 
 ### B-356 Sports Hub: "Remind me" and the bell marker for single games and broadcasts (T-262f, decision D5)
 
-- Expected: on the Schedule, on a game that has not started, the Menu key (or a long OK; a long press on touch) sets a reminder and shows the toast "Reminder set"; the same key again removes it ("Reminder removed"). A game with a reminder shows a bell in its row (Schedule, and on Live while the game runs). About ten minutes before the start an alert "Reminder" with "Home – Away · time" appears at the bottom (the same popup as the goal alerts; OK jumps to a channel when the game is known and a channel matches). It also appears when the team alerts are switched off, because it was asked for. A reminder that could not be shown (the app was closed, more than 30 minutes after the start) is dropped without a message. On Channels, the rows of the upcoming broadcasts have a bell (grey = none, accent = set) and the same Menu key or long OK sets a reminder for that show and channel. The Schedule shows the hint "OK: open game · Menu: remind me" on TV. Running and finished games get no "Remind me". At most 40 reminders are kept. Stored as the new key `reminders` in the existing file `ipvio_sportalerts` (one line per reminder); no existing key changed. The Menu key on a Schedule row no longer does nothing, but OK, favourites and the other rows are unchanged.
+- Expected: on the Schedule, on a game that has not started, the Menu key (or a long OK; a long press on touch) sets a reminder and shows the toast "Reminder set"; the same key again removes it ("Reminder removed"). A game with a reminder shows a bell in its row (Schedule, and on Live while the game runs). At the chosen lead before the start (ten minutes unless changed, B-1176) an alert "Reminder" with "Home – Away · time" appears at the bottom (the same popup as the goal alerts; OK jumps to a channel when the game is known and a channel matches). It also appears when the team alerts are switched off, because it was asked for. A reminder that could not be shown (no permission for notifications or the device was off, more than 30 minutes after the start) is dropped without a message. On Channels, the rows of the upcoming broadcasts have a bell (grey = none, accent = set) and the same Menu key or long OK sets a reminder for that show and channel. The Schedule shows the hint "OK: open game · Menu: remind me" on TV. Running and finished games get no "Remind me". At most 40 reminders are kept. Stored as the new key `reminders` in the existing file `ipvio_sportalerts` (one line per reminder); no existing key changed. The Menu key on a Schedule row no longer does nothing, but OK, favourites and the other rows are unchanged.
 - Marker: `fun toggleReminder(c: Context, key: String, start: Long, label: String): Boolean {` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
-- Marker: `val dueR = SportReminderLogic.dueIf(remindersOn, reminders.values, nowR)` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
-- Marker: `fun due(list: Collection<Reminder>, now: Long): List<Reminder>` in `app/src/main/java/com/ipvio/stream/SportReminderLogic.kt`
+- Marker: `val dueR = SportReminderLogic.dueIf(remindersOn, reminders.values, now, leadSec)` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Marker: `fun due(list: Collection<Reminder>, now: Long, leadSec: Long): List<Reminder>` in `app/src/main/java/com/ipvio/stream/SportReminderLogic.kt`
 - Marker: `internal fun toggleGameReminder(ctx: android.content.Context, g: SportData.Game) {` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `onMenu: (() -> Unit)? = null,` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Test steps (**not device tested**, Fire TV and one phone): 1. Schedule, tomorrow: put the focus on a game and press Menu (or hold OK): toast "Reminder set", a bell appears in the row. 2. Press Menu again: the bell is gone, toast "Reminder removed". 3. Set a reminder for a game that starts within ten minutes: within a minute the alert "Reminder" appears; OK jumps to a channel when one matches. 4. Set a reminder, close the app completely, start it again: the bell is still there (stored). 5. Switch "Alerts for games of your teams" off: the reminder alert still appears. 6. Channels > upcoming broadcasts: Menu on a row sets the bell; the alert shows the show and the channel. 7. On the phone: a long press on a Schedule row does the same. 8. A running or finished game: Menu does nothing. 9. Settings > Backup: a restore keeps the reminders.
@@ -3253,7 +3263,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 
 - Expected: finished games that a channel has in its archive carry the mark "Archive" and the channel in the Schedule (T-390, before: a tab of its own). "In the archive only" leaves just those. The archives are searched for past days, for today only while that switch is on. OK opens the page of the game; its main button plays the show from the start.
 - Marker: `fun searchesArchive(day: Int, onlyArchive: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/SportStateLogic.kt`
-- Marker: `private fun rememberArchiveSearch(` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
+- Marker: `internal fun rememberArchiveSearch(` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
 - Marker: `AppNav.archiveShow = h.channel.id to h.show` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Marker: `fun bestShow(` in `app/src/main/java/com/ipvio/stream/SportArchiveLogic.kt`
 - Marker: `else -> HubArchive(hub, filter)` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
@@ -3270,7 +3280,7 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `internal fun SportQuickSettings(` in `app/src/main/java/com/ipvio/stream/SportQuick.kt`
 - Marker: `fun dueIf(on: Boolean` in `app/src/main/java/com/ipvio/stream/SportReminderLogic.kt`
 - Marker: `prefs(c).edit().putBoolean("remindersOn", v)` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
-- Marker: `val dueR = SportReminderLogic.dueIf(remindersOn, reminders.values, nowR)` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Marker: `val dueR = SportReminderLogic.dueIf(remindersOn, reminders.values, now, leadSec)` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
 - Test steps (**not device tested**): 1. Open the Sports Hub, move to the icon at the end of the tab bar, OK: the panel opens on the right, the first row ("Alerts for games of your teams") has the focus. 2. Down through all seven rows; the last one opens Settings > Sports Hub and the panel is gone. 3. Back closes the panel, focus returns to the icon (or the tab bar). 4. Change delay, score overlay corner, Hide results and start tab in the panel; open Settings > Sports Hub: the same values are shown. 5. Score overlay: choose "Off": no overlay; choose a corner: the example appears in that corner. 6. Mark a game with Menu on the Schedule (B-356), switch "Reminder for games you marked" off: no reminder alert comes about ten minutes before the kick-off; switch it on again before the kick-off: it comes. 7. Restart the app: the switch keeps its value; an older install shows it on. 8. On a phone or tablet: every row can be tapped.
 ### B-360 Discover picker and results with Play, More like this, Not interested, My list, Next (T-275f)
 
@@ -3320,11 +3330,12 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follow the new code._
 
 - Expected: one row for a game everywhere in the hub (T-390): time or live minute, competition, home, score, away, star and bell, channel by name. Scores stand in columns with digits of equal width; a long cricket score stands under the names. OK opens the page of the game, Menu key or long OK opens the menu (watch, remind, page). Before, OK on a running game started its channel at once.
+- T-749: in the lists of the view "New" a game is the scoreboard row of B-1168; a long cricket score stands in the score column. This row stays on the page of a team and on a fight card, and the cell of T-403 in "Classic".
 - Marker: `internal fun HubGameRow(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `internal fun HubDropdown(` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
 - Marker: `fun longScore(home: String?, away: String?): Boolean` in `app/src/main/java/com/ipvio/stream/SportFilterLogic.kt`
 - Marker: `fun liveBadge(status: String): String` in `app/src/main/java/com/ipvio/stream/SportFilterLogic.kt`
-- Marker: `GameCell(g, hub, if (g.key == heir) seen.focusRequester(heirFocus) else seen)` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Marker: `GameCell(g, hub, heir.modifier("g" + g.key, mod))` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
 - Test steps: press OK on a running game: its page opens with the cursor on "Watch live", a second OK starts the channel. Hold OK on a running and on an upcoming game: the menu opens. Back from the player returns to the page.
 - Status: rebuilt in T-390, not device tested.
 
@@ -3333,6 +3344,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follow the new code._
 
 - Expected: the rows of the Schedule are the shared game rows (see B-367); the first column shows the time, the live minute, or the status as text.
+- T-749: in the view "New" the rows are those of B-1168, with the same first column.
 - Marker: `internal fun GameCell(g: SportData.Game, hub: HubCtx` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
 - Marker: `internal fun HubDayChip(` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
 - Marker: `internal fun HubDayBar(` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
@@ -3347,13 +3359,14 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follow the new code._
 
 - Expected: the featured game has one main button that follows the state (watch, switch to the channel, looking for a channel, assign channel) and "Go to game". On a weak device it is a plain surface without team colours.
+- T-749: the colours of the teams behind the featured game are drawn in "Classic" only.
 - Marker: `internal fun HubHero(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `internal fun HubGameCell(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `internal fun HubLeagueTile(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
-- Marker: `hubCells(m.upcoming.take(NEXT_GAMES)` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Marker: `hubCells(m.upcoming, lay,` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
 - Marker: `internal fun HubHead(` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
 - Marker: `fun cardScore(score: String?): String` in `app/src/main/java/com/ipvio/stream/SportFilterLogic.kt`
-- Marker: `hubCells(m.live.take(LIVE_GAMES)` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Marker: `hubCells(m.live, lay,` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
 - Test steps: featured game with and without a matching channel: the button text fits. Settings > General: device performance "Weak": no colours behind the crests.
 - Status: rebuilt in T-390, not device tested.
 
@@ -3373,6 +3386,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 ### B-371 Sports Hub Leagues and Teams after the draft: crest tiles, wrapping chips, table with dropdown on the heading line, full-width search (T-321f)
 
 - Expected: league and team tiles with crest and name, other competitions as chips, tables with numbers in columns of equal width and the points in bold; the table keeps its league choice.
+- T-749 (step 3): in the view "New" the choice of the table in line 1 is gone, the league with the cursor is the choice (B-1171). "Classic" keeps the choice on the heading line.
 - Marker: `internal fun HubTile(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `internal fun LazyListScope.hubStandingsItems(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `fun standingsColDp(cols: Int, wide: Boolean = false): Int` in `app/src/main/java/com/ipvio/stream/SportFilterLogic.kt`
@@ -3393,7 +3407,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Marker: `internal fun HubBroadcastRow(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `onMenu: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `HubChannelTile(s.ch.title,` in `app/src/main/java/com/ipvio/stream/SportChannels.kt`
-- Marker: `EntryRow(e, nowSec, zone, { remind(e) })` in `app/src/main/java/com/ipvio/stream/SportChannels.kt` (since T-473)
+- Marker: `EntryRow(e, nowSec, zone, { remind(e) },` in `app/src/main/java/com/ipvio/stream/SportChannels.kt` (since T-473)
 - Marker: `HubAddTile(FAV_CARD,` in `app/src/main/java/com/ipvio/stream/SportMine.kt`
 - Test steps: Channels: Menu key on a later show: the bell appears, again: it is gone.
 - Status: rebuilt in T-390, not device tested.
@@ -4355,24 +4369,29 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-480 Sports Hub: eight tabs (T-403)
 
 - Expected: Overview, Live, Schedule, Leagues, Teams, Favorites, Channels, Archive in one row; Leagues and Teams are tabs of their own. On a narrow screen or with large text the row scrolls sideways and the chosen tab is in view. OK on a tab opens it; the hub opens on the tab used last, after an app start on the start tab. Back in a tab goes to the chosen tab, then to the menu. Tabs and the parts of the overview are ordered lists with fixed ids.
+- T-749: this order is the default of the view "Classic". Without a stored order the new view has Overview, Live, Schedule, Favorites, Leagues, Teams, Channels, Archive. A stored order, hidden tabs and the start tab apply to both views.
 - Marker: `enum class Tab(val index: Int, val id: String)` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
-- Marker: `enum class Section(val id: String)` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
+- Marker: `enum class Section(val id: String, val optional: Boolean = false)` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
 - Marker: `if (i >= 0 && tabList.layoutInfo.visibleItemsInfo.none { it.index == i }) tabList.scrollToItem(i)` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Test steps: walk through all eight tabs with Right and OK; Down into each, Back returns to its tab, Back again to the menu. Leave the hub on "Teams", open it again. Watch a channel from the hub and press Back: same tab.
 - Status: JVM `SportHubLogicTest`; pictures; not device tested.
+- Marker (T-749): `val NEW_TABS: List<Tab> = listOf(` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
 
 ### B-481 Sports Hub: several sports at once (T-403)
 
 - Expected: the sport button lists "All sports", each sport with a check box and "Favorites only"; the list stays open. "All sports" is its own state: the first sport picked is the only one, more are added, removing the last or ticking all is "All sports". The button shows the name of one sport or "Sports · n". The choice works on every tab and is kept after an app restart.
 - Marker: `fun toggleSport(selected: Set<String>, sport: String, all: Collection<String>): Set<String>` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
 - Marker: `fun pickSports(c: Context, v: Set<String>)` in `app/src/main/java/com/ipvio/stream/SportHubPrefs.kt`
-- Marker: `internal fun HubFilterButton(filter: HubFilter)` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- Marker: `internal fun HubFilterButton(filter: HubFilter, compact: Boolean = false)` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
 - Test steps: pick two sports, check Overview, Live, Schedule, Teams, Channels; restart the app; choose "All sports" again. Check that the list takes the cursor and Back closes it.
 - Status: JVM `SportHubLogicTest`, `SportFilterLogicTest`; the list was not operated with keys here (picture tool), not device tested.
 
 ### B-482 Sports Hub: compact layout, two columns (T-403)
 
 - Expected: games stand in two columns (one on a phone held upright or beside an open page): time or minute, both teams with the score, below competition and channel. The featured game is a low strip. On a 960x540 TV the overview shows at least 14 games at once and the schedule at least 16. OK opens the page of the game, Menu or long OK its menu; on touch a play or bell key stands in the cell.
+- T-749: the limits of 14 and 16 games hold in both views in the size "Compact" (counted in pictures of the new view: overview 15, schedule 20 since step 2, before 17 and 22; "Classic" 19 and 24). In the new view the number depends on the competitions of the day (B-1168).
+- T-749 (step 3): the overview in the view "New" counts different games only: 16 in the picture (before 12 different ones among 15). The names of the competitions stand as headings only while at least 14 games stay in sight, otherwise each row names its competition (B-1171).
+- T-745: while "Exciting now" is there, its games stand twice, so on some days fewer than 14 different games are in sight (B-1157).
 - Marker: `internal fun HubGameCell(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `internal fun <T> LazyListScope.hubCells(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `internal fun hubColumns(): Int` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
@@ -4390,6 +4409,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-484 Sports Hub: tab Archive, schedule without an archive filter (T-403)
 
 - Expected: the tab Archive shows all sports as keys, the days back to the archive of the playlist, "Hide results", and the finished games a channel has in its archive; OK plays from the start. The schedule has no "In the archive only" switch any more, so nothing can stay on and hide coming games.
+- T-749: in the new view the days and "Hide results" stand in line 1 and the sports are in the filter button (B-1161). In both views the chosen day is scrolled into view.
 - Marker: `internal fun HubArchive(hub: HubCtx, filter: HubFilter)` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
 - Marker: `if (archive) SportHubLogic.Tab.ARCHIVE else SportHubLogic.Tab.SCHEDULE` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Test steps: with a playlist that has catch-up open Archive, choose yesterday, start a game from it; with a playlist without catch-up the tab says so.
@@ -4398,6 +4418,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-485 Sports Hub: sports as visible keys on Channels and Archive (T-403)
 
 - Expected: both tabs show "All", every sport and "Favorites only" as keys in one row that scrolls sideways; several can be on. It is the same choice as the sport button of the other tabs.
+- T-749: this row belongs to the view "Classic" now. In the new view the one sport filter in line 1 is the same choice on these tabs too.
 - Marker: `internal fun HubSportChips(` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
 - Test steps: on Channels move Right through the keys, switch two sports on and off with OK: the cursor stays on the key and the list below changes.
 - Status: pictures; not device tested.
@@ -4434,6 +4455,8 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-490 Sports Hub: "Customize Sports Hub" with a live preview (T-404)
 
 - Expected: the pencil key beside the tabs, the button on Settings > Sports Hub and the settings search open the studio: the rail at the side, the real hub smaller beside it with invented games ("Arena Sport 1"), no request to the results service. Each marked row brings its tab or part into view with a ring. "Undo" takes back step by step, "Reset" restores the hub as it comes. Back closes to where it was opened from.
+- T-749: the first row of the page "Layout" is "Sports Hub view" ("New", "Classic"); the preview shows the marked value at once.
+- T-749 (step 4): the rail has four pages, "Arrangements", "Layout", "Overview" and "Games" (B-1174); "Classic" has the last three. "Reset" covers all of them.
 - Marker: `internal fun openSportStudio(from: Int)` in `app/src/main/java/com/ipvio/stream/SportCustomize.kt`
 - Marker: `internal fun HubPreview(hub: HubCtx, tab: SportHubLogic.Tab, layout: SportHubLogic.Layout)` in `app/src/main/java/com/ipvio/stream/SportCustomize.kt`
 - Marker: `if (preview) return@produceState` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
@@ -5934,12 +5957,12 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-873 Sports Hub data and notifications: one channel search, games past midnight (T-593)
 
-- Expected (same results): every game shows the same channels in the same order as before. Hub, Home and notifications use one search over the channels when their lists are equal. On the UI thread the channel names are never searched without the word index; the alert card shows "OK jumps to the game" as soon as the index is ready.
+- Expected (same results): every game shows the same channels in the same order everywhere (the order itself: B-1175, T-757). Hub, Home and notifications use one search over the channels when their lists are equal. On the UI thread the channel names are never searched without the word index; the alert card shows "OK jumps to the game" as soon as the index is ready.
 - Expected (cursor): when the TV guide moves on, the channel button of a game page, a game with several channels in "All sports channels" and its open channel window stay as they are until the new channels are found.
 - Expected (notifications): a running game of a favorite team or a picked game keeps its score window and alerts after midnight until it ends; a picked game that ended yesterday is removed. Channels assigned by hand come first for an alert, also when the hub was not opened since the start. Several kick-offs show one after the other and hold up nothing. A new reminder is kept, also in a full list of 40.
 - Expected (memory): a few seconds after a new channel list, no channel of the earlier list is kept; a game still finds its channel from the TV guide without opening the hub again.
 - Marker: `private fun sigOf(live: List<Item>): Int = SigOnce.sigOf(System.identityHashCode(lists.of(live)), live.size)` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
-- Marker: `if (named == null) { matchTick; return out.distinctBy { it.ch.id } }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Marker: `if (named == null) { matchTick; return ordered(out, langs) }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
 - Marker: `set(v) { field = v; SportWatch.listChanged(v) }` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
 - Marker: `if (days.asksYesterday(l, ymd, yesterday, picked, mine.map { it.key }, allOk))` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
 - Marker: `launch { for (a in kickOffs) post(a, 0) }` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
@@ -6031,6 +6054,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Expected (cursor): on Live, Overview, Schedule and Archive the cursor stays on its game when games are added or leave above it, and stays in sight. In the menu of a game it stays on its action when a channel is found.
 - Expected (channel window): a playlist refresh during a search shows the hits of the new list.
 - Expected (archive): a search without any guide is repeated when a guide is loaded. The league page follows running scores. "Try again" on a team page moves the cursor to the tabs and shows the loading line.
+- T-749: the same in the panels of the view "New", also when a panel above begins, grows or goes (B-1168).
 - Marker: `value?.of(p.ordered) == null` in `app/src/main/java/com/ipvio/stream/SportChannelPicker.kt`
 - Marker: `SportListLogic.holdRow(it, rows, HubCellFocus.held, key)` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `if (read) SportArchiveMemory.finish(day)` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
@@ -6070,7 +6094,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 - Expected: a game page open before the start gets the statistics and event tabs after the start. A covered or invisible page asks the service for nothing. On Live the cursor moves to the next game when its game ends.
 - Marker: `LaunchedEffect(g.key, g.state, onScreen, owner)` in `app/src/main/java/com/ipvio/stream/SportMatch.kt`
-- Marker: `SportGamePageLogic.heir(cursor.games, keys, cursor.game)` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Marker: `val heir = rememberCellHeir(true, cells) { hub.stay(SportHubLogic.Tab.LIVE) }` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
 - Marker: `SportCategoryMemo.of(s.prog.title, s.ch.title + " " + s.ch.group)` in `app/src/main/java/com/ipvio/stream/SportChannels.kt`
 - Test steps (**not device tested**): 1. Open a game page shortly before the start and wait: the tabs appear. 2. Live: stay on a game until it ends: the cursor is on a neighbour, not in the sidebar. 3. Channels tab and "All sports channels": same entries as before.
 - Status: JVM tests for the rules; **not device tested**.
@@ -7251,8 +7275,9 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `m.getString("pic_$it", null)` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
 - Marker: `ProfileFace(Profiles.picture(p.id)` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
 - Marker: `Profiles.picture(Profiles.active)` in `app/src/main/java/com/ipvio/stream/Header.kt`
+- Marker: `WindowCard(560.dp, scroll = true` in `app/src/main/java/com/ipvio/stream/ProfilePicture.kt` (a window of its own on phone and tablet too, T-759)
 - Test steps: 1. Choose a picture with the D-pad: the cursor starts on the current one, every picture can be reached, the focus is clearly visible. 2. Header and "Who's watching?" show it; the focus stays visible around the picture. 3. Choose the letter: as before. 4. Delete a profile with a picture and add a new one: letter. 5. Phone: the window scrolls and closes by a tap outside.
-- Status: JVM `ProfilePicLogicTest`; **not device tested**.
+- Status: JVM `ProfilePicLogicTest`; **not device tested**. The window itself was checked on a phone emulator and a TV emulator (T-759).
 
 ### B-1128 Three layouts of the series page (T-717)
 
@@ -7557,6 +7582,125 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Test steps (**not device tested**): see `docs/tasks/T-743-only-my-channels-filter.md`.
 - Status: JVM `SportOnlyMineLogicTest`, `DictT743Test`; **not device tested**.
 
+### B-1169 Sports Hub: filter "In my languages" (T-753)
+
+- Expected: the list of the filter button has "In my languages" below "On my channels", with the names of the languages in a second line (audio language, second audio language, app language; Croatian, Serbian and Bosnian as "Ex-YU / Balkan"). Off by default, kept after a restart, per profile. On, it also ticks "On my channels" and the button names it; switching "On my channels" off switches both off. On the pages of B-1155 only games are left with a channel tagged with one of the languages or a channel chosen by hand; a channel without a known language does not count. A game stays while it is searched and when it starts more than 48 hours ahead. A finished game needs an archive show on a channel in one of the languages, once the archive was searched. Changing the audio language changes the list without a restart. When only this filter empties a list, the page says why and offers "Reset filters". Same in the new view and in "Classic".
+- Marker: `item(key = "lang") { OptionRow(Lang.tr(MINE_LANG), filter.lang` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- Marker: `val mine: Boolean get() = onMine || lang` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- Marker: `own || langs.any { SportChannelLangLogic.matches(it, preferred) } -> true` in `app/src/main/java/com/ipvio/stream/SportOnlyMineLogic.kt`
+- Marker: `archive.any { SportChannelLangLogic.matches(it.channel.lang, langs) }` in `app/src/main/java/com/ipvio/stream/SportOnlyMine.kt`
+- Marker: `mineLang = p.getBoolean("mineLang", false)` in `app/src/main/java/com/ipvio/stream/SportHubPrefs.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-753-language-filter.md`.
+- Status: JVM `SportMineLangTest`, `DictT753Test`; **not device tested**.
+
+### B-1172 Sports Hub: saved filters (T-754)
+
+- Expected: the list of the filter button begins with the saved filters, then "Save this filter", a thin line and the choices as before. A saved filter holds a name, the sports, "Favorites only", "On my channels", "In my languages" and, if chosen, the tab it opens. OK applies it and closes the list; with a tab that tab opens and has the cursor, else the cursor stays on the filter button. OK on the active one resets the filter. Long OK, Menu or a long press: rename, replace with the current choice (only while something else is chosen), delete (asks first). At most eight per profile, part of backup and sync; "Reset all settings" keeps them.
+- "Save this filter" opens a window with a suggested name, the switch "Opens the tab …" (on when saved on "Live") and the cursor on "Save". It is always in the list; its second line says what would be saved, or why nothing can be (nothing chosen, saved already, eight filters).
+- The active filter has a check mark and gives the filter button its name. Another choice, or another tab for a filter with a tab, is no longer that filter. A hidden tab is not opened: the filter applies on the open tab and is active there. "On my channels" is not saved as chosen when only "In my languages" was.
+- Cursor: the list starts on the active filter, else on the first saved one, without saved ones on "All sports". After the menu or a window the list is open again with the cursor on the same filter.
+- "Classic": the same on all tabs with the filter button; Channels and Archive have none there.
+- Marker: `if (saved != null) savedFilterRows(filter, saved, start, Modifier.focusRequester(first))` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- Marker: `val label = filter.saved?.activeName ?: choiceText(filter.choice)` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- Marker: `fun choose(c: SportSavedFilterLogic.Choice) { pick(c.sports, c.favOnly); pickMine(c.mine); pickLang(c.lang) }` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- Marker: `if (off) { filter.reset(); return }` in `app/src/main/java/com/ipvio/stream/SportSavedFilters.kt`
+- Marker: `SavedFilterWindows(filter)` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
+- Marker: `savedFilters = SportSavedFilterLogic.decode(p.getString("filters", ""), SPORT_KEYS)` in `app/src/main/java/com/ipvio/stream/SportHubPrefs.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-754-saved-filters.md`.
+- Status: JVM `SportSavedFilterLogicTest`, `DictT754Test`; pictures; **not device tested**.
+
+### B-1161 Sports Hub: one frame for all tabs, and the view "Classic" (T-749)
+
+- Expected: "Sports Hub view" ("New" by default, also after an update, and "Classic") is in Settings > Sports Hub, as the first row of "Customize Sports Hub" and in the settings search. It works at once, is stored per profile, is part of the backup and goes back to "New" with "Reset all settings" and with "Reset" in "Customize Sports Hub". Changing it keeps the open tab, the filter, favorites, reminders and assigned channels.
+- "New": two lines stand above every tab at the same place, and the content of all eight tabs begins at the same height. Line 1: title, running games and games of today (only with live results, following the filter), the tools of the open tab, the sport filter, the search (T-755, B-1170), "Customize Sports Hub", quick settings. Line 2: the tabs with icon and name, the number of running games in red on "Live" (nothing at 0), the chosen tab on a tinted accent surface. Tools: Live the competition and "Conference"; Schedule the days and the calendar; Leagues the table; Teams the search and the league; Channels the search and its clear key; Archive the days and "Hide results"; none on Overview and Favorites. When the screen is too narrow, first the numbers go, then the tools stand in a line of their own below the tabs (on every tab the same), last the filter is an icon with the number of choices.
+- "New": two lines stand above every tab at the same place, and the content of all eight tabs begins at the same height. Line 1: title, running games and games of today (only with live results, following the filter), the tools of the open tab, the sport filter, "Customize Sports Hub", quick settings. Line 2: the tabs with icon and name, the number of running games in red on "Live" (nothing at 0), the chosen tab on a tinted accent surface. Tools: Live the competition and "Conference"; Schedule the days and the calendar; Teams the search and the league; Channels the search and its clear key; Archive the days and "Hide results"; none on Overview, Favorites and Leagues (since step 3, before: the table). When the screen is too narrow, first the numbers go, then the tools stand in a line of their own below the tabs (on every tab the same), last the filter is an icon with the number of choices.
+- Cursor in "New": from the menu and after a tab change on the chosen tab. Up from the content: chosen tab; Up again: the tool of the tab (the chosen day), without tools the sport filter. With the tools below the tabs Up from the content reaches the tools first, then the tab (intended; still to be confirmed by the maintainer). Down goes the same way back. Back: content, chosen tab, menu; from line 1 to the menu. After choosing a day or a sport the cursor stays there. If "Conference" or the choice of the competition goes away under the cursor, the chosen tab takes it (both views).
+- "Classic": the hub as before T-749 with its tab row, filter button, sport keys on Channels and Archive, headings, order and cursor paths.
+- Both views: a day key says "Yesterday", "Today", "Tomorrow" or weekday and date once ("Sat 2 Jan"), and the chosen day is always in view.
+- Marker: `val frame = remember { HubFrameSlot() }.takeIf { SportHubLogic.lookOf(layout.look) == SportHubLogic.Look.NEW }` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
+- Marker: `if (slot == null) classic() else HandTools(slot, entry) { { tools() } }` in `app/src/main/java/com/ipvio/stream/SportFrame.kt`
+- Marker: `internal fun Modifier.entersAt(onUp: (() -> Unit)? = null, targets: () -> List<FocusRequester>): Modifier` in `app/src/main/java/com/ipvio/stream/SportFrame.kt`
+- Marker: `Box(Modifier.handsOverToTab(offered))` in `app/src/main/java/com/ipvio/stream/ConferencePicker.kt`
+- Marker: `fun lookOf(id: Int): Look` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
+- Marker: `look = SportHubLogic.lookOf(p.getInt("look", 0)).id` in `app/src/main/java/com/ipvio/stream/SportHubPrefs.kt`
+- Marker: `SelectRow(SPORT_LOOK,` in `app/src/main/java/com/ipvio/stream/SportSettings.kt`
+- Marker: `SettingHit(SPORT_LOOK, 18,` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `if (room > 0 && chosen[1] > 0) scroll.scrollTo(SportFrameLogic.inView(` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- Test steps (**not device tested**): see "Step 1: device steps" in `docs/tasks/T-749-sports-hub-own-app.md`.
+- Status: JVM `SportFrameLogicTest`, `SportLayoutTest`, `DictT749Test`; key runs and pictures with Robolectric (TV, phone, tablet); **not device tested**.
+
+### B-1168 Sports Hub: games as scoreboard rows in one panel per competition (T-749, step 2)
+
+- Expected ("New" only): on Overview, Live, Schedule, Favorites, Archive and the league page a game is one row: time, minute or status (day below); both teams one below the other with the scores in one column; star and bell; channel or archive channel. A long name ends with "…". On a phone and beside an open page the channel stands below the teams.
+- The games of a competition stand in one panel with thin lines, its name is the heading and is not repeated in the rows. Small competitions stand side by side, so one can stand up to two places before its first game. "League" off: one panel in the earlier order, no headings. A league page and "Today for you" have no headings, and the overview has none on a day with many small competitions (B-1171).
+- A game without a channel leaves the place empty; the search for a channel stays visible while the game runs; its page still says "No matching channel found". The switches for crests, channel and league, "Hide results" (a dash at both teams), the touch key and the menu work as before. The featured game has no glow.
+- The cursor stays on its game when games begin, end or are filtered out, also when it changes its column or its panel moves; when the game itself goes, the cursor goes to a neighbour. Left and Right where nothing stands beside a game go to the nearest game of the other column.
+- "Classic" keeps its cells, order, texts and glow.
+- Marker: `fun <T> arrange(groups: List<Group<T>>, columns: Int): List<Group<T>>` in `app/src/main/java/com/ipvio/stream/SportRowLogic.kt`
+- Marker: `if (hubBoard()) return HubBoardRow(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
+- Marker: `if (!lay.board) return hubCells(list, lay.per, key, modifier, cell)` in `app/src/main/java/com/ipvio/stream/SportRows.kt`
+- Marker: `SportListLogic.holdRow(SportListLogic.rowKeys(rows, key), rows, HubCellFocus.held, key)` in `app/src/main/java/com/ipvio/stream/SportRows.kt`
+- Marker: `key(if (g == null) k else id(g)) {` in `app/src/main/java/com/ipvio/stream/SportRows.kt`
+- Marker: `val cells = lay.order(shown).map { "g" + it.key }` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Test steps (**not device tested**): see "Step 2: device steps" in `docs/tasks/T-749-sports-hub-own-app.md`.
+- Status: JVM `SportRowLogicTest`, `SportTouchLogicTest`; key runs and pictures with Robolectric (TV, phone, tablet); **not device tested**.
+
+### B-1171 Sports Hub: content of the tabs, every game once (T-749, step 3)
+
+- Expected ("New" only), Overview: every game stands in one part only, in the order of parts the user chose: featured, "Today for you" (3), "On now" (6), "Up next" (8), "Today’s results" (8). A part fills up with the games no earlier part shows. The featured game stays on its card. When all favorite games stand elsewhere, "Today for you" goes and the featured game takes the width. A hidden part keeps no game back. The heading "On now" has no number.
+- At least 14 different games are in sight on a 960x540 TV in the size "Compact", when there are that many. If the headings of the competitions would push the number below 14, they go and each row names its competition.
+- Live: the running games by competition, below them "Up next" with the games of today that start within three hours, at least 8 and at most 20, under the same filters; its heading leads to the schedule. When nothing runs, the tab says so and still shows what comes.
+- Leagues: left the leagues (crest, name, star, running games in red), right the chosen one: its name with "Show all" (the page of the league), up to four games of today, the table. The league is loaded when the cursor has rested on it for 0.4 seconds, or at once with Right; running through the list asks for nothing. What was loaded shows at once when the league is chosen again. OK opens the page of the league; on touch the first tap chooses, the second one opens. On a phone held upright the tiles stay.
+- Favorites: teams, "Today" (running, coming, finished), next games without those of today, then the leagues; the table is the one of the first team's league, its choice offers your leagues as before.
+- Channels: what runs now with progress, below the coming shows in two columns (16 instead of 8 before "Show all").
+- Cursor: when the game or link with the cursor goes, a neighbour takes it, otherwise the chosen tab; never the menu. In Leagues every way into the list leads to the chosen league, Left from the games and the table too. In the table the cursor stays on its team when games above come or go.
+- "Classic" keeps the content, doubles and the order of every tab. One rule holds in both views: when the last game on Live ends under the cursor, the chosen tab takes it.
+- Requests: per league the cursor rested on, the table (5 minutes cache) and only for a league the hub does not load anyway its games of today (one request, 5 minutes, not for leagues of the extra sources). No polling.
+- Marker: `fun <G> once(` in `app/src/main/java/com/ipvio/stream/SportOverviewLogic.kt`
+- Marker: `fun <G> headingsFit(` in `app/src/main/java/com/ipvio/stream/SportOverviewLogic.kt`
+- Marker: `fun <G> soon(` in `app/src/main/java/com/ipvio/stream/SportOverviewLogic.kt`
+- Marker: `if (once) SportOverviewLogic.once(layout.sections, top, layout.yours, yours, live, upcoming, finals, close, columns, again, layout.sectionCount)` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Marker: `LaunchedEffect(at) { if (at != null && at != path) { delay(SportLeagueLogic.REST_MS); chosen = at } }` in `app/src/main/java/com/ipvio/stream/SportLeaguePane.kt`
+- Marker: `if (hubBoard() && !narrow && ordered.isNotEmpty()) return HubLeaguePanes(top, other, feed, hub)` in `app/src/main/java/com/ipvio/stream/SportMine.kt`
+- Marker: `SportFilterLogic.todayFirst(all,` in `app/src/main/java/com/ipvio/stream/SportMine.kt`
+- Marker: `hubStandingsItems(g, groups.size, onTeam, id = "t$i")` in `app/src/main/java/com/ipvio/stream/SportLeaguePane.kt`
+- Test steps (**not device tested**): see "Step 3: device steps" in `docs/tasks/T-749-sports-hub-own-app.md`.
+- Status: JVM `SportOverviewLogicTest`, `SportLeagueLogicTest`, `SportRowLogicTest`, `SportFilterLogicTest`; key runs and pictures with Robolectric (TV, phone, tablet); **not device tested**.
+### B-1173 Sports Hub: week view of the schedule (T-756)
+
+- Expected: the schedule has a key "Day" / "Week" (new view: start of the tools; "Classic": end of the day row). "Week" shows up to seven days from the chosen day below each other, each with a heading and the rows of the day view; never outside 7 days back and 14 ahead. A game of several days stands on each of them; a game stands on the day it is played in the chosen time zone.
+- The day keys are the days of the week and jump to the heading; a day outside it, from the calendar, starts a new week. A day that still loads is followed with every answer, also an empty one, until the cursor or a finger is in the list. Changing between "Day" and "Week" keeps the day and the cursor.
+- Default: favorite teams and leagues whose competitions are switched on. Second key: "All competitions" or one favorite team. Without favorites a text and "Show all". Sport filter, "Favorites only", "On my channels" and "Hide results" apply.
+- Days load one after the other, the first at once; stored days are used again; leaving the page stops it; when no league answers, the remaining days are not asked. Days other than the first appear when they are complete, so the cursor stays on its game. Running games of another day are refreshed only while that day is on the screen. TheSportsDB is not asked; a line names its competitions.
+- Back goes to the tab. The chosen day key is always visible in the day row, also right after it was chosen. The day view is unchanged (B-482).
+- Marker: `fun startFor(day: Int, start: Int): Int = if (day in days(start)) start else day` in `app/src/main/java/com/ipvio/stream/SportWeekLogic.kt`
+- Marker: `internal fun ColumnScope.HubWeek(` in `app/src/main/java/com/ipvio/stream/SportWeek.kt`
+- Marker: `partition { it.source == SportSourceLogic.SPORTSDB }` in `app/src/main/java/com/ipvio/stream/SportWeek.kt`
+- Marker: `if (silent == leagues.size)` in `app/src/main/java/com/ipvio/stream/SportWeek.kt`
+- Marker: `LaunchedEffect(aim, target, days)` in `app/src/main/java/com/ipvio/stream/SportWeek.kt`
+- Marker: `HubViewKey(week, show)` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
+- Marker: `withFrameNanos { }   // T-756` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-756-week-view.md`.
+- Status: JVM `SportWeekLogicTest`, `DictT756Test`; key runs and pictures with Robolectric (TV, phone, tablet, both views); **not device tested**.
+
+### B-1157 Sports Hub: "Exciting now", close games in their final phase (T-745, step 1)
+
+- Expected: Overview has the part "Exciting now" below the featured game and above "On now", in both views, only while a game qualifies. It appears and goes with the refresh of the running games (30 s), without a request of its own.
+- A game qualifies in its last regular period with 5:00 or less: NBA (4th quarter, at most 6 points apart), college football (4th quarter, at most 8), NHL (3rd period, at most 1 goal). At the end of the regular time it stays only when it is level. Breaks before the last period, overtime, postponed or delayed games and a clock, period or score that cannot be read: not exciting.
+- Only competitions in `SportTensionLogic.RECORDED` take part. The rules for soccer, NFL, WNBA, men's college basketball and baseball are there but off until their running answers are recorded.
+- At most four games: favorites first, then games with a channel, popular competitions, the smallest gap. In "New" only two when four would leave fewer than 14 different games in sight on a TV. The games also stay in "On now"; a game on the featured card or in "Today for you" is not repeated here ("New").
+- With few games of the user today or only one more running game, fewer than 14 different games (10 to 13) are in sight while the part is there (B-482).
+- "Hide results" on: the part is not shown, at once after switching it on.
+- Cursor: when its game leaves the part and goes on, the cursor follows it into "On now" (when that part stands right below); when it ended, a neighbour takes it, at last the tab. When the part appears above, the cursor stays on its game. This also holds in "Classic".
+- "Customize Sports Hub": row "Exciting now" with an explanation and its place in the preview; it can be moved and hidden. A stored order or an older backup keeps its order, the part stands behind the featured game.
+- Marker: `val RECORDED: Set<String> = setOf("basketball/nba", "hockey/nhl", "football/college-football")` in `app/src/main/java/com/ipvio/stream/SportTensionLogic.kt`
+- Marker: `if (left == 0 || detail.startsWith("End of")) return gap == 0` in `app/src/main/java/com/ipvio/stream/SportTensionLogic.kt`
+- Marker: `EXCITING("exciting")` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
+- Marker: `val close = if (hide || SportHubLogic.Section.EXCITING !in layout.sections) emptyList() else exciting` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Marker: `if (twins && it.startsWith("x")) "l" + it.drop(1) else if (it.startsWith("f")) "a" + it.drop(1) else null` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Test steps (**not device tested**): see "Step 1: device steps" in `docs/tasks/T-745-exciting-now.md`.
+- Status: JVM `SportTensionLogicTest`, `SportOverviewLogicTest`, `SportLayoutTest`, `SportGamePageLogicTest`, `DictT745Test`; key runs and pictures with Robolectric (TV, phone, tablet); **not device tested**.
+
 ### B-1158 Sports Hub: conference, several running games side by side (T-746)
 
 - Expected: on the Live tab of the Sports Hub the key "Conference" is there while at least two running games (under the filter of the hub) have a channel of their own. It opens a window with the running games, score and channel; the suggested games are ticked and numbered (favorites first, then the bigger competition), and the cursor is on "Start". No more games can be ticked than allowed: four, two on a weak device, never more than the known connections of the login minus the channels being recorded; a line says why. With fewer than two free connections the window only offers "Try anyway" (two games). "Start" opens the pictures in the ticked order (two tiles, or the grid for more), the first with sound. No channel is opened twice, also not by holding OK on a tile. Back leads to the Live tab with the cursor on "Conference" and ends all streams. "Multi view" of Live TV (B-078) behaves as before.
@@ -7613,6 +7757,25 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `"Start: home snapshot not used: "` in `app/src/main/java/com/ipvio/stream/HomeSnapshotLogic.kt`
 - Test steps (**not device tested**): see step a in `docs/tasks/T-750-instant-home-PLAN.md`.
 
+### B-1174 Sports Hub: customize in four pages, arrangements and optional parts (T-749, step 4)
+
+- Expected: "Customize Sports Hub" opens with "Arrangements", "Layout", "Overview" and "Games". OK opens a page, Back returns to its row, Back again leaves. "Sports Hub view" stands first on "Layout". With "Classic" chosen "Arrangements" is gone and the pages offer only what "Classic" uses; the other values are kept for the view "New".
+- Expected: new choices, all in the view "New" only: "Tab labels" (icon and text, text, icons; with icons the chosen tab keeps its name and the marked one shows it below), "Columns" (automatic, one, two), "Games per section" (automatic, 3, 5, 8), "Group games by" (competition, time, sport), "Game row" (scoreboard, one line). Each shows in the preview while it is marked and after a restart.
+- Expected: **an update changes nothing.** Without a stored value the hub looks as before, and the optional sections "Watch again", "Sports channels now" and "Table" stay off, also with a stored order, hidden sections or an older backup.
+- Expected: "Everything", "Live first", "My teams" and "TV guide" write these values in one go; one "Undo" takes them back. Tabs, start tab, size, tab labels and the content of the game row stay. Nothing says later that an arrangement was used: the row names it only while the values are its values.
+- Expected: an optional section reads nothing while it is off. On: "Sports channels now" uses the TV guide the hub has, "Table" asks for one table, "Watch again" searches the archive of the channels for the finished games of today; a game found there leaves "Today’s results", and the cursor on it goes along. When such a section is the first one and arrives later, the page still begins with it.
+- Expected: on a narrow screen (phone held upright) there is one column and always the scoreboard.
+- Marker: `fun offWith(off: String?, sections: String?): Set<String>` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
+- Marker: `fun arrangementOf(l: Layout): Arrangement?` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
+- Marker: `fun columns(chose: Int, narrow: Boolean, wide: Boolean): Int` in `app/src/main/java/com/ipvio/stream/SportRowLogic.kt`
+- Marker: `navLabel = SportHubLogic.navLabelOf(p.getInt("navLabel", 0)).id` in `app/src/main/java/com/ipvio/stream/SportHubPrefs.kt`
+- Marker: `internal fun SportSetPicks(st: StudioState)` in `app/src/main/java/com/ipvio/stream/SportCustomize.kt`
+- Marker: `if (SportHubLogic.Section.AGAIN in layout.sections && m != null) rememberAgain(` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Marker: `list.firstVisibleItemScrollOffset == 0) list.requestScrollToItem(0)` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Marker: `if (hot && !named) Box(` in `app/src/main/java/com/ipvio/stream/SportFrame.kt`
+- Test steps (**not device tested**): see "Step 4: device steps" in `docs/tasks/T-749-sports-hub-own-app.md`.
+- Status: JVM `SportCustomizeLogicTest`, `SportHubLogicTest`, `SportLayoutTest`, `SportOverviewLogicTest`, `SportHubPreviewTest`, `DictT749Test`; key run `SportFocusAgainTest` and pictures (Robolectric); **not device tested**.
+
 ### B-1154 Sports Hub: "Hide results" hides everything on the game page (T-742)
 
 - Expected: with "Hide results" on, the page of a finished game shows "– : –" and no tab, text or number that tells the result: only "Overview", for soccer also "Lineups", for a fight card also "Fight card". "Events", "Commentary", "Statistics", "Players", "Head to head" and "Standings" are left out, as are the match report, the key events, the score per period, the top five of a race or golf tournament, the team records, the service's game note (subtitle, head, report; it can name an aggregate or series result) and the service's status text of sports without two teams (it says "Finished"). The note and that status text are not shown in the game rows either. The button "Show result" in the action row shows the page as with the switch off, for this game until the app is closed (memory only); the cursor moves to the main button, else to the tab "Overview". The lists keep "– : –". A game that ends while its page is open hides the result at once and the cursor lands on the main button or "Overview"; on a tablet with the page beside the list the cursor is not moved. The phone remote shows "– : –" and "Finished" for finished games. Running games and the switch off are unchanged. Headlines under "News" can still name results; the description of the switch says so.
@@ -7625,3 +7788,57 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `SportFilterLogic.phoneScore(hide, g.home.score)` in `app/src/main/java/com/ipvio/stream/RemoteMore.kt`
 - Test steps (**not device tested**): 1. Switch "Hide results" on. 2. Open a finished soccer game: "– : –", no team records, the tabs "Overview" and "Lineups" only, no match report, no key events; the cursor is not on "Show result" by itself. 3. Open a finished NFL or NBA game: only "Overview", no score per quarter. 4. A finished tennis match: no sets. A finished race or golf tournament: no "Standings", no top five. A finished cricket match or fight: "Finished" instead of the result text, also in the lists. 5. Press "Show result": score, report and all tabs appear, the cursor is on a visible element. Back and open again: still shown; the lists still show "– : –". Close the app and open it: hidden again. 6. Leave the page of a running game open until it ends: the tabs go, the cursor is visible. 7. Switch off: the page is as before. A finished second-leg or playoff game shows no note ("... on aggregate", series line) on the page, in the Overview strip or in rows; after "Show result" the page shows it. 8. Phone remote > Sport: finished games show "– : –" and "Finished"; running games show their score.
 - Status: not device tested. JVM test `SportHiddenResultTest`.
+
+### B-1166 H.264 plays with the FFmpeg decoder when "FFmpeg decoder for H.264 video" is on (T-751)
+
+- Expected: with the option off (default) nothing changes. With it on, H.264 asks for the FFmpeg decoder before the others, in the main player, the preview and the second picture; other codecs keep the platform order. On a device without an FFmpeg H.264 decoder nothing changes. While the software decoder of a frozen picture (B-1020) is on, that order wins.
+- Marker: `fun preferFfmpeg(enabled: Boolean, mimeType: String): Boolean` in `app/src/main/java/com/ipvio/stream/H264DecoderLogic.kt`
+- Marker: `H264DecoderLogic.preferFfmpeg(PlaybackPrefs.ffmpegH264, mimeType)` in `app/src/main/java/com/ipvio/stream/VideoDecoderSwitch.kt`
+- Marker: `.setMediaCodecSelector(VideoDecoderSwitch())` in `app/src/main/java/com/ipvio/stream/SoftAudio.kt`
+- Test steps (device with an FFmpeg H.264 decoder, for example a Raspberry Pi 4): 1. Settings > Player > Source & quality: switch "FFmpeg decoder for H.264 video" on. 2. Start an H.264 channel that showed no picture or stuttered: `adb logcat` shows `allocate(c2.ffmpeg.h264.decoder)` and the picture moves. 3. Switch the option off, start the channel again: the platform's own decoder is used.
+- Status: JVM test `H264DecoderLogicTest`. Steps 1 and 2 on a Raspberry Pi 4 (Android TV); step 3, the preview and the second picture not device tested.
+### B-1167 Transport streams with far apart audio and video timestamps play (T-752)
+
+- Expected: when audio and video of a transport stream are more than 10 s apart from the start of a connection, the track further from the start of the timeline is moved next to the other, using the median gap over 3 s of audio; playback runs at the full frame rate. Samples are held back while this is decided, none are dropped. Streams within 10 s keep their timestamps. Jumps in mid-stream stay with T-268. A line in Settings > Diagnostics names the correction. Lip sync on a repaired stream is approximate (the audio delay setting can fine-tune it).
+- Marker: `class TsClockLogic<T>(` in `app/src/main/java/com/ipvio/stream/TsClockLogic.kt`
+- Marker: `is TsExtractor -> TsAvSyncExtractor(a[i])` in `app/src/main/java/com/ipvio/stream/CuelessMkvExtractor.kt`
+- Test steps: 1. Play a normal transport stream channel: picture and sound as before, `adb logcat -s IPVIO-AVSYNC` stays silent. 2. Play a channel with broken timestamps: one "moved audio by" line, and the picture moves smoothly.
+- Status: JVM test `TsClockLogicTest`. Device tested on a Raspberry Pi 4 (Android TV).
+### B-1175 Channels of a game in the user's language come first (T-757)
+
+- Expected: several channels of a game are offered in this order: assigned by hand (in the order chosen), then the channels tagged with the audio language, the second audio language and the app language, then channels without a language tag, then all others; inside a group as before (TV guide before channel name). Croatian, Serbian and Bosnian count for the tag "Ex-YU / Balkan". No channel is left out. Game rows, "Watch live", alerts, conference, the panel "Running games" and the phone remote use this order. On the Channels tab and in the choice window of the calendar, favorites and recently watched channels stay in front of it and the quality counts after it. With no language tag at all the order is as before. A changed audio or app language counts the next time the channels are read, without restart. The page "Channels for this game" shows the language name in front of the reason, nothing when unknown; on a narrow screen that second line may take two lines.
+- Marker: `fun <T> order(hits: List<T>, chosen: (T) -> Boolean, lang: (T) -> String, preferred: List<String>): List<T>` in `app/src/main/java/com/ipvio/stream/SportChannelLangLogic.kt`
+- Marker: `SportChannelLangLogic.order(hits.distinctBy { it.ch.id }, { it.why == 0 }, { it.ch.lang }, langs)` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Marker: `val base = hitBase(sigOf(live), fixed, langs)` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Marker: `listOfNotNull(SportChannelLangLogic.label(h.ch.lang), why)` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Marker: `maxLines = if (hubNarrow()) 2 else 1` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Marker: `{ SportChannelLangLogic.rank(it.ch.lang, langs) },` in `app/src/main/java/com/ipvio/stream/SportChannelShows.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-757-channel-language.md`.
+- Status: JVM `SportChannelLangLogicTest`, `SportShowGroupLogicTest`; **not device tested**.
+### B-1176 Sports Hub reminders: lead time and notification with the app closed (T-758)
+
+- Expected: Settings > Sports Hub > Alerts > "Remind me" offers 5, 10, 15 and 30 minutes before the start, 10 by default; it counts for marked games and shows and for "Your team plays soon". It is stored per profile (`lead` in `ipvio_sportalerts`), is part of the backup and is set to 10 by "Reset all settings". While the app is in front a due reminder is the card (B-356); in the background, in the small window or with the app closed it is a notification, also in Simple mode. Never both, and once only. A tap opens the channel of a show, for a game the app. The alarm is set again after a restart of the device, a changed lead, a set or removed reminder, the switch "Reminder for games you marked" and a switched profile. Switch off, another profile or a Kids profile: no notification. Without the permission for notifications the reminder stays for the card. A game that was moved keeps the stored time. "Plays soon" makes no additional requests.
+- Marker: `val LEADS = listOf(5, 10, 15, 30)` in `app/src/main/java/com/ipvio/stream/SportReminderLogic.kt`
+- Marker: `SelectRow(SPORT_LEAD,` in `app/src/main/java/com/ipvio/stream/SportSettings.kt`
+- Marker: `SportReminderLogic.soon(g.start, now, leadSec)` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Marker: `if (Reminders.foreground) {` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Marker: `if (!Reminders.foreground && !Kids.active && canNotify(c)) {` in `app/src/main/java/com/ipvio/stream/SportReminderAlarm.kt`
+- Marker: `runCatching { SportReminderAlarm.fire(c) }` in `app/src/main/java/com/ipvio/stream/Live.kt`
+- Marker: `runCatching { SportReminderAlarm.schedule(c) }` in `app/src/main/java/com/ipvio/stream/General.kt`
+- Marker: `runCatching { SportReminderAlarm.schedule(ctx) }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps (**not device tested**): the 13 steps of `docs/tasks/T-758-sports-reminders.md`.
+- Status: not device tested. JVM tests `SportReminderLogicTest`, `SportAlertPlanLogicTest`, `DictT758Test`.
+### B-1170 Sports Hub: one search over teams, competitions, games and the TV guide (T-755)
+
+- Expected: in the view "New" a magnifier key ("Search Sports Hub") stands in line 1 between sport filter and "Customize Sports Hub", on every tab. It opens a page with the cursor on the field. In both views the search of the Channels tab (first heading of its results and "No results") and the search of the Teams tab without a hit offer "Search Sports Hub" and take the text along. "Classic" has no other change.
+- Results from two letters on, in the groups Teams, Competitions, Games, Sports on TV; an empty group is left out. Teams and competitions: favorites, then names in which a word starts with the text, then by name. Games: favorites, running, next start, finished ones at the end, newest first. Shows: favorites, running, next start. Accents, case, city spellings and the known other names of a team do not matter. A team and a game stand once; a show whose game is listed is left out. The sport filter, "Favorites only" and "On my channels" do not apply; "Hide results" does.
+- OK opens the page of the team, competition or game, or the channel of the show (several channels: the known choice). Back from there: the cursor is on that result and the text is still there. Back in the page: the text is emptied and the cursor goes to the field; Back again leaves. Results that arrive later never move the cursor.
+- Requests: none for the search itself. From three letters on and 0.7 s without typing the tables of the switched-on ESPN team competitions that are not stored are loaded, at most three at a time and once per competition and session (after a failure not before five minutes). Typing on or closing the page stops what has not started. TheSportsDB and the CFL are never asked. With "Live results" off: no request, a notice with "Turn on", and only the TV guide is searched.
+- Marker: `is HubPage.Search -> SportSearchPage(hub)` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
+- Marker: `HeaderKey(HUB_SEARCH, AIcon.Search, showText = false, onClick = onSearch)` in `app/src/main/java/com/ipvio/stream/SportFrame.kt`
+- Marker: `if (query.isNotEmpty()) clear() else hub.nav.pop()` in `app/src/main/java/com/ipvio/stream/SportSearch.kt`
+- Marker: `delay(SportSearchLogic.PAUSE_MS)` in `app/src/main/java/com/ipvio/stream/SportSearch.kt`
+- Marker: `private val gate = Semaphore(SportSearchLogic.PARALLEL)` in `app/src/main/java/com/ipvio/stream/SportSearch.kt`
+- Marker: `it.kind == SportData.KIND_TEAM && it.espn }.associateBy` in `app/src/main/java/com/ipvio/stream/SportSearch.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-755-search.md`.
+- Status: JVM `SportSearchLogicTest`, `DictT755Test`, `SportFrameLogicTest`; key runs and pictures with Robolectric (TV, phone, tablet); **not device tested**.

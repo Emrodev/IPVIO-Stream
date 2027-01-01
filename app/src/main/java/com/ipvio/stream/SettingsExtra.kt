@@ -125,6 +125,11 @@ fun SourceSettingsSection(ctx: Context) {
         "Lässt Bild und Ton über einen gemeinsamen Hardware-Pfad des Geräts laufen. Kann bei Sendern helfen, bei denen das Bild ruckelt, während der Ton normal läuft. Wirkt nur, wenn das Gerät es für den Sender kann. Bleibt das Bild schwarz oder läuft der Ton versetzt, schalte es aus. Die Ton-Verzögerung kann dabei wirkungslos sein, und mit einem Zusatzbild ist es aus.",
         PlaybackPrefs.tunneling
     ) { PlaybackPrefs.setTunneling(ctx, it) }
+    ToggleRow(
+        "FFmpeg-Decoder für H.264-Video",
+        "Spielt H.264 zuerst mit dem FFmpeg-Decoder des Geräts. Hilft, wenn bei manchen Sendern kein Bild kommt oder es stark ruckelt, obwohl die Leitung reicht. Wirkt nur auf Geräten, die diesen Decoder haben, und braucht mehr Rechenleistung. Wirkt ab dem nächsten gestarteten Sender.",
+        PlaybackPrefs.ffmpegH264
+    ) { PlaybackPrefs.setFfmpegH264(ctx, it) }
     // T-379c: the sound mode is read when a player is built, so it applies from the next channel
     val soundNames = listOf("Automatisch", "Immer in der App dekodieren")
     SelectRow("Tonausgabe", soundNames[PlaybackPrefs.soundMode], soundNames, PlaybackPrefs.soundMode, help = listOf("Automatisch: Das Gerät entscheidet, ob Ton wie AC-3 oder DTS unverändert an Fernseher oder Receiver weitergegeben wird. „Immer in der App dekodieren“ wandelt den Ton in der App um und schaltet diese Weitergabe aus. Das hilft, wenn Sender ohne Ton laufen. Surround-Ton über HDMI oder ARC geht dabei verloren, wenn dein Receiver sonst Dolby oder DTS bekäme. Gilt ab dem nächsten gestarteten Sender.")) { PlaybackPrefs.setSoundMode(ctx, it) }

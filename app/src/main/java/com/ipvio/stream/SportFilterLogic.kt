@@ -10,13 +10,14 @@ object SportFilterLogic {
      * "Favorites only". [names] = the chosen sports; all parts are already in the user's language.
      */
     fun filterLabel(names: List<String>, favOnly: Boolean, all: String, many: String, favOnlyText: String, favorites: String,
-        mine: Boolean = false, mineText: String = "", mineShort: String = ""
+        mine: Boolean = false, mineText: String = "", mineShort: String = "", lang: Boolean = false, langText: String = ""
     ): String {
         val sport = if (names.size > 1) "$many · ${names.size}" else names.firstOrNull()
         // T-743: "On my channels" is named too; alone with its full text, else with the short one
-        if (mine) {
+        // T-753: "In my languages" includes it and stands in its place
+        if (mine || lang) {
             val others = listOfNotNull(sport, favorites.takeIf { favOnly })
-            return if (others.isEmpty()) mineText else (others + mineShort).joinToString(" · ")
+            return if (others.isEmpty()) (if (lang) langText else mineText) else (others + if (lang) langText else mineShort).joinToString(" · ")
         }
         return when {
             sport != null && favOnly -> "$sport · $favorites"
@@ -58,6 +59,15 @@ object SportFilterLogic {
         val up = mine.filter { stateOf(it) == 0 }.sortedBy(startOf)
         val fin = mine.filter { stateOf(it) == 2 }.sortedByDescending(startOf)
         return (live + up + fin).take(limit)
+    }
+
+    /**
+     * T-749 (step 3): [items] split into the games of today (running ones first, also those that began yesterday, then the coming ones, then the
+     * finished ones, latest first) and all others in their order. [stateOf] as in [yourGames].
+     */
+    fun <T> todayFirst(items: List<T>, stateOf: (T) -> Int, startOf: (T) -> Long, isToday: (T) -> Boolean): Pair<List<T>, List<T>> {
+        val (today, rest) = items.partition { stateOf(it) == 1 || isToday(it) }
+        return yourGames(today, stateOf, startOf, { true }, limit = today.size) to rest
     }
 
     /** Live and total games of one league, for the line "N live · N today" of the Overview. */

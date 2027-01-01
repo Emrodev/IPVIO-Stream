@@ -104,6 +104,8 @@ sealed class HubPage {
     class Watch(val g: SportData.Game) : HubPage()
     /** T-403: "All sports channels". */
     object AllChannels : HubPage()
+    /** T-755: the one search; its text is [HubMemory.searchQuery]. */
+    object Search : HubPage()
 }
 
 /**
@@ -140,10 +142,11 @@ internal fun HubFocusRestore(nav: HubNav) {
     }
 }
 
-/** T-262f (D5) "Remind me" on a game: sets or removes the reminder (about ten minutes before the start) and says which happened. */
+/** T-262f (D5) "Remind me" on a game: sets or removes the reminder ([SportAlerts.leadMin] minutes before the start) and says which happened. */
 internal fun toggleGameReminder(ctx: android.content.Context, g: SportData.Game) {
     val label = if (g.solo) g.title.ifBlank { g.groupName } else g.home.short + " – " + g.away.short
     val on = SportAlerts.toggleReminder(ctx, g.key, g.start, label)
+    if (on) Reminders.askPermission(findActivity(ctx))   // T-758
     AppToast.show(ctx, Lang.tr(if (on) "Erinnerung gesetzt" else "Erinnerung entfernt"))
 }
 
@@ -424,7 +427,13 @@ private val CHANNEL_COL = 140.dp
 
 /** T-403: columns of the game and channel lists: two, one where the hub is narrow (phone held upright, tablet with a page beside it). */
 @Composable
-internal fun hubColumns(): Int = if (hubNarrow() || Design.narrow || hubLarge()) 1 else 2
+internal fun hubColumns(): Int = hubBoard().let { board ->
+    SportRowLogic.columns(if (board) SportHubPrefs.cols else 0, hubNarrow() || Design.narrow, hubLarge() || board && hubOneLine())
+}
+
+/** T-749 (step 4): a game stands in one line (new view only, [HubBoardRow]). Not where the hub is narrow: two names beside each other are cut to a letter there. */
+@Composable
+internal fun hubOneLine(): Boolean = !hubNarrow() && !Design.narrow && SportHubPrefs.rowStyle == SportHubLogic.RowStyle.LINE.id
 
 /** T-404: the size "Large": games and the featured strip stand in one column, so no name is cut. */
 internal fun hubLarge(): Boolean = SportHubPrefs.density == SportHubLogic.Density.LARGE.id
@@ -433,7 +442,7 @@ internal fun hubLarge(): Boolean = SportHubPrefs.density == SportHubLogic.Densit
  * T-594: the game cells that have the cursor, cell key to row key: one per open page, because a page below another one keeps its cursor.
  * [hubCells] reads it when a list changes. No Compose state on purpose: moving the cursor must not build a list again.
  */
-private object HubCellFocus {
+internal object HubCellFocus {
     val held = HashMap<String, String>()
     fun changed(cell: String, row: String, focused: Boolean) { if (focused) held[cell] = row else held.remove(cell) }
 }
@@ -465,13 +474,14 @@ internal fun <T> LazyListScope.hubCells(list: List<T>, per: Int, key: (T) -> Str
 /**
  * T-403: the compact game cell of the overview, Live, Schedule, Favorites and Archive (before: full-width rows and tall cards). Two lines:
  * teams with the score between them; competition and channel below. Left: time, live mark or final status, with [day] under it.
- * [line] null = no channel is named. On touch a play or bell key stands at the end.
+ * [line] null = no channel is named. On touch a play or bell key stands at the end. The new view draws [HubBoardRow] instead.
  */
 @Composable
 internal fun HubGameCell(
     g: SportData.Game, line: ChanLine?, onMenu: (() -> Unit)?, modifier: Modifier = Modifier, day: String? = null, archive: String? = null, comp: Boolean = true,
     onRemind: (() -> Unit)? = null, onPlay: (() -> Unit)? = null, onClick: () -> Unit
 ) {
+    if (hubBoard()) return HubBoardRow(g, line, onMenu, modifier, day, archive, comp, onRemind, onPlay, onClick)   // T-749: the row of the new view
     val kind = statusKind(g)
     val hide = SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state)
     val long = !g.solo && SportFilterLogic.longScore(g.home.score, g.away.score) && !hide
@@ -579,12 +589,14 @@ internal fun HubAddTile(height: Dp, modifier: Modifier = Modifier, text: String 
 /**
  * Standings of one group. The numbers stand in columns with digits of equal width, the last column (points) is bold; [mark] = team id to
  * highlight, favourites have a star. The group name shows only with several groups ([groupCount], for example conferences). [onTeam] opens the team, [wide] = the table has the whole width of a page.
+ * [id] = own name of the group in its list, needed where the number of items above changes: without it the cursor slips to another team (T-749).
  */
-internal fun LazyListScope.hubStandingsItems(grp: SportStandings.Group, groupCount: Int, onTeam: ((SportData.Team) -> Unit)?, mark: String? = null, wide: Boolean = false) {
-    // T-490: no keys, two groups of one table can carry the same name
-    if (SportFilterLogic.showGroupName(groupCount, grp.name)) item { HubGroupTitle(grp.name) }
-    item { HubStandingsHead(grp, wide) }
-    items(grp.rows.size) { i -> grp.rows[i].let { HubStandingsRow(it, i, grp.cols.size, !mark.isNullOrBlank() && it.team.id == mark, onTeam, wide) } }
+internal fun LazyListScope.hubStandingsItems(grp: SportStandings.Group, groupCount: Int, onTeam: ((SportData.Team) -> Unit)?, mark: String? = null, wide: Boolean = false, id: String? = null) {
+    // T-490: no keys from the data, two groups of one table can carry the same name
+    fun key(part: Any): ((Int) -> Any)? = id?.let { t -> { i: Int -> "$t|$part|$i" } }
+    if (SportFilterLogic.showGroupName(groupCount, grp.name)) items(1, key("name")) { HubGroupTitle(grp.name) }
+    items(1, key("head")) { HubStandingsHead(grp, wide) }
+    items(grp.rows.size, key("row")) { i -> grp.rows[i].let { HubStandingsRow(it, i, grp.cols.size, !mark.isNullOrBlank() && it.team.id == mark, onTeam, wide) } }
 }
 
 /** Names of the columns. */
@@ -629,11 +641,17 @@ internal fun HubChannelTile(channel: String, show: String, time: String, progres
     }
 }
 
-/** Row of a later sports show: time, sport, show, channel, bell. OK plays the channel, Menu key or long OK sets the reminder; on touch the bell is a key. */
+/**
+ * Row of a later sports show: time, sport, show, channel, bell. OK plays the channel, Menu key or long OK sets the reminder; on touch the bell is a key.
+ * [half] = the row has half of the width: sport and channel stand below the show, as on a narrow screen the channel does.
+ */
 @Composable
-internal fun HubBroadcastRow(time: String, day: String?, category: String, title: String, channel: String, reminder: Boolean, onMenu: (() -> Unit)?, onClick: () -> Unit) {
-    val narrow = hubNarrow()
-    FRow(onClick, fill = Surf, minHeight = 30.dp, onMenu = onMenu) {
+internal fun HubBroadcastRow(
+    time: String, day: String?, category: String, title: String, channel: String, reminder: Boolean, onMenu: (() -> Unit)?, modifier: Modifier = Modifier, half: Boolean = false,
+    onClick: () -> Unit
+) {
+    val narrow = hubNarrow() || half
+    FRow(onClick, modifier, fill = Surf, minHeight = if (half) 40.dp else 30.dp, onMenu = onMenu) {
         Column(Modifier.width(56.dp)) {
             HubNum(time, hubHi(), if (time.length > 5) 11.5.sp else 12.5.sp)
             if (day != null) Text(raw = true, text = day, color = hubLow(), fontSize = 12.5.sp, maxLines = 1, softWrap = false)
@@ -641,7 +659,7 @@ internal fun HubBroadcastRow(time: String, day: String?, category: String, title
         if (!narrow) Text(raw = true, text = category, color = hubLow(), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(100.dp))
         Column(Modifier.weight(1f)) {
             Text(raw = true, text = title, color = hubHi(), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (narrow) Text(raw = true, text = channel, color = hubLow(), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (narrow) Text(raw = true, text = if (half) "$category · $channel" else channel, color = hubLow(), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (!narrow) Text(raw = true, text = channel, color = hubMark(), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.width(140.dp))
         if (isTouch()) { if (onMenu != null) HubIconKey(AIcon.Bell, "Erinnern", reminder, onMenu) }
@@ -668,7 +686,7 @@ internal fun HubTodayRow(g: SportData.Game, onMenu: () -> Unit, modifier: Modifi
 /**
  * Featured game of the overview, T-403 as a low strip: status and competition, the two teams with the score in one line, the channel; the
  * buttons stand at the right (on a narrow screen below). The main button opens the channel that shows the game. On a weak device the plain
- * surface has no team colours. [line] is the stored channel line (never resolved while composing).
+ * surface has no team colours, nor in the new view (T-749: no glow). [line] is the stored channel line (never resolved while composing).
  */
 @Composable
 internal fun HubHero(g: SportData.Game, line: ChanLine, modifier: Modifier, onMain: () -> Unit, onOpen: () -> Unit) {
@@ -689,7 +707,7 @@ internal fun HubHero(g: SportData.Game, line: ChanLine, modifier: Modifier, onMa
     }
     Row(
         modifier.fillMaxWidth().clip(shape).background(Surf).then(if (isTouch()) Modifier.clickable(onClick = onOpen) else Modifier)
-            .then(if (DevicePerf.reduceVisuals) Modifier else Modifier.drawBehind {
+            .then(if (DevicePerf.reduceVisuals || hubBoard()) Modifier else Modifier.drawBehind {
                 drawRect(Brush.radialGradient(listOf(a.copy(alpha = 0.24f), Color.Transparent), center = Offset(size.width * 0.18f, size.height / 2), radius = size.width * 0.24f))
                 drawRect(Brush.radialGradient(listOf(b.copy(alpha = 0.18f), Color.Transparent), center = Offset(size.width * 0.50f, size.height / 2), radius = size.width * 0.22f))
             })

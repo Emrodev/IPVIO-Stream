@@ -19,14 +19,15 @@ object SportGamePageLogic {
 
     /**
      * The game that takes the cursor when the focused [cursor] leaves the list: the next one of [before] that is still in [now],
-     * else the last one before it. Null = nothing to do (no cursor in the list, or its game is still there, or nothing is left).
+     * else the last one before it. [twin] = the same game in another part of the page, it comes first (T-745). Null = nothing to do (no cursor in the list, or its game is still there, or nothing is left).
      */
-    fun heir(before: List<String>, now: List<String>, cursor: String?): String? {
+    fun heir(before: List<String>, now: List<String>, cursor: String?, twin: String? = null): String? {
         if (cursor == null) return null
         val at = before.indexOf(cursor)
         if (at < 0) return null
         val left = now.toHashSet()
         if (cursor in left) return null
+        if (twin != null && twin in left) return twin
         for (i in at + 1 until before.size) if (before[i] in left) return before[i]
         for (i in at - 1 downTo 0) if (before[i] in left) return before[i]
         return null

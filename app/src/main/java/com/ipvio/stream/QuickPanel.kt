@@ -119,9 +119,15 @@ internal fun HeaderKey(name: String, icon: AIcon, showText: Boolean, modifier: M
             Modifier.align(Alignment.TopEnd).layout { m, _ ->
                 val p = m.measure(Constraints())
                 layout(0, 0) { p.place(if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) 0 else -p.width, h.roundToPx() + dpx(6).roundToPx()) }   // placeRelative does not mirror in a zero size
-            }.clip(RoundedCornerShape(DS.RadiusBadge)).background(KeyWell).padding(horizontal = dpx(8), vertical = dpx(2))
-        ) { Text(name, color = Tok.TextHi, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1) }
+            }
+        ) { HangingName(name) }
     }
+}
+
+/** The name that hangs below an icon key while it has the focus; where it hangs is up to the key. */
+@Composable
+internal fun HangingName(name: String) = Box(Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).background(KeyWell).padding(horizontal = dpx(8), vertical = dpx(2))) {
+    Text(name, color = Tok.TextHi, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
 }
 
 /**

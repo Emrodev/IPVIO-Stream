@@ -8,16 +8,17 @@ import java.io.File
 class SportHubPreviewTest {
     @Test fun previewSetsTheWholeArrangementAndGivesItBack() {
         val before = SportHubPrefs.layout()
-        val trial = before.copy(density = SportHubLogic.Density.LARGE.id, start = SportHubLogic.Tab.LIVE.index, hidden = setOf(SportHubLogic.Tab.LEAGUES.index))
+        val trial = before.copy(look = SportHubLogic.Look.CLASSIC.id, density = SportHubLogic.Density.LARGE.id, start = SportHubLogic.Tab.LIVE.index, hidden = setOf(SportHubLogic.Tab.LEAGUES.index))
         SportHubPrefs.preview(trial)
         assertEquals(trial, SportHubPrefs.layout())
         SportHubPrefs.preview(before)
         assertEquals(before, SportHubPrefs.layout())
     }
 
-    @Test fun densityAndStartTabOfferATrial() {
+    @Test fun everyChoiceOffersATrial() {
         val src = File("src/main/java/com/ipvio/stream/SportCustomize.kt").readText()
-        assertEquals(2, Regex("trial = \\{ v, i -> v\\.copy\\(hub = ").findAll(src).count())
+        assertEquals(Regex("StudioChoice\\(").findAll(src).count(), Regex("trial = trial \\{").findAll(src).count())
+        assertEquals(8, Regex("trial = trial \\{").findAll(src).count())
         assert(File("src/main/java/com/ipvio/stream/StudioValues.kt").readText().contains("SportHubPrefs.preview(hub)"))
     }
 }
