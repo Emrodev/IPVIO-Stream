@@ -187,8 +187,7 @@ How to read this:
   answer in the guides are in the lists. Spanish, French, Italian, Portuguese, Polish, Dutch and Arabic were not measured.
 - Words that are missing in the search words of the guides, seen in the misses: team (German), record tonight, two channels at once, stop (recording),
   turn off trailers (Turkish). They belong into the search words on the website, not into the copy.
-- **The German questions are not in the repository** (CLAUDE.md section 4); they were run from a copy outside it. The maintainer decides where they go.
-  Files such as `questions-de.txt` in `app/src/test/resources/guide/` are picked up by the test without a change; the limits are met with them.
+- The German question lists and the German guide are in the repository as an exception to CLAUDE.md section 4 (maintainer decision, 2027-01-01).
 
 Known limits: some sections only point to another guide ("Go to The picture stutters or stops"); the page then shows that sentence first and the
 guide itself among the other two.
