@@ -416,6 +416,7 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 | Episode row | `EpisodeRow` (private: extend it there) | `DetailScreen.kt` |
 | Row heading | `SectionHeader` | `Components.kt` |
 | Input field | `Field` | `Ui.kt` |
+| Key of a service with conditions to know before saving (Gemini, T-760d) | `KeyEntry(notice = …)`: the conditions in `DS.Warning` above the help, upright on a phone between name and field | `SettingsHub.kt` |
 | Setting: switch, selection, chip | `ToggleRow`, `SelectRow`, `ChoiceChip` | `SettingsHub.kt` |
 | Box for a control with its text; group surface | `SettingBox`, `Modifier.settingsPanel` | `SettingBox.kt`, `SettingsTabs.kt` |
 | Setting that changes the look (studio page) | `StudioChoice`, `StudioSwitch`, `StudioLink`, `StudioPick` (list one level deeper; with `picture` for the app icons, T-740) | `StudioRows.kt`, `StudioPages.kt`, `AppearanceStudio.kt` |
@@ -436,6 +437,7 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 | Tool of a Sports Hub tab (search, day, choice) | `HubTabTools`, inside it `HubDropdown`, `HubChip`, `HubDayTools`; a key that can go away under the cursor stands in `Modifier.handsOverToTab` | `SportFrame.kt`, `SportBar.kt` |
 | Simple mode button | `BoomerButton` | `Boomer.kt` |
 | Help on the phone (T-481): QR code beside an error; "Help" button in an error box | `HelpQr`, `HelpButton`, `openHelp` | `HelpUi.kt` |
+| Long text to read on a page (T-760) | `ReadingText` (private: extend it there): pieces of about 420 letters the cursor can stand on, so the arrow keys scroll; white ring of an input field, no fill, because OK does nothing; plain text on touch. A text that is still being waited for (`AskAiBox`, T-760d) has its place and the cursor from the start, with `LoadingCircle` beside it; the cursor stays when the text arrives | `AskUi.kt` |
 | Number pad, keys | `PinPad`, `NumberKeys`, `InputKey` | `KeyPad.kt` |
 | Setup page | `Modifier.setupPage`, `aboveKeyboard`, `WayRow`, `CheckTile` | `AddPlaylistParts.kt`, `LoadingOverlay.kt` |
 

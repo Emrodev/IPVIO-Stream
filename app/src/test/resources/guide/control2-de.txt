@@ -1,0 +1,17 @@
+# question => page > heading ; page > heading      (any of the named sections is a right answer)
+Kann ich mit der Handytastatur am Fernseher schreiben? => phone-setup > Am Fernseher mit der Handy-Tastatur tippen ; add-playlist > Tippen dauert zu lange?
+Ich will die gelbe Taste anders belegen => remote-keys > Gib den Tasten eine eigene Funktion
+Kann ich etwas aufnehmen, das erst heute Abend kommt? => rewind-record > Eine Aufnahme planen
+Die Aufnahme hat mittendrin aufgehört => rewind-record > Eine Aufnahme bricht ab oder startet nicht
+Die Untertitel kommen zu spät => audio-subtitles > Ton oder Untertitel kommen zu früh oder zu spät
+Ich will das Ergebnis vom Spiel nicht sehen => sports-hub > Keine Spoiler
+Wie finde ich meine Mannschaft? => sports-hub > Ein Team finden oder vorausschauen ; sports-hub > Einrichten
+Kann ich zwei Sender gleichzeitig schauen? => live-tv > Nebenbei etwas anderes sehen
+Trailer ausschalten => movies-series > Trailer ; best-setup > 9. Ein paar Einstellungen, die sich lohnen
+Folge herunterladen => movies-series > Downloads
+Ein Profil für mein Kind => profiles-parental > Ein Kinderprofil anlegen
+Der VPN Server antwortet nicht => vpn > „Der VPN-Server antwortet nicht“
+Kann ich mein Jellyfin benutzen? => own-servers > Jellyfin: deine eigenen Filme und Serien
+Das Bild steht, aber der Ton läuft => channel-not-playing > Das Bild friert ein, der Ton läuft weiter
+Lippen und Ton passen nicht => no-sound > Ton und Bild passen nicht zusammen ; audio-subtitles > Ton oder Untertitel kommen zu früh oder zu spät
+Ich möchte meinen Schlüssel löschen => posters-ratings > Einen Schlüssel ändern oder löschen

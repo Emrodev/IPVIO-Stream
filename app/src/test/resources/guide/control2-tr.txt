@@ -1,0 +1,17 @@
+# question => page > heading ; page > heading      (any of the named sections is a right answer)
+# Second control list: written for the guides of T-760a before the last change of the search, measured once after it.
+Telefon klavyesiyle televizyona yazabilir miyim? => phone-setup > Telefon klavyesiyle televizyona yaz ; add-playlist > Yazmak çok uzun sürüyor mu?
+Sarı tuşa başka bir görev vermek istiyorum => remote-keys > Tuşlara kendi işlevini ver
+Akşamki programı önceden kaydetmek istiyorum => rewind-record > Kayıt planla
+Kayıt yarıda kesildi => rewind-record > Kayıt duruyor ya da başlamıyor
+Altyazı geç geliyor => audio-subtitles > Ses ya da altyazı erken veya geç geliyor
+Maç sonucunu görmek istemiyorum => sports-hub > Sonucu önceden görme
+Takımımı nasıl bulurum? => sports-hub > Takım bul ya da ileriye bak ; sports-hub > Kur
+İki kanalı aynı anda izleyebilir miyim? => live-tv > Aynı anda başka bir şey izle
+Fragmanları kapat => movies-series > Fragmanlar
+Bölüm indirmek istiyorum => movies-series > İndirmeler
+Çocuğum için profil => profiles-parental > Çocuk profili ekle
+VPN sunucusu cevap vermiyor => vpn > “VPN sunucusu yanıt vermiyor”
+Jellyfin kullanabilir miyim? => own-servers > Jellyfin: kendi filmlerin ve dizilerin
+Görüntü dondu ama ses devam ediyor => channel-not-playing > Görüntü donuyor, ses devam ediyor
+API anahtarımı silmek istiyorum => posters-ratings > Anahtarı değiştir ya da sil

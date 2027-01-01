@@ -352,7 +352,7 @@ fun FocusButton(text: String, modifier: Modifier = Modifier, primary: Boolean = 
 @Composable
 fun ListButton(
     text: String, modifier: Modifier = Modifier, primary: Boolean = false, chevron: Boolean = true,
-    center: Boolean = false, onClick: () -> Unit
+    center: Boolean = false, raw: Boolean = false, onClick: () -> Unit
 ) {
     var f by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "listBtn")
@@ -373,7 +373,7 @@ fun ListButton(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = if (center) androidx.compose.foundation.layout.Arrangement.Center else androidx.compose.foundation.layout.Arrangement.SpaceBetween
         ) {
-            Text(text, color = ink, fontSize = DS.TextLead, fontWeight = FontWeight.SemiBold,
+            Text(text, color = ink, fontSize = DS.TextLead, fontWeight = FontWeight.SemiBold, raw = raw,
                 modifier = if (center) Modifier else Modifier.weight(1f))
             if (chevron && !center) AppIcon(AIcon.Right, ink, size = 18.dp)
         }

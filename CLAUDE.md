@@ -31,7 +31,7 @@ Working rules for AI-assisted changes to this repository. Read this file first i
 
 - Everything in the repository is in **English**: comments, KDoc, identifiers, file names, test names, commit messages, PR text, README, CHANGELOG, `docs/`.
 - Conversation with the maintainer may be in German.
-- **No German terms on GitHub, ever.** This covers CHANGELOG, README, `docs/`, release notes, release text, PR and issue text, commit messages and code comments. When text refers to something on screen, quote the English label from the dictionaries (the English column in `Dict*.kt`), never the German key. Exception: the German source strings inside the `Dict*.kt` dictionary files themselves (they are the translation keys).
+- **No German terms on GitHub, ever.** This covers CHANGELOG, README, `docs/`, release notes, release text, PR and issue text, commit messages and code comments. When text refers to something on screen, quote the English label from the dictionaries (the English column in `Dict*.kt`), never the German key. Exceptions: the German source strings inside the `Dict*.kt` dictionary files themselves (they are the translation keys), and, for the in-app help (T-760, maintainer decision, January 2027), the packed guides `app/src/main/assets/guide/*.md` and the German test questions `app/src/test/resources/guide/*-de.txt`.
 - Existing German identifiers and comments are translated in stages (see `docs/REFACTORING-PROGRESS.md`), not all at once.
 
 ## 5. Protected areas (no change without an approved plan)
