@@ -135,6 +135,9 @@ internal fun DriveTab(ctx: Context) {
                 color = Muted, fontSize = 15.sp
             )
             if (LiveSync.lastError.isNotEmpty()) Text(raw = true, text = Lang.tr("Letzter Fehler") + ": " + LiveSync.lastError, color = Muted, fontSize = 15.sp)
+            PillRow {
+                PillButton(if (LiveSync.syncing) "Wird synchronisiert …" else "Jetzt synchronisieren", icon = AIcon.Refresh) { LiveSync.syncNow() }
+            }
             ExtSyncRows(ctx)
         }
         SyncUndoRow(ctx)
