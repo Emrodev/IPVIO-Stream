@@ -196,7 +196,7 @@ internal fun ColumnScope.HubWeek(hub: HubCtx, filter: HubFilter, start: Int, cho
     SportOnlyMineSearch(filter.mine, view?.listed.orEmpty(), hub.live)   // T-743
     val lay = hubLayout()
     val days = view?.days.orEmpty()
-    val heir = rememberCellHeir(filter.mine, if (filter.mine) days.flatMap { d -> lay.order(d.games).map { cellId(d.day, it) } } else emptyList(), stay)
+    val heir = rememberCellHeir(filter.mine, if (filter.mine) days.flatMap { d -> lay.order(d.games).map { cellId(d.day, it) } } else emptyList()) { stay() }
     val pad = Modifier.padding(horizontal = DS.PageX)
     val list = rememberLazyListState()
     val stale = view?.service == SportStateLogic.Feed.STALE
