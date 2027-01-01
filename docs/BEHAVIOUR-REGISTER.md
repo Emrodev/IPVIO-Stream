@@ -7862,3 +7862,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `fun liveRemembersForGuide(sel: String)` in `app/src/main/java/com/ipvio/stream/LiveLogic.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-763-guide-return-category.md`.
 - Status: `LiveGuideReturnTest`, key runs with Robolectric; **not device tested**.
+
+### B-1182 Movies and Series: search inside an opened list (T-765, #696)
+
+- Expected: every opened title list of Movies or Series (a category, a genre, "All movies" and the like) has the tile "Search titles" in the filter row, second after "Sort". OK opens a window with the input of the Live TV search (the app keyboard; the device keyboard with that setting and on touch), the number of titles and "Reset" / "Done". The list behind follows the text. A title stays when every typed word is in its name; case, accents, punctuation and spaces do not matter. The order and the other filters stay. While a search is on, the tile shows the text and a chip stands under the filters; OK on the chip, "Reset" or "Reset filters" ends it. Back in the window closes it and keeps the text. Back from a detail page keeps the search; choosing another category in the "Category" filter or leaving the list ends it. With no hit: "No title in this list matches the search." Nothing is stored. "Sort" stays where Back, Menu and the first Up arrive.
+- Marker: `if (searching) BrowseSearchWindow(state.query, hits` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `val found = BrowseSearchLogic.matcher(k.query) ?: return filter` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `search = BrowseSearchLogic.matcher(k.query) != null` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `w.ignored || w.privateWhole || w.search` in `app/src/main/java/com/ipvio/stream/BrowseDbLogic.kt`
+- Marker: `internal fun BrowseSearchWindow(` in `app/src/main/java/com/ipvio/stream/BrowseSearch.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-765-browse-search.md`.
+- Status: `BrowseSearchLogicTest`, `DictT765Test`, key runs and pictures with Robolectric (TV); **not device tested**.
