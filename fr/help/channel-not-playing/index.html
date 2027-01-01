@@ -39,16 +39,31 @@
 <ol><li><span>Attendez quelques minutes et réessayez.</span></li><li><span>Maintenez <b>OK</b> sur la chaîne et choisissez une autre <span class="ui">Qualité</span> s'il y en a.</span></li><li><span>Choisissez <span class="ui">Recharger</span> sous <span class="ui">Réglages <i>›</i> Playlists</span>. Le fournisseur a peut-être changé l'adresse.</span></li></ol>
 </div></details>
 <details name="p"><summary>Toutes les chaînes</summary><div>
-<ol><li><span>Vérifiez votre internet avec une autre app.</span></li><li><span>Regardez-vous sur un autre appareil ? Beaucoup d'abonnements n'autorisent qu'<b>une connexion</b>. Arrêtez-la là-bas et attendez une minute.</span></li><li><span>Vérifiez si votre abonnement a expiré : <span class="ui">Réglages <i>›</i> Playlists</span> affiche la date si votre fournisseur l'envoie.</span></li><li><span>Un VPN est-il activé ? Coupez-le pour tester, ou activez-le si votre fournisseur en a besoin.</span></li></ol>
+<ol><li><span>Vérifiez votre internet avec une autre app.</span></li><li><span>Regardez-vous sur un autre appareil ? Beaucoup d'abonnements n'autorisent qu'<b>une connexion</b>. Arrêtez-la là-bas et attendez une minute.</span></li><li><span>Vérifiez si votre abonnement a expiré : <span class="ui">Réglages <i>›</i> Playlists</span> affiche la date si votre fournisseur l'envoie.</span></li><li><span>Un VPN est-il actif ? Désactivez-le pour tester, ou activez-le si votre fournisseur en exige un. Avec le <a href="../vpn/">coupe-circuit</a> activé, rien n'est lu tant que le VPN n'est pas connecté.</span></li><li><span>Erreur 403 sur toutes les chaînes, mais la playlist se charge ? <a href="../update-fails/">Installez la dernière version</a>. Si cela reste, définissez un <a href="../add-playlist/">identifiant</a> accepté par votre fournisseur.</span></li></ol>
 </div></details>
 <details name="p"><summary>Les films marchent, la TV en direct non</summary><div>
-<p>Souvent, toutes les connexions sont utilisées. Désactivez <span class="ui">Aperçu en direct sur l'écran d'accueil</span> sous <span class="ui">Réglages <i>›</i> Lecteur <i>›</i> Network and frame rate</span>. Cela utilise une deuxième connexion.</p>
+<p>Souvent, toutes les connexions sont utilisées. Désactivez <span class="ui">Aperçu en direct sur l'écran d'accueil</span> sous <span class="ui">Réglages <i>›</i> Lecteur <i>›</i> Réseau et fréquence d’images</span>. Cela utilise une deuxième connexion.</p>
 </div></details>
 <details name="p"><summary>Il y a du son mais l'écran est noir</summary><div>
 <p>Votre appareil ne prend peut-être pas en charge ce format vidéo. Essayez une <span class="ui">Qualité</span> plus basse. Si vous avez activé <em>Tunneled playback</em>, désactivez-le.</p>
 </div></details>
 <details name="p"><summary>Le message « Connection lost, retrying » revient</summary><div>
 <p>Le flux s'interrompt. Allez à <a href="../buffering/">L'image saccade ou s'arrête</a>.</p>
+</div></details>
+<details name="p"><summary>Il affiche « Un autre appareil utilise peut-être la connexion – nouvelle tentative … »</summary><div>
+<ol><li><span>Arrêtez les autres appareils qui utilisent le même compte.</span></li><li><span>Attendez. L'app réessaie d'elle-même, avec des pauses plus longues.</span></li></ol>
+</div></details>
+<details name="p"><summary>L'image se fige, le son continue</summary><div>
+<p>L'app relance l'image d'elle-même. Si cela arrive souvent, choisissez une <span class="ui">Qualité</span> plus basse.</p>
+</div></details>
+<details name="p"><summary>La chaîne est protégée (DRM)</summary><div>
+<p>Les chaînes avec ClearKey fonctionnent. Widevine et PlayReady non, et l'app ne peut rien y changer.</p>
+</div></details>
+<details name="p"><summary>La chaîne a un signe d'avertissement ou a disparu</summary><div>
+<p>Elle a échoué plusieurs fois. Avec <span class="ui">Réglages <i>›</i> Lecteur <i>›</i> Source et qualité <i>›</i> Réessayer les chaînes en panne</span>, l'app teste ces chaînes une fois par semaine. Laissez désactivé si votre compte n'autorise qu'une connexion et que vous utilisez plusieurs appareils.</p>
+</div></details>
+<details name="p"><summary>Pas d'image ou fortes saccades malgré un internet rapide</summary><div>
+<p>Activez <span class="ui">Réglages <i>›</i> Lecteur <i>›</i> Source et qualité <i>›</i> Décodeur FFmpeg pour la vidéo H.264</span>. Cela marche seulement sur les appareils qui ont ce décodeur.</p>
 </div></details>
 </div>
 <h2>Quel message affiche la télé ?</h2>
@@ -63,7 +78,7 @@
 <p>Votre fournisseur l'a retirée ou déplacée. Choisissez <span class="ui">Recharger</span> sous <span class="ui">Réglages <i>›</i> Playlists</span> et réessayez.</p>
 </div></details>
 <details name="p" data-e="429 458 509"><summary>Nombre maximal de connexions atteint (429, 458, 509)</summary><div>
-<ol><li><span>Arrêtez IPVIO et les autres lecteurs sur tous vos appareils.</span></li><li><span>Attendez une minute et réessayez.</span></li><li><span>Cela arrive souvent ? Désactivez <span class="ui">Aperçu en direct sur l'écran d'accueil</span> sous <span class="ui">Réglages <i>›</i> Lecteur <i>›</i> Network and frame rate</span>. Cela utilise une deuxième connexion.</span></li></ol>
+<ol><li><span>Arrêtez IPVIO et les autres lecteurs sur tous vos appareils.</span></li><li><span>Attendez une minute et réessayez.</span></li><li><span>Cela arrive souvent ? Désactivez <span class="ui">Aperçu en direct sur l'écran d'accueil</span> sous <span class="ui">Réglages <i>›</i> Lecteur <i>›</i> Réseau et fréquence d’images</span>. Cela utilise une deuxième connexion.</span></li></ol>
 </div></details>
 <details name="p" data-e="512"><summary>Le serveur refuse la connexion (512)</summary><div>
 <p>L'adresse du serveur est en général ancienne ou bloquée. Demandez l'adresse actuelle à votre fournisseur.</p>
@@ -84,7 +99,10 @@
 <p>Attendez quelques minutes et réessayez. Si cela persiste, demandez à votre fournisseur si votre adresse MAC est toujours active.</p>
 </div></details>
 </div>
-<p class="note">Votre message n'est pas ici ? Voyez <a href="../error-messages/">Ce que signifient les messages d'erreur</a>.</p>
+<p class="note">Votre message n'est pas là ? Voir <a href="../error-messages/">Que signifient les messages d'erreur</a>.</p>
+<h2>Les boutons sous le message</h2>
+<table><thead><tr><th>Bouton</th><th>Ce qu'il fait</th></tr></thead><tbody><tr><td data-l="Bouton"><span>Réessayer</span></td><td data-l="Ce qu&#x27;il fait"><span>Relance la chaîne ou le titre</span></td></tr><tr><td data-l="Bouton"><span>Autre source</span></td><td data-l="Ce qu&#x27;il fait"><span>Prend une autre source du même titre, s'il y en a une</span></td></tr><tr><td data-l="Bouton"><span>Chaîne précédente</span></td><td data-l="Ce qu&#x27;il fait"><span>Revient à la chaîne que vous regardiez avant</span></td></tr><tr><td data-l="Bouton"><span>Retour</span></td><td data-l="Ce qu&#x27;il fait"><span>Ferme le lecteur</span></td></tr></tbody></table>
+<p>Si une chaîne ne démarre pas, ces boutons apparaissent après environ 30 à 50 secondes. L'app continue d'essayer en arrière-plan.</p>
 <div class="solved" data-solved><p>Cela a-t-il résolu le problème ?</p><button type="button" data-a="y">Oui</button><button type="button" data-a="n">Non</button><p data-r="y" hidden>Parfait, bon visionnage.</p><p data-r="n" hidden>Alors regardons cela ensemble. <a href="../report-problem/?t=channel-not-playing">Signaler le problème</a></p></div></article>
 <aside><h2>Plus sur ce sujet</h2><ul><li><a href="../error-messages/">Ce que signifient les messages d&#x27;erreur</a></li><li><a href="../buffering/">L&#x27;image saccade ou s&#x27;arrête</a></li><li><a href="../no-sound/">Pas de son, ou le son est trop faible</a></li><li><a href="../guide-empty/">Le guide TV est vide ou faux</a></li></ul></aside>
 </main>

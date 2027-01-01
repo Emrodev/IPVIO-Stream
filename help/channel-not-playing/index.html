@@ -39,7 +39,7 @@
 <ol><li><span>Wait a few minutes and try again.</span></li><li><span>Hold <b>OK</b> on the channel and choose another <span class="ui">Quality</span> if there is one.</span></li><li><span>Choose <span class="ui">Reload</span> under <span class="ui">Settings <i>›</i> Playlists</span>. The provider may have changed the address.</span></li></ol>
 </div></details>
 <details name="p"><summary>All channels</summary><div>
-<ol><li><span>Check your internet with another app.</span></li><li><span>Are you watching on another device? Many subscriptions allow only <b>one connection</b>. Stop it there and wait a minute.</span></li><li><span>Check whether your subscription has expired: <span class="ui">Settings <i>›</i> Playlists</span> shows the date if your provider sends it.</span></li><li><span>Is a VPN on? Switch it off to test, or on if your provider needs one.</span></li></ol>
+<ol><li><span>Check your internet with another app.</span></li><li><span>Are you watching on another device? Many subscriptions allow only <b>one connection</b>. Stop it there and wait a minute.</span></li><li><span>Check whether your subscription has expired: <span class="ui">Settings <i>›</i> Playlists</span> shows the date if your provider sends it.</span></li><li><span>Is a VPN on? Switch it off to test, or on if your provider needs one. With the <a href="../vpn/">kill switch</a> on, nothing plays while the VPN is not connected.</span></li><li><span>Error 403 on every channel, but the playlist loads? <a href="../update-fails/">Install the latest version</a>. If it stays, set an <a href="../add-playlist/">identifier</a> that your provider accepts.</span></li></ol>
 </div></details>
 <details name="p"><summary>Movies work, live TV does not</summary><div>
 <p>Often all connections are in use. Switch off <span class="ui">Live preview on the home screen</span> under <span class="ui">Settings <i>›</i> Player <i>›</i> Network and frame rate</span>. It uses a second connection.</p>
@@ -49,6 +49,21 @@
 </div></details>
 <details name="p"><summary>It keeps saying "Connection lost, retrying"</summary><div>
 <p>The stream breaks off. Go to <a href="../buffering/">The picture stutters or stops</a>.</p>
+</div></details>
+<details name="p"><summary>It says "Another device may be using the connection – retrying …"</summary><div>
+<ol><li><span>Stop other devices that use the same login.</span></li><li><span>Wait. The app tries again by itself, with longer pauses.</span></li></ol>
+</div></details>
+<details name="p"><summary>The picture freezes, the sound goes on</summary><div>
+<p>The app restarts the picture by itself. If it happens often, choose a lower <span class="ui">Quality</span>.</p>
+</div></details>
+<details name="p"><summary>The channel is protected (DRM)</summary><div>
+<p>Channels with ClearKey play. Widevine and PlayReady do not work, and the app cannot change that.</p>
+</div></details>
+<details name="p"><summary>The channel has a warning sign or is gone</summary><div>
+<p>It did not play several times. With <span class="ui">Settings <i>›</i> Player <i>›</i> Source &amp; quality <i>›</i> Retry broken channels</span> the app tests such channels once a week. Leave it off if your login allows only one connection and you use several devices.</p>
+</div></details>
+<details name="p"><summary>No picture or strong stutter although the internet is fast</summary><div>
+<p>Switch on <span class="ui">Settings <i>›</i> Player <i>›</i> Source &amp; quality <i>›</i> FFmpeg decoder for H.264 video</span>. It works only on devices that have this decoder.</p>
 </div></details>
 </div>
 <h2>Which message does the TV show?</h2>
@@ -85,6 +100,9 @@
 </div></details>
 </div>
 <p class="note">Your message is not here? See <a href="../error-messages/">What the error messages mean</a>.</p>
+<h2>The buttons under the message</h2>
+<table><thead><tr><th>Button</th><th>What it does</th></tr></thead><tbody><tr><td data-l="Button"><span>Try again</span></td><td data-l="What it does"><span>Starts the channel or title again</span></td></tr><tr><td data-l="Button"><span>Other source</span></td><td data-l="What it does"><span>Takes another source of the same title, if there is one</span></td></tr><tr><td data-l="Button"><span>Previous channel</span></td><td data-l="What it does"><span>Goes back to the channel you watched before</span></td></tr><tr><td data-l="Button"><span>Back</span></td><td data-l="What it does"><span>Closes the player</span></td></tr></tbody></table>
+<p>A channel that does not start shows these buttons after about 30 to 50 seconds. The app keeps trying in the background.</p>
 <div class="solved" data-solved><p>Did this solve it?</p><button type="button" data-a="y">Yes</button><button type="button" data-a="n">No</button><p data-r="y" hidden>Great, enjoy watching.</p><p data-r="n" hidden>Then let us look at it together. <a href="../report-problem/?t=channel-not-playing">Report the problem</a></p></div></article>
 <aside><h2>More on this topic</h2><ul><li><a href="../error-messages/">What the error messages mean</a></li><li><a href="../buffering/">The picture stutters or stops</a></li><li><a href="../no-sound/">No sound, or the sound is too quiet</a></li><li><a href="../guide-empty/">The TV guide is empty or wrong</a></li></ul></aside>
 </main>

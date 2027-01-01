@@ -36,16 +36,17 @@
 <h2>Was hast du vom Anbieter bekommen?</h2>
 <div class="pick"><p class="q">Wähle, was du hast</p>
 <details name="p"><summary>Eine Internetadresse (M3U)</summary><div>
-<ol><li><span>Wähle <span class="ui">Manuell eingeben</span>, dann <span class="ui">M3U-Link</span>.</span></li><li><span>Gib die ganze Adresse ein, auch <em>http://</em> oder <em>https://</em>.</span></li><li><span>Wähle <span class="ui">Hinzufügen</span>.</span></li></ol>
+<ol><li><span>Wähle <span class="ui">Hier eintragen</span>, dann <span class="ui">M3U-Link</span>.</span></li><li><span>Gib die ganze Adresse ein, auch <em>http://</em> oder <em>https://</em>.</span></li><li><span>Wähle <span class="ui">Hinzufügen</span>.</span></li></ol>
 </div></details>
 <details name="p"><summary>Server, Benutzername und Passwort (Xtream)</summary><div>
-<ol><li><span>Wähle <span class="ui">Manuell eingeben</span>, dann <span class="ui">Xtream-Login</span>.</span></li><li><span>Gib Server, Benutzername und Passwort ein. Groß- und Kleinschreibung zählt.</span></li><li><span>Wähle <span class="ui">Hinzufügen</span>.</span></li></ol>
+<ol><li><span>Wähle <span class="ui">Hier eintragen</span>, dann <span class="ui">Xtream-Login</span>.</span></li><li><span>Gib Server, Benutzername und Passwort ein. Groß- und Kleinschreibung zählt.</span></li><li><span>Wähle <span class="ui">Hinzufügen</span>.</span></li></ol>
 </div></details>
 <details name="p"><summary>Portal-Adresse und MAC-Adresse (Stalker)</summary><div>
-<ol><li><span>Wähle <span class="ui">Manuell eingeben</span>, dann <span class="ui">Stalker-Portal</span>.</span></li><li><span>Gib die Portal-Adresse und die MAC-Adresse ein, zum Beispiel <em>00:1A:79:12:34:56</em>.</span></li><li><span>Wähle <span class="ui">Hinzufügen</span>.</span></li></ol>
+<ol><li><span>Wähle <span class="ui">Hier eintragen</span>, dann <span class="ui">Stalker-Portal</span>.</span></li><li><span>Gib die Portal-Adresse und die MAC-Adresse ein, zum Beispiel <em>00:1A:79:12:34:56</em>.</span></li><li><span>Wähle <span class="ui">Hinzufügen</span>.</span></li></ol>
+<p>Das Portal lehnt die Anmeldung ab? Öffne <span class="ui">Erweitert</span> und ändere <em>Leere Felder: Automatisch</em> auf <em>Leere Felder: Leer senden</em>. Mach das nur, wenn dein Anbieter es verlangt oder die Anmeldung sonst nicht klappt.</p>
 </div></details>
 <details name="p"><summary>Eine Datei</summary><div>
-<p>Wähle <span class="ui">Datei vom Gerät</span>. Hat dein Fernseher keine Dateiauswahl, <a href="../phone-setup/">schick die Datei vom Handy</a>.</p>
+<p>Wähle <span class="ui">Hier eintragen</span>, dann <span class="ui">Datei vom Gerät</span>. Hat dein Fernseher keine Dateiauswahl, <a href="../phone-setup/">schick die Datei vom Handy</a>.</p>
 </div></details>
 <details name="p"><summary>Noch nichts</summary><div>
 <p>Wähle <span class="ui">Weiter ohne Playlist</span>. Es öffnet sich eine Demo mit Beispielen, damit du dich umsehen kannst. Gespeichert wird nichts.</p>
@@ -55,7 +56,9 @@
 <h2>Tippen dauert zu lange?</h2>
 <p>Scanne den QR-Code neben dem Formular und <a href="../phone-setup/">tippe am Handy</a>. Das ist der leichteste Weg.</p>
 <h2>Nur laden, was du brauchst</h2>
-<p>Bei großen Playlists fragt die App, welche Sprachen und Kategorien sie laden soll. Nimm nur deine: Die App startet schneller und braucht weniger Speicher. Ändern kannst du das später unter <span class="ui">Einstellungen <i>›</i> Playlists <i>›</i> Inhalte wählen</span>.</p>
+<p>Die App fragt, welche Länder und Kategorien sie laden soll. Am Anfang ist alles ausgewählt: Lass weg, was du nicht willst. Dann startet die App schneller und braucht weniger Speicher. Später änderst du das unter <span class="ui">Einstellungen <i>›</i> Playlists <i>›</i> Inhalte wählen</span>.</p>
+<h2>Sonderfälle</h2>
+<ul><li><span><b>Dein Anbieter lässt nur eine bestimmte App zu:</b> Öffne <span class="ui">Erweitert</span> und stell die Kennung auf <em>Kennung: eigene</em>. Später findest du sie unter <span class="ui">Einstellungen <i>›</i> Playlists <i>›</i> Bearbeiten</span>.</span></li><li><span><b>Geschützte Sender:</b> Sender mit ClearKey laufen. Widevine und PlayReady laufen nicht. Solche Streams lassen sich nicht herunterladen.</span></li><li><span><b>Zu viel in der Liste:</b> <span class="ui">Einstellungen <i>›</i> Playlists <i>›</i> Playlist aufräumen</span> hilft beim Aufräumen. <a href="../categories-languages/">So geht es</a></span></li><li><span><b>Eigener Server zu Hause:</b> <a href="../own-servers/">Jellyfin und Tvheadend</a></span></li></ul>
 <p>Lädt sie nicht? Weiter zu <a href="../playlist-not-loading/">Die Playlist lädt nicht</a>.</p>
 <p><a href="../best-setup/">So holst du alles aus IPVIO heraus</a></p>
 <div class="solved" data-solved><p>Hat das geholfen?</p><button type="button" data-a="y">Ja</button><button type="button" data-a="n">Nein</button><p data-r="y" hidden>Super, viel Spaß beim Schauen.</p><p data-r="n" hidden>Dann schauen wir uns das gemeinsam an. <a href="../report-problem/?t=add-playlist">Problem melden</a></p></div></article>

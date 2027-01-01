@@ -39,16 +39,31 @@
 <ol><li><span>Poczekaj kilka minut i spróbuj ponownie.</span></li><li><span>Przytrzymaj <b>OK</b> na kanale i wybierz inną <span class="ui">Jakość</span>, jeśli jest.</span></li><li><span>Wybierz <span class="ui">Wczytaj ponownie</span> w <span class="ui">Ustawienia <i>›</i> Playlisty</span>. Dostawca mógł zmienić adres.</span></li></ol>
 </div></details>
 <details name="p"><summary>Wszystkie kanały</summary><div>
-<ol><li><span>Sprawdź internet w innej aplikacji.</span></li><li><span>Oglądasz na innym urządzeniu? Wiele subskrypcji pozwala tylko na <b>jedno połączenie</b>. Zatrzymaj tam odtwarzanie i poczekaj minutę.</span></li><li><span>Sprawdź, czy subskrypcja nie wygasła: <span class="ui">Ustawienia <i>›</i> Playlisty</span> pokazuje datę, jeśli dostawca ją przesyła.</span></li><li><span>Czy VPN jest włączony? Wyłącz go do testu albo włącz, jeśli dostawca tego wymaga.</span></li></ol>
+<ol><li><span>Sprawdź internet w innej aplikacji.</span></li><li><span>Oglądasz na innym urządzeniu? Wiele subskrypcji pozwala tylko na <b>jedno połączenie</b>. Zatrzymaj tam odtwarzanie i poczekaj minutę.</span></li><li><span>Sprawdź, czy subskrypcja nie wygasła: <span class="ui">Ustawienia <i>›</i> Playlisty</span> pokazuje datę, jeśli dostawca ją przesyła.</span></li><li><span>Działa VPN? Wyłącz go na próbę albo włącz, jeśli wymaga go dostawca. Gdy <a href="../vpn/">kill switch</a> jest włączony, nic nie gra, dopóki VPN się nie połączy.</span></li><li><span>Błąd 403 na każdym kanale, a playlista się wczytuje? <a href="../update-fails/">Zainstaluj najnowszą wersję</a>. Jeśli to nie pomoże, ustaw <a href="../add-playlist/">identyfikator</a>, który przyjmuje dostawca.</span></li></ol>
 </div></details>
 <details name="p"><summary>Filmy działają, TV na żywo nie</summary><div>
-<p>Często wszystkie połączenia są zajęte. Wyłącz <span class="ui">Podgląd na żywo na ekranie startowym</span> w <span class="ui">Ustawienia <i>›</i> Odtwarzacz <i>›</i> Network and frame rate</span>. Używa drugiego połączenia.</p>
+<p>Często wszystkie połączenia są zajęte. Wyłącz <span class="ui">Podgląd na żywo na ekranie głównym</span> w <span class="ui">Ustawienia <i>›</i> Odtwarzacz <i>›</i> Sieć i liczba klatek</span>. Używa drugiego połączenia.</p>
 </div></details>
 <details name="p"><summary>Jest dźwięk, ale ekran jest czarny</summary><div>
 <p>Twoje urządzenie może nie obsługiwać tego formatu wideo. Spróbuj niższej <span class="ui">Jakość</span>. Jeśli włączyłeś <em>Tunneled playback</em>, wyłącz go ponownie.</p>
 </div></details>
 <details name="p"><summary>Ciągle pokazuje „Connection lost, retrying”</summary><div>
 <p>Strumień się przerywa. Przejdź do <a href="../buffering/">Obraz się zacina albo zatrzymuje</a>.</p>
+</div></details>
+<details name="p"><summary>Widać „Być może z połączenia korzysta inne urządzenie – ponawianie …”</summary><div>
+<ol><li><span>Zatrzymaj inne urządzenia z tym samym loginem.</span></li><li><span>Poczekaj. Aplikacja próbuje dalej sama, z dłuższymi przerwami.</span></li></ol>
+</div></details>
+<details name="p"><summary>Obraz zamiera, a dźwięk gra dalej</summary><div>
+<p>Aplikacja sama uruchamia obraz ponownie. Jeśli zdarza się to często, wybierz niższą <span class="ui">Jakość</span>.</p>
+</div></details>
+<details name="p"><summary>Kanał jest chroniony (DRM)</summary><div>
+<p>Kanały z ClearKey działają. Widevine i PlayReady nie, a aplikacja nie może tego zmienić.</p>
+</div></details>
+<details name="p"><summary>Kanał ma znak ostrzegawczy albo zniknął</summary><div>
+<p>Kilka razy się nie uruchomił. Z <span class="ui">Ustawienia <i>›</i> Odtwarzacz <i>›</i> Źródło i jakość <i>›</i> Sprawdzaj ponownie niedziałające kanały</span> aplikacja sprawdza takie kanały raz w tygodniu. Zostaw to wyłączone, jeśli login pozwala tylko na jedno połączenie, a używasz kilku urządzeń.</p>
+</div></details>
+<details name="p"><summary>Brak obrazu albo silne zacięcia mimo szybkiego internetu</summary><div>
+<p>Włącz <span class="ui">Ustawienia <i>›</i> Odtwarzacz <i>›</i> Źródło i jakość <i>›</i> Dekoder FFmpeg dla wideo H.264</span>. Działa tylko na urządzeniach, które mają ten dekoder.</p>
 </div></details>
 </div>
 <h2>Jaki komunikat pokazuje telewizor?</h2>
@@ -63,7 +78,7 @@
 <p>Dostawca go usunął albo przeniósł. Wybierz <span class="ui">Wczytaj ponownie</span> w <span class="ui">Ustawienia <i>›</i> Playlisty</span> i spróbuj ponownie.</p>
 </div></details>
 <details name="p" data-e="429 458 509"><summary>Osiągnięto maksymalną liczbę połączeń (429, 458, 509)</summary><div>
-<ol><li><span>Zamknij IPVIO i inne odtwarzacze na wszystkich swoich urządzeniach.</span></li><li><span>Poczekaj minutę i spróbuj ponownie.</span></li><li><span>Zdarza się często? Wyłącz <span class="ui">Podgląd na żywo na ekranie startowym</span> w <span class="ui">Ustawienia <i>›</i> Odtwarzacz <i>›</i> Network and frame rate</span>. Używa drugiego połączenia.</span></li></ol>
+<ol><li><span>Zamknij IPVIO i inne odtwarzacze na wszystkich swoich urządzeniach.</span></li><li><span>Poczekaj minutę i spróbuj ponownie.</span></li><li><span>Zdarza się często? Wyłącz <span class="ui">Podgląd na żywo na ekranie głównym</span> w <span class="ui">Ustawienia <i>›</i> Odtwarzacz <i>›</i> Sieć i liczba klatek</span>. Używa drugiego połączenia.</span></li></ol>
 </div></details>
 <details name="p" data-e="512"><summary>Serwer odrzuca połączenie (512)</summary><div>
 <p>Adres serwera jest zwykle stary albo zablokowany. Zapytaj dostawcy o aktualny adres.</p>
@@ -84,7 +99,10 @@
 <p>Poczekaj kilka minut i spróbuj ponownie. Jeśli nadal, zapytaj dostawcy, czy twój adres MAC jest jeszcze aktywny.</p>
 </div></details>
 </div>
-<p class="note">Twojego komunikatu tu nie ma? Zobacz <a href="../error-messages/">Co oznaczają komunikaty o błędach</a>.</p>
+<p class="note">Nie ma tu twojego komunikatu? Zobacz <a href="../error-messages/">Co oznaczają komunikaty o błędach</a>.</p>
+<h2>Przyciski pod komunikatem</h2>
+<table><thead><tr><th>Przycisk</th><th>Co robi</th></tr></thead><tbody><tr><td data-l="Przycisk"><span>Spróbuj ponownie</span></td><td data-l="Co robi"><span>Uruchamia kanał albo tytuł jeszcze raz</span></td></tr><tr><td data-l="Przycisk"><span>Inne źródło</span></td><td data-l="Co robi"><span>Bierze inne źródło tego samego tytułu, jeśli jest</span></td></tr><tr><td data-l="Przycisk"><span>Poprzedni kanał</span></td><td data-l="Co robi"><span>Wraca do kanału, oglądanego wcześniej</span></td></tr><tr><td data-l="Przycisk"><span>Wstecz</span></td><td data-l="Co robi"><span>Zamyka odtwarzacz</span></td></tr></tbody></table>
+<p>Gdy kanał nie startuje, te przyciski pojawiają się po około 30 do 50 sekundach. Aplikacja próbuje dalej w tle.</p>
 <div class="solved" data-solved><p>Czy to pomogło?</p><button type="button" data-a="y">Tak</button><button type="button" data-a="n">Nie</button><p data-r="y" hidden>Super, miłego oglądania.</p><p data-r="n" hidden>W takim razie przyjrzyjmy się temu razem. <a href="../report-problem/?t=channel-not-playing">Zgłoś problem</a></p></div></article>
 <aside><h2>Więcej na ten temat</h2><ul><li><a href="../error-messages/">Co oznaczają komunikaty o błędach</a></li><li><a href="../buffering/">Obraz się zacina albo zatrzymuje</a></li><li><a href="../no-sound/">Brak dźwięku albo dźwięk jest za cichy</a></li><li><a href="../guide-empty/">Przewodnik TV jest pusty albo błędny</a></li></ul></aside>
 </main>

@@ -36,16 +36,17 @@
 <h2>Que vous a donné votre fournisseur ?</h2>
 <div class="pick"><p class="q">Choisissez ce que vous avez</p>
 <details name="p"><summary>Une adresse web (M3U)</summary><div>
-<ol><li><span>Choisissez <span class="ui">Enter manually</span>, puis <span class="ui">Lien M3U</span>.</span></li><li><span>Saisissez l'adresse complète, avec <em>http://</em> ou <em>https://</em>.</span></li><li><span>Choisissez <span class="ui">Ajouter</span>.</span></li></ol>
+<ol><li><span>Choisissez <span class="ui">Saisir ici</span>, puis <span class="ui">Lien M3U</span>.</span></li><li><span>Saisissez l'adresse complète, avec <em>http://</em> ou <em>https://</em>.</span></li><li><span>Choisissez <span class="ui">Ajouter</span>.</span></li></ol>
 </div></details>
 <details name="p"><summary>Serveur, nom d'utilisateur et mot de passe (Xtream)</summary><div>
-<ol><li><span>Choisissez <span class="ui">Enter manually</span>, puis <span class="ui">Xtream-Login</span>.</span></li><li><span>Saisissez le serveur, le nom d'utilisateur et le mot de passe. Les majuscules comptent.</span></li><li><span>Choisissez <span class="ui">Ajouter</span>.</span></li></ol>
+<ol><li><span>Choisissez <span class="ui">Saisir ici</span>, puis <span class="ui">Xtream-Login</span>.</span></li><li><span>Saisissez le serveur, le nom d'utilisateur et le mot de passe. Les majuscules comptent.</span></li><li><span>Choisissez <span class="ui">Ajouter</span>.</span></li></ol>
 </div></details>
 <details name="p"><summary>Adresse du portail et adresse MAC (Stalker)</summary><div>
-<ol><li><span>Choisissez <span class="ui">Enter manually</span>, puis <span class="ui">Portail Stalker</span>.</span></li><li><span>Saisissez l'adresse du portail et l'adresse MAC, par exemple <em>00:1A:79:12:34:56</em>.</span></li><li><span>Choisissez <span class="ui">Ajouter</span>.</span></li></ol>
+<ol><li><span>Choisissez <span class="ui">Saisir ici</span>, puis <span class="ui">Portail Stalker</span>.</span></li><li><span>Saisissez l'adresse du portail et l'adresse MAC, par exemple <em>00:1A:79:12:34:56</em>.</span></li><li><span>Choisissez <span class="ui">Ajouter</span>.</span></li></ol>
+<p>Le portail refuse la connexion ? Ouvrez <span class="ui">Avancé</span> et passez <em>Champs vides : Automatique</em> à <em>Champs vides : Envoyer vide</em>. Faites-le seulement si votre fournisseur l'exige ou si la connexion échoue autrement.</p>
 </div></details>
 <details name="p"><summary>Un fichier</summary><div>
-<p>Choisissez <span class="ui">Fichier de l’appareil</span>. Si votre télé n'a pas de sélecteur de fichiers, <a href="../phone-setup/">envoyez le fichier depuis votre téléphone</a>.</p>
+<p>Choisissez <span class="ui">Saisir ici</span>, puis <span class="ui">Fichier de l’appareil</span>. Si votre télé n'a pas de sélecteur de fichiers, <a href="../phone-setup/">envoyez le fichier depuis votre téléphone</a>.</p>
 </div></details>
 <details name="p"><summary>Rien pour l'instant</summary><div>
 <p>Choisissez <span class="ui">Continuer sans playlist</span>. Une démo avec des chaînes d'exemple s'ouvre, pour que vous puissiez regarder d'abord. Rien n'est enregistré.</p>
@@ -55,7 +56,9 @@
 <h2>La saisie est trop longue ?</h2>
 <p>Scannez le code QR à côté du formulaire et <a href="../phone-setup/">tapez sur votre téléphone</a>. C'est le moyen le plus simple.</p>
 <h2>Ne choisissez que ce dont vous avez besoin</h2>
-<p>Les grandes playlists demandent quelles langues et catégories charger. Choisissez seulement les vôtres : l'app démarre plus vite et utilise moins de mémoire. Vous pouvez changer cela plus tard dans <span class="ui">Réglages <i>›</i> Playlists <i>›</i> Choisir le contenu</span>.</p>
+<p>L'app demande quels pays et catégories charger. Au début, tout est sélectionné : retirez ce que vous ne voulez pas. L'app démarre alors plus vite et utilise moins de mémoire. Vous pouvez changer cela plus tard sous <span class="ui">Réglages <i>›</i> Playlists <i>›</i> Choisir le contenu</span>.</p>
+<h2>Cas particuliers</h2>
+<ul><li><span><b>Votre fournisseur n'accepte qu'une certaine app :</b> ouvrez <span class="ui">Avancé</span> et réglez l'identifiant sur <em>Identifiant : personnalisé</em>. Plus tard, vous le trouvez sous <span class="ui">Réglages <i>›</i> Playlists <i>›</i> Modifier</span>.</span></li><li><span><b>Chaînes protégées :</b> les chaînes avec ClearKey fonctionnent. Widevine et PlayReady non. Ces flux ne peuvent pas être téléchargés.</span></li><li><span><b>Trop de choses dans la liste :</b> <span class="ui">Réglages <i>›</i> Playlists <i>›</i> Nettoyer la playlist</span> vous aide à ranger. <a href="../categories-languages/">Comment ça marche</a></span></li><li><span><b>Votre propre serveur à la maison :</b> <a href="../own-servers/">Jellyfin et Tvheadend</a></span></li></ul>
 <p>Ça ne charge pas ? Allez à <a href="../playlist-not-loading/">La playlist ne se charge pas</a>.</p>
 <p><a href="../best-setup/">Tirez le meilleur parti d'IPVIO</a></p>
 <div class="solved" data-solved><p>Cela a-t-il résolu le problème ?</p><button type="button" data-a="y">Oui</button><button type="button" data-a="n">Non</button><p data-r="y" hidden>Parfait, bon visionnage.</p><p data-r="n" hidden>Alors regardons cela ensemble. <a href="../report-problem/?t=add-playlist">Signaler le problème</a></p></div></article>

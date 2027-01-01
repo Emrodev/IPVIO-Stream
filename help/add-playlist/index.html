@@ -36,16 +36,17 @@
 <h2>What did your provider give you?</h2>
 <div class="pick"><p class="q">Choose what you have</p>
 <details name="p"><summary>A web address (M3U)</summary><div>
-<ol><li><span>Choose <span class="ui">Enter manually</span>, then <span class="ui">M3U link</span>.</span></li><li><span>Type the full address, including <em>http://</em> or <em>https://</em>.</span></li><li><span>Choose <span class="ui">Add</span>.</span></li></ol>
+<ol><li><span>Choose <span class="ui">Enter it here</span>, then <span class="ui">M3U link</span>.</span></li><li><span>Type the full address, including <em>http://</em> or <em>https://</em>.</span></li><li><span>Choose <span class="ui">Add</span>.</span></li></ol>
 </div></details>
 <details name="p"><summary>Server, user name and password (Xtream)</summary><div>
-<ol><li><span>Choose <span class="ui">Enter manually</span>, then <span class="ui">Xtream-Login</span>.</span></li><li><span>Enter server, user name and password. Capital letters matter.</span></li><li><span>Choose <span class="ui">Add</span>.</span></li></ol>
+<ol><li><span>Choose <span class="ui">Enter it here</span>, then <span class="ui">Xtream-Login</span>.</span></li><li><span>Enter server, user name and password. Capital letters matter.</span></li><li><span>Choose <span class="ui">Add</span>.</span></li></ol>
 </div></details>
 <details name="p"><summary>Portal address and MAC address (Stalker)</summary><div>
-<ol><li><span>Choose <span class="ui">Enter manually</span>, then <span class="ui">Stalker portal</span>.</span></li><li><span>Enter the portal address and the MAC address, for example <em>00:1A:79:12:34:56</em>.</span></li><li><span>Choose <span class="ui">Add</span>.</span></li></ol>
+<ol><li><span>Choose <span class="ui">Enter it here</span>, then <span class="ui">Stalker portal</span>.</span></li><li><span>Enter the portal address and the MAC address, for example <em>00:1A:79:12:34:56</em>.</span></li><li><span>Choose <span class="ui">Add</span>.</span></li></ol>
+<p>The portal rejects the login? Open <span class="ui">Advanced</span> and change <em>Empty fields: Automatic</em> to <em>Empty fields: Send empty</em>. Do this only if your provider requires it or the login fails otherwise.</p>
 </div></details>
 <details name="p"><summary>A file</summary><div>
-<p>Choose <span class="ui">File from device</span>. If your TV has no file picker, <a href="../phone-setup/">send the file from your phone</a>.</p>
+<p>Choose <span class="ui">Enter it here</span>, then <span class="ui">File from device</span>. If your TV has no file picker, <a href="../phone-setup/">send the file from your phone</a>.</p>
 </div></details>
 <details name="p"><summary>Nothing yet</summary><div>
 <p>Choose <span class="ui">Continue without playlist</span>. A demo with sample channels opens, so you can look around first. Nothing is saved.</p>
@@ -55,7 +56,9 @@
 <h2>Typing takes too long?</h2>
 <p>Scan the QR code next to the form and <a href="../phone-setup/">type on your phone</a>. This is the easiest way.</p>
 <h2>Choose only what you need</h2>
-<p>Large playlists ask which languages and categories to load. Pick only yours: the app starts faster and needs less memory. You can change it later under <span class="ui">Settings <i>›</i> Playlists <i>›</i> Choose content</span>.</p>
+<p>The app asks which countries and categories to load. Everything is selected at first: leave out what you do not want. The app then starts faster and needs less memory. You can change it later under <span class="ui">Settings <i>›</i> Playlists <i>›</i> Choose content</span>.</p>
+<h2>Special cases</h2>
+<ul><li><span><b>Your provider accepts only a certain app:</b> open <span class="ui">Advanced</span> and switch the identifier to <em>Identifier: custom</em>. Later you find it under <span class="ui">Settings <i>›</i> Playlists <i>›</i> Edit</span>.</span></li><li><span><b>Protected channels:</b> channels with ClearKey play. Widevine and PlayReady do not. Such streams cannot be downloaded.</span></li><li><span><b>Too much in the list:</b> <span class="ui">Settings <i>›</i> Playlists <i>›</i> Tidy up the playlist</span> helps you clean up. <a href="../categories-languages/">How it works</a></span></li><li><span><b>Your own server at home:</b> <a href="../own-servers/">Jellyfin and Tvheadend</a></span></li></ul>
 <p>Does it not load? Go to <a href="../playlist-not-loading/">The playlist does not load</a>.</p>
 <p><a href="../best-setup/">Get the most out of IPVIO</a></p>
 <div class="solved" data-solved><p>Did this solve it?</p><button type="button" data-a="y">Yes</button><button type="button" data-a="n">No</button><p data-r="y" hidden>Great, enjoy watching.</p><p data-r="n" hidden>Then let us look at it together. <a href="../report-problem/?t=add-playlist">Report the problem</a></p></div></article>

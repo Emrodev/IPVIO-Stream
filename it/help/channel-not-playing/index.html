@@ -39,16 +39,31 @@
 <ol><li><span>Aspetta qualche minuto e riprova.</span></li><li><span>Tieni premuto <b>OK</b> sul canale e scegli un'altra <span class="ui">Qualità</span>, se c'è.</span></li><li><span>Scegli <span class="ui">Ricarica</span> in <span class="ui">Impostazioni <i>›</i> Playlist</span>. Il fornitore potrebbe aver cambiato indirizzo.</span></li></ol>
 </div></details>
 <details name="p"><summary>Tutti i canali</summary><div>
-<ol><li><span>Controlla la connessione con un'altra app.</span></li><li><span>Stai guardando su un altro dispositivo? Molti abbonamenti permettono solo <b>una connessione</b>. Fermala lì e aspetta un minuto.</span></li><li><span>Controlla se il tuo abbonamento è scaduto: <span class="ui">Impostazioni <i>›</i> Playlist</span> mostra la data se il tuo fornitore la invia.</span></li><li><span>È attiva una VPN? Spegnila per provare, oppure accendila se il tuo fornitore la richiede.</span></li></ol>
+<ol><li><span>Controlla la connessione con un'altra app.</span></li><li><span>Stai guardando su un altro dispositivo? Molti abbonamenti permettono solo <b>una connessione</b>. Fermala lì e aspetta un minuto.</span></li><li><span>Controlla se il tuo abbonamento è scaduto: <span class="ui">Impostazioni <i>›</i> Playlist</span> mostra la data se il tuo fornitore la invia.</span></li><li><span>C'è una VPN attiva? Spegnila per provare, o accendila se il tuo fornitore la richiede. Con il <a href="../vpn/">kill switch</a> attivo non parte nulla finché la VPN non è collegata.</span></li><li><span>Errore 403 su ogni canale, ma la playlist si carica? <a href="../update-fails/">Installa l'ultima versione</a>. Se resta, imposta un <a href="../add-playlist/">identificativo</a> che il tuo fornitore accetta.</span></li></ol>
 </div></details>
 <details name="p"><summary>I film funzionano, la TV in diretta no</summary><div>
-<p>Spesso sono occupate tutte le connessioni. Disattiva <span class="ui">Anteprima in diretta nella schermata iniziale</span> in <span class="ui">Impostazioni <i>›</i> Player <i>›</i> Network and frame rate</span>. Usa una seconda connessione.</p>
+<p>Spesso sono occupate tutte le connessioni. Disattiva <span class="ui">Anteprima in diretta nella schermata iniziale</span> in <span class="ui">Impostazioni <i>›</i> Player <i>›</i> Rete e frequenza dei fotogrammi</span>. Usa una seconda connessione.</p>
 </div></details>
 <details name="p"><summary>C'è audio ma lo schermo è nero</summary><div>
 <p>Il tuo dispositivo potrebbe non supportare questo formato video. Prova una <span class="ui">Qualità</span> più bassa. Se hai attivato <em>Tunneled playback</em>, disattivalo.</p>
 </div></details>
 <details name="p"><summary>Continua a dire "Connection lost, retrying"</summary><div>
 <p>Il flusso si interrompe. Vai a <a href="../buffering/">L'immagine scatta o si ferma</a>.</p>
+</div></details>
+<details name="p"><summary>Dice «Forse un altro dispositivo sta usando la connessione – nuovo tentativo …»</summary><div>
+<ol><li><span>Ferma gli altri dispositivi che usano lo stesso accesso.</span></li><li><span>Aspetta. L'app riprova da sola, con pause più lunghe.</span></li></ol>
+</div></details>
+<details name="p"><summary>L'immagine si blocca, l'audio continua</summary><div>
+<p>L'app riavvia l'immagine da sola. Se succede spesso, scegli una <span class="ui">Qualità</span> più bassa.</p>
+</div></details>
+<details name="p"><summary>Il canale è protetto (DRM)</summary><div>
+<p>I canali con ClearKey funzionano. Widevine e PlayReady no, e l'app non può cambiarlo.</p>
+</div></details>
+<details name="p"><summary>Il canale ha un segnale di avviso o è sparito</summary><div>
+<p>Non è partito più volte. Con <span class="ui">Impostazioni <i>›</i> Player <i>›</i> Sorgente e qualità <i>›</i> Riprova i canali guasti</span> l'app prova questi canali una volta alla settimana. Lascialo spento se il tuo accesso permette una sola connessione e usi più dispositivi.</p>
+</div></details>
+<details name="p"><summary>Nessuna immagine o forti scatti anche con internet veloce</summary><div>
+<p>Attiva <span class="ui">Impostazioni <i>›</i> Player <i>›</i> Sorgente e qualità <i>›</i> Decoder FFmpeg per video H.264</span>. Funziona solo sui dispositivi che hanno questo decoder.</p>
 </div></details>
 </div>
 <h2>Quale messaggio mostra la TV?</h2>
@@ -63,7 +78,7 @@
 <p>Il fornitore lo ha rimosso o spostato. Scegli <span class="ui">Ricarica</span> in <span class="ui">Impostazioni <i>›</i> Playlist</span> e riprova.</p>
 </div></details>
 <details name="p" data-e="429 458 509"><summary>Numero massimo di connessioni raggiunto (429, 458, 509)</summary><div>
-<ol><li><span>Chiudi IPVIO e gli altri player su tutti i tuoi dispositivi.</span></li><li><span>Aspetta un minuto e riprova.</span></li><li><span>Succede spesso? Disattiva <span class="ui">Anteprima in diretta nella schermata iniziale</span> in <span class="ui">Impostazioni <i>›</i> Player <i>›</i> Network and frame rate</span>. Usa una seconda connessione.</span></li></ol>
+<ol><li><span>Chiudi IPVIO e gli altri player su tutti i tuoi dispositivi.</span></li><li><span>Aspetta un minuto e riprova.</span></li><li><span>Succede spesso? Disattiva <span class="ui">Anteprima in diretta nella schermata iniziale</span> in <span class="ui">Impostazioni <i>›</i> Player <i>›</i> Rete e frequenza dei fotogrammi</span>. Usa una seconda connessione.</span></li></ol>
 </div></details>
 <details name="p" data-e="512"><summary>Il server rifiuta la connessione (512)</summary><div>
 <p>L'indirizzo del server di solito è vecchio o bloccato. Chiedi al tuo fornitore l'indirizzo attuale.</p>
@@ -84,7 +99,10 @@
 <p>Aspetta qualche minuto e riprova. Se persiste, chiedi al tuo fornitore se il tuo indirizzo MAC è ancora attivo.</p>
 </div></details>
 </div>
-<p class="note">Non trovi il tuo messaggio qui? Vedi <a href="../error-messages/">Che cosa significano i messaggi di errore</a>.</p>
+<p class="note">Il tuo messaggio non c'è? Vedi <a href="../error-messages/">Cosa significano i messaggi di errore</a>.</p>
+<h2>I pulsanti sotto il messaggio</h2>
+<table><thead><tr><th>Pulsante</th><th>Cosa fa</th></tr></thead><tbody><tr><td data-l="Pulsante"><span>Riprova</span></td><td data-l="Cosa fa"><span>Avvia di nuovo il canale o il titolo</span></td></tr><tr><td data-l="Pulsante"><span>Altra fonte</span></td><td data-l="Cosa fa"><span>Prende un'altra fonte dello stesso titolo, se c'è</span></td></tr><tr><td data-l="Pulsante"><span>Canale precedente</span></td><td data-l="Cosa fa"><span>Torna al canale che guardavi prima</span></td></tr><tr><td data-l="Pulsante"><span>Indietro</span></td><td data-l="Cosa fa"><span>Chiude il player</span></td></tr></tbody></table>
+<p>Se un canale non parte, questi pulsanti compaiono dopo circa 30-50 secondi. L'app continua a provare in sottofondo.</p>
 <div class="solved" data-solved><p>Ha risolto il problema?</p><button type="button" data-a="y">Sì</button><button type="button" data-a="n">No</button><p data-r="y" hidden>Ottimo, buona visione.</p><p data-r="n" hidden>Allora guardiamolo insieme. <a href="../report-problem/?t=channel-not-playing">Segnala il problema</a></p></div></article>
 <aside><h2>Altro su questo argomento</h2><ul><li><a href="../error-messages/">Che cosa significano i messaggi di errore</a></li><li><a href="../buffering/">L&#x27;immagine scatta o si ferma</a></li><li><a href="../no-sound/">Niente audio, o l&#x27;audio è troppo basso</a></li><li><a href="../guide-empty/">La guida TV è vuota o sbagliata</a></li></ul></aside>
 </main>

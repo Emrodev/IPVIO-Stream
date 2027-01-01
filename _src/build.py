@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the IPVIO website (home page: home.py, guides: en.md and de.md). Needs only Python 3. Run: python3 _src/build.py
+"""Builds the IPVIO website (home page: home.py, guides: one .md file per language). Needs only Python 3. Run: python3 _src/build.py
 Texts: _src/en.md and _src/de.md. Guide pictures: _src/static/img/<name>.webp|png|jpg (add "-de" for a German one);
 a missing one is left out. Screenshots of the home page: _src/shots.py. Everything missing is listed at the end of the run."""
 import datetime, html, json, os, re, shutil, sys
@@ -53,20 +53,20 @@ T = {
 FEATS = {
  "en": [("tv-guide", "Live TV with a guide", "Now, next, reminders and past shows."), ("rewind-record", "Pause and record", "Rewind live TV or save a show to USB."),
   ("phone-setup", "Phone as the remote", "Scan a code, then type and search on your phone."), ("google-drive", "Every TV in sync", "Favourites and history through your own Google Drive."),
-  ("profiles-parental", "Profiles for everyone", "Own favourites, own history, PIN for children."), ("boomer-mode", "Boomer Mode", "Big tiles for people who just want to watch.")],
+  ("profiles-parental", "Profiles for everyone", "Own favourites, own history, PIN for children."), ("boomer-mode", "Simple Mode", "Big tiles for people who just want to watch.")],
  "de": [("tv-guide", "Live-TV mit Programm", "Jetzt, danach, Erinnerungen und Verpasstes."), ("rewind-record", "Anhalten und aufnehmen", "Live-TV zurückspulen oder auf USB speichern."),
   ("phone-setup", "Handy als Fernbedienung", "Code scannen, dann am Handy tippen und suchen."), ("google-drive", "Alle Fernseher gleich", "Favoriten und Verlauf über dein eigenes Google Drive."),
-  ("profiles-parental", "Profile für alle", "Eigene Favoriten, eigener Verlauf, PIN für Kinder."), ("boomer-mode", "Boomer Mode", "Große Kacheln für alle, die nur schauen wollen.")]}
+  ("profiles-parental", "Profile für alle", "Eigene Favoriten, eigener Verlauf, PIN für Kinder."), ("boomer-mode", "Einfacher Modus", "Große Kacheln für alle, die nur schauen wollen.")]}
 # key: (live, movie, lists)
 KEYS = {
  "en": dict(up=("Previous channel", "Show the controls", "Move up"), down=("Next channel", "Show the controls", "Move down"),
   left=("Open the channel list", "Skip back", "Move left, at the edge to the menu"), right=("Open the TV guide", "Skip forward", "Move right"),
   ok=("Show the controls", "Pause and continue", "Open"), hold=("Back to the last channel", "", "Open the menu: favourites, sort, hide"),
-  back=("Close the channel", "Close the movie", "One step back"), red=("Record the current show", "", ""), num=("Go to a channel number. 0 = last channel", "Jump to 0 % to 90 %", "")),
+  back=("Close the channel", "Close the movie", "One step back"), red=("No function at first. You choose it yourself", "", ""), num=("Go to a channel number. 0 = last channel", "Jump to 0 % to 90 %", "")),
  "de": dict(up=("Voriger Sender", "Steuerung zeigen", "Nach oben"), down=("Nächster Sender", "Steuerung zeigen", "Nach unten"),
   left=("Senderliste öffnen", "Zurückspulen", "Nach links, am Rand ins Menü"), right=("TV-Guide öffnen", "Vorspulen", "Nach rechts"),
   ok=("Steuerung zeigen", "Pause und weiter", "Öffnen"), hold=("Zurück zum letzten Sender", "", "Menü öffnen: Favoriten, Ordnen, Ausblenden"),
-  back=("Sender schließen", "Film schließen", "Ein Schritt zurück"), red=("Laufende Sendung aufnehmen", "", ""), num=("Zu einer Sendernummer. 0 = letzter Sender", "Springt zu 0 % bis 90 %", ""))}
+  back=("Sender schließen", "Film schließen", "Ein Schritt zurück"), red=("Am Anfang ohne Funktion. Du wählst sie selbst", "", ""), num=("Zu einer Sendernummer. 0 = letzter Sender", "Springt zu 0 % bis 90 %", ""))}
 KN = {"en": dict(up="Up", down="Down", left="Left", right="Right", ok="OK", hold="Hold OK", back="Back", red="Red", num="0-9", nothing="No function here"),
       "de": dict(up="Hoch", down="Runter", left="Links", right="Rechts", ok="OK", hold="OK halten", back="Zurück", red="Rot", num="0-9", nothing="Hier ohne Funktion")}
 for c, m in LG.MODS.items():

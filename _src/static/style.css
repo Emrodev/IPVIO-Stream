@@ -99,3 +99,4 @@ nav details.lang li a:hover,nav details.lang li a:focus-visible{background:#fff;
 nav details.lang li a[aria-current]{color:#fff;font-weight:700}
 /* Arabic: the bundled font has no Arabic letters, so the system fonts take over */
 :lang(ar){font-family:"Segoe UI",Tahoma,"Noto Sans Arabic","Geeza Pro","Arabic Typesetting",system-ui,sans-serif}
+em{overflow-wrap:anywhere}

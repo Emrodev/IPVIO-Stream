@@ -39,16 +39,31 @@
 <ol><li><span>Wacht een paar minuten en probeer het opnieuw.</span></li><li><span>Houd <b>OK</b> ingedrukt op de zender en kies een andere <span class="ui">Kwaliteit</span> als die er is.</span></li><li><span>Kies <span class="ui">Opnieuw laden</span> onder <span class="ui">Instellingen <i>›</i> Playlists</span>. De aanbieder heeft het adres misschien gewijzigd.</span></li></ol>
 </div></details>
 <details name="p"><summary>Alle zenders</summary><div>
-<ol><li><span>Controleer je internet met een andere app.</span></li><li><span>Kijk je op een ander apparaat? Veel abonnementen staan maar <b>één verbinding</b> toe. Stop het daar en wacht een minuut.</span></li><li><span>Controleer of je abonnement is verlopen: <span class="ui">Instellingen <i>›</i> Playlists</span> toont de datum als je aanbieder die stuurt.</span></li><li><span>Staat een VPN aan? Zet hem uit om te testen, of aan als je aanbieder die nodig heeft.</span></li></ol>
+<ol><li><span>Controleer je internet met een andere app.</span></li><li><span>Kijk je op een ander apparaat? Veel abonnementen staan maar <b>één verbinding</b> toe. Stop het daar en wacht een minuut.</span></li><li><span>Controleer of je abonnement is verlopen: <span class="ui">Instellingen <i>›</i> Playlists</span> toont de datum als je aanbieder die stuurt.</span></li><li><span>Staat er een VPN aan? Zet hem uit om te testen, of aan als je aanbieder er een vereist. Met de <a href="../vpn/">kill switch</a> aan speelt er niets zolang de VPN niet verbonden is.</span></li><li><span>Fout 403 op elke zender, maar de playlist laadt wel? <a href="../update-fails/">Installeer de nieuwste versie</a>. Blijft het zo, stel dan een <a href="../add-playlist/">identificatie</a> in die je aanbieder accepteert.</span></li></ol>
 </div></details>
 <details name="p"><summary>Films werken, live-tv niet</summary><div>
-<p>Vaak zijn alle verbindingen bezet. Zet <span class="ui">Live-voorvertoning op het startscherm</span> uit onder <span class="ui">Instellingen <i>›</i> Speler <i>›</i> Network and frame rate</span>. Die gebruikt een tweede verbinding.</p>
+<p>Vaak zijn alle verbindingen bezet. Zet <span class="ui">Livevoorbeeld op het startscherm</span> uit onder <span class="ui">Instellingen <i>›</i> Speler <i>›</i> Netwerk en beeldsnelheid</span>. Die gebruikt een tweede verbinding.</p>
 </div></details>
 <details name="p"><summary>Er is geluid maar het beeld is zwart</summary><div>
 <p>Je apparaat ondersteunt dit videoformaat misschien niet. Probeer een lagere <span class="ui">Kwaliteit</span>. Heb je <em>Tunneled playback</em> aangezet, zet het dan weer uit.</p>
 </div></details>
 <details name="p"><summary>Er staat steeds "Connection lost, retrying"</summary><div>
 <p>De stream valt weg. Ga naar <a href="../buffering/">Het beeld hapert of stopt</a>.</p>
+</div></details>
+<details name="p"><summary>Er staat ‘Mogelijk gebruikt een ander apparaat de verbinding – opnieuw proberen …’</summary><div>
+<ol><li><span>Stop andere apparaten met dezelfde aanmelding.</span></li><li><span>Wacht. De app probeert het vanzelf opnieuw, met langere pauzes.</span></li></ol>
+</div></details>
+<details name="p"><summary>Het beeld bevriest, het geluid gaat door</summary><div>
+<p>De app start het beeld vanzelf opnieuw. Gebeurt het vaak, kies dan een lagere <span class="ui">Kwaliteit</span>.</p>
+</div></details>
+<details name="p"><summary>De zender is beveiligd (DRM)</summary><div>
+<p>Zenders met ClearKey werken. Widevine en PlayReady niet, en de app kan dat niet veranderen.</p>
+</div></details>
+<details name="p"><summary>De zender heeft een waarschuwingsteken of is weg</summary><div>
+<p>Hij speelde meerdere keren niet. Met <span class="ui">Instellingen <i>›</i> Speler <i>›</i> Bron &amp; kwaliteit <i>›</i> Gestoorde zenders opnieuw proberen</span> test de app zulke zenders één keer per week. Laat het uit als je aanmelding maar één verbinding toestaat en je meerdere apparaten gebruikt.</p>
+</div></details>
+<details name="p"><summary>Geen beeld of veel haperingen ondanks snel internet</summary><div>
+<p>Zet <span class="ui">Instellingen <i>›</i> Speler <i>›</i> Bron &amp; kwaliteit <i>›</i> FFmpeg-decoder voor H.264-video</span> aan. Dit werkt alleen op apparaten met deze decoder.</p>
 </div></details>
 </div>
 <h2>Welke melding toont de tv?</h2>
@@ -63,7 +78,7 @@
 <p>Je aanbieder heeft hem verwijderd of verplaatst. Kies <span class="ui">Opnieuw laden</span> onder <span class="ui">Instellingen <i>›</i> Playlists</span> en probeer het opnieuw.</p>
 </div></details>
 <details name="p" data-e="429 458 509"><summary>Maximum aantal verbindingen bereikt (429, 458, 509)</summary><div>
-<ol><li><span>Stop IPVIO en andere spelers op al je apparaten.</span></li><li><span>Wacht een minuut en probeer het opnieuw.</span></li><li><span>Gebeurt dit vaak? Zet <span class="ui">Live-voorvertoning op het startscherm</span> uit onder <span class="ui">Instellingen <i>›</i> Speler <i>›</i> Network and frame rate</span>. Die gebruikt een tweede verbinding.</span></li></ol>
+<ol><li><span>Stop IPVIO en andere spelers op al je apparaten.</span></li><li><span>Wacht een minuut en probeer het opnieuw.</span></li><li><span>Gebeurt dit vaak? Zet <span class="ui">Livevoorbeeld op het startscherm</span> uit onder <span class="ui">Instellingen <i>›</i> Speler <i>›</i> Netwerk en beeldsnelheid</span>. Die gebruikt een tweede verbinding.</span></li></ol>
 </div></details>
 <details name="p" data-e="512"><summary>De server weigert de verbinding (512)</summary><div>
 <p>Het serveradres is meestal oud of geblokkeerd. Vraag je aanbieder om het huidige adres.</p>
@@ -84,7 +99,10 @@
 <p>Wacht een paar minuten en probeer het opnieuw. Blijft het zo, vraag je aanbieder dan of je MAC-adres nog actief is.</p>
 </div></details>
 </div>
-<p class="note">Staat je melding er niet tussen? Lees <a href="../error-messages/">Wat de foutmeldingen betekenen</a>.</p>
+<p class="note">Staat je melding er niet bij? Kijk bij <a href="../error-messages/">Wat de foutmeldingen betekenen</a>.</p>
+<h2>De knoppen onder de melding</h2>
+<table><thead><tr><th>Knop</th><th>Wat hij doet</th></tr></thead><tbody><tr><td data-l="Knop"><span>Opnieuw proberen</span></td><td data-l="Wat hij doet"><span>Start de zender of titel opnieuw</span></td></tr><tr><td data-l="Knop"><span>Andere bron</span></td><td data-l="Wat hij doet"><span>Neemt een andere bron van dezelfde titel, als die er is</span></td></tr><tr><td data-l="Knop"><span>Vorige zender</span></td><td data-l="Wat hij doet"><span>Gaat terug naar de zender die je hiervoor keek</span></td></tr><tr><td data-l="Knop"><span>Terug</span></td><td data-l="Wat hij doet"><span>Sluit de speler</span></td></tr></tbody></table>
+<p>Start een zender niet, dan verschijnen deze knoppen na ongeveer 30 tot 50 seconden. De app blijft het op de achtergrond proberen.</p>
 <div class="solved" data-solved><p>Heeft dit geholpen?</p><button type="button" data-a="y">Ja</button><button type="button" data-a="n">Nee</button><p data-r="y" hidden>Mooi, veel kijkplezier.</p><p data-r="n" hidden>Dan kijken we er samen naar. <a href="../report-problem/?t=channel-not-playing">Probleem melden</a></p></div></article>
 <aside><h2>Meer hierover</h2><ul><li><a href="../error-messages/">Wat de foutmeldingen betekenen</a></li><li><a href="../buffering/">Het beeld hapert of stopt</a></li><li><a href="../no-sound/">Geen geluid, of het geluid is te zacht</a></li><li><a href="../guide-empty/">De TV-gids is leeg of onjuist</a></li></ul></aside>
 </main>

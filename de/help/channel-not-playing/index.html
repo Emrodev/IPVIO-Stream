@@ -39,7 +39,7 @@
 <ol><li><span>Warte ein paar Minuten und versuch es wieder.</span></li><li><span>Halte <b>OK</b> auf dem Sender und wähle eine andere <span class="ui">Qualität</span>, falls es eine gibt.</span></li><li><span>Wähle <span class="ui">Neu laden</span> unter <span class="ui">Einstellungen <i>›</i> Playlists</span>. Vielleicht hat der Anbieter die Adresse geändert.</span></li></ol>
 </div></details>
 <details name="p"><summary>Alle Sender</summary><div>
-<ol><li><span>Prüfe dein Internet mit einer anderen App.</span></li><li><span>Läuft es gerade auf einem anderen Gerät? Viele Abos erlauben nur <b>eine Verbindung</b>. Beende es dort und warte eine Minute.</span></li><li><span>Ist dein Abo abgelaufen? <span class="ui">Einstellungen <i>›</i> Playlists</span> zeigt das Datum, wenn dein Anbieter es sendet.</span></li><li><span>Ist ein VPN an? Schalte es zum Testen aus. Oder ein, falls dein Anbieter eines verlangt.</span></li></ol>
+<ol><li><span>Prüfe dein Internet mit einer anderen App.</span></li><li><span>Läuft es gerade auf einem anderen Gerät? Viele Abos erlauben nur <b>eine Verbindung</b>. Beende es dort und warte eine Minute.</span></li><li><span>Ist dein Abo abgelaufen? <span class="ui">Einstellungen <i>›</i> Playlists</span> zeigt das Datum, wenn dein Anbieter es sendet.</span></li><li><span>Ist ein VPN an? Schalte es zum Testen aus, oder ein, falls dein Anbieter eins verlangt. Mit eingeschaltetem <a href="../vpn/">Kill-Switch</a> läuft nichts, solange das VPN nicht verbunden ist.</span></li><li><span>Fehler 403 auf jedem Sender, aber die Playlist lädt? <a href="../update-fails/">Installiere die neueste Version</a>. Bleibt es so, trag eine <a href="../add-playlist/">Kennung</a> ein, die dein Anbieter annimmt.</span></li></ol>
 </div></details>
 <details name="p"><summary>Filme gehen, Live-TV nicht</summary><div>
 <p>Oft sind alle Verbindungen belegt. Schalte <span class="ui">Live-Vorschau auf der Startseite</span> aus, unter <span class="ui">Einstellungen <i>›</i> Player <i>›</i> Netzwerk und Bildrate</span>. Sie braucht eine zweite Verbindung.</p>
@@ -49,6 +49,21 @@
 </div></details>
 <details name="p"><summary>Es steht immer „Verbindung unterbrochen – neuer Versuch“</summary><div>
 <p>Der Stream bricht ab. Weiter zu <a href="../buffering/">Das Bild ruckelt oder bleibt stehen</a>.</p>
+</div></details>
+<details name="p"><summary>Es steht „Vielleicht nutzt gerade ein anderes Gerät die Verbindung – neuer Versuch …“ da</summary><div>
+<ol><li><span>Stoppe andere Geräte mit demselben Login.</span></li><li><span>Warte. Die App versucht es von selbst weiter, mit längeren Pausen.</span></li></ol>
+</div></details>
+<details name="p"><summary>Das Bild friert ein, der Ton läuft weiter</summary><div>
+<p>Die App startet das Bild von selbst neu. Passiert es oft, wähle eine niedrigere <span class="ui">Qualität</span>.</p>
+</div></details>
+<details name="p"><summary>Der Sender ist geschützt (DRM)</summary><div>
+<p>Sender mit ClearKey laufen. Widevine und PlayReady laufen nicht, und die App kann das nicht ändern.</p>
+</div></details>
+<details name="p"><summary>Der Sender hat ein Warnzeichen oder ist weg</summary><div>
+<p>Er lief mehrmals nicht. Mit <span class="ui">Einstellungen <i>›</i> Player <i>›</i> Quelle &amp; Qualität <i>›</i> Gestörte Sender erneut prüfen</span> prüft die App solche Sender einmal pro Woche. Lass es aus, wenn dein Login nur eine Verbindung erlaubt und du mehrere Geräte nutzt.</p>
+</div></details>
+<details name="p"><summary>Kein Bild oder starkes Ruckeln trotz schnellem Internet</summary><div>
+<p>Schalte <span class="ui">Einstellungen <i>›</i> Player <i>›</i> Quelle &amp; Qualität <i>›</i> FFmpeg-Decoder für H.264-Video</span> ein. Das wirkt nur auf Geräten, die diesen Decoder haben.</p>
 </div></details>
 </div>
 <h2>Welche Meldung zeigt der Fernseher?</h2>
@@ -84,7 +99,10 @@
 <p>Warte ein paar Minuten und versuche es noch einmal. Bleibt es so, frag deinen Anbieter, ob deine MAC-Adresse noch aktiv ist.</p>
 </div></details>
 </div>
-<p class="note">Deine Meldung ist nicht dabei? Schau unter <a href="../error-messages/">Was die Fehlermeldungen bedeuten</a>.</p>
+<p class="note">Deine Meldung ist nicht dabei? Schau bei <a href="../error-messages/">Was die Fehlermeldungen bedeuten</a>.</p>
+<h2>Die Knöpfe unter der Meldung</h2>
+<table><thead><tr><th>Knopf</th><th>Was er macht</th></tr></thead><tbody><tr><td data-l="Knopf"><span>Erneut versuchen</span></td><td data-l="Was er macht"><span>Startet den Sender oder Titel noch einmal</span></td></tr><tr><td data-l="Knopf"><span>Andere Quelle</span></td><td data-l="Was er macht"><span>Nimmt eine andere Quelle desselben Titels, wenn es eine gibt</span></td></tr><tr><td data-l="Knopf"><span>Vorheriger Sender</span></td><td data-l="Was er macht"><span>Geht zurück zu dem Sender, den du davor geschaut hast</span></td></tr><tr><td data-l="Knopf"><span>Zurück</span></td><td data-l="Was er macht"><span>Schließt den Player</span></td></tr></tbody></table>
+<p>Startet ein Sender nicht, erscheinen diese Knöpfe nach etwa 30 bis 50 Sekunden. Die App versucht es im Hintergrund weiter.</p>
 <div class="solved" data-solved><p>Hat das geholfen?</p><button type="button" data-a="y">Ja</button><button type="button" data-a="n">Nein</button><p data-r="y" hidden>Super, viel Spaß beim Schauen.</p><p data-r="n" hidden>Dann schauen wir uns das gemeinsam an. <a href="../report-problem/?t=channel-not-playing">Problem melden</a></p></div></article>
 <aside><h2>Mehr dazu</h2><ul><li><a href="../error-messages/">Was die Fehlermeldungen bedeuten</a></li><li><a href="../buffering/">Das Bild ruckelt oder bleibt stehen</a></li><li><a href="../no-sound/">Kein Ton oder zu leise</a></li><li><a href="../guide-empty/">Der TV-Guide ist leer oder falsch</a></li></ul></aside>
 </main>

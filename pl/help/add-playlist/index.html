@@ -36,16 +36,17 @@
 <h2>Co dał ci dostawca?</h2>
 <div class="pick"><p class="q">Wybierz, co masz</p>
 <details name="p"><summary>Adres internetowy (M3U)</summary><div>
-<ol><li><span>Wybierz <span class="ui">Enter manually</span>, a potem <span class="ui">Link M3U</span>.</span></li><li><span>Wpisz pełny adres, z <em>http://</em> albo <em>https://</em>.</span></li><li><span>Wybierz <span class="ui">Dodaj</span>.</span></li></ol>
+<ol><li><span>Wybierz <span class="ui">Wpisz tutaj</span>, a potem <span class="ui">Link M3U</span>.</span></li><li><span>Wpisz pełny adres, z <em>http://</em> albo <em>https://</em>.</span></li><li><span>Wybierz <span class="ui">Dodaj</span>.</span></li></ol>
 </div></details>
 <details name="p"><summary>Serwer, nazwa użytkownika i hasło (Xtream)</summary><div>
-<ol><li><span>Wybierz <span class="ui">Enter manually</span>, a potem <span class="ui">Xtream-Login</span>.</span></li><li><span>Wpisz serwer, nazwę użytkownika i hasło. Wielkie litery mają znaczenie.</span></li><li><span>Wybierz <span class="ui">Dodaj</span>.</span></li></ol>
+<ol><li><span>Wybierz <span class="ui">Wpisz tutaj</span>, a potem <span class="ui">Xtream-Login</span>.</span></li><li><span>Wpisz serwer, nazwę użytkownika i hasło. Wielkie litery mają znaczenie.</span></li><li><span>Wybierz <span class="ui">Dodaj</span>.</span></li></ol>
 </div></details>
 <details name="p"><summary>Adres portalu i adres MAC (Stalker)</summary><div>
-<ol><li><span>Wybierz <span class="ui">Enter manually</span>, a potem <span class="ui">Portal Stalker</span>.</span></li><li><span>Wpisz adres portalu i adres MAC, na przykład <em>00:1A:79:12:34:56</em>.</span></li><li><span>Wybierz <span class="ui">Dodaj</span>.</span></li></ol>
+<ol><li><span>Wybierz <span class="ui">Wpisz tutaj</span>, a potem <span class="ui">Portal Stalker</span>.</span></li><li><span>Wpisz adres portalu i adres MAC, na przykład <em>00:1A:79:12:34:56</em>.</span></li><li><span>Wybierz <span class="ui">Dodaj</span>.</span></li></ol>
+<p>Portal odrzuca logowanie? Otwórz <span class="ui">Zaawansowane</span> i zmień <em>Puste pola: Automatycznie</em> na <em>Puste pola: Wysyłaj puste</em>. Zrób to tylko wtedy, gdy wymaga tego dostawca albo gdy logowanie inaczej się nie udaje.</p>
 </div></details>
 <details name="p"><summary>Plik</summary><div>
-<p>Wybierz <span class="ui">Plik z urządzenia</span>. Jeśli telewizor nie ma wyboru plików, <a href="../phone-setup/">wyślij plik z telefonu</a>.</p>
+<p>Wybierz <span class="ui">Wpisz tutaj</span>, potem <span class="ui">Plik z urządzenia</span>. Jeśli telewizor nie ma wyboru plików, <a href="../phone-setup/">wyślij plik z telefonu</a>.</p>
 </div></details>
 <details name="p"><summary>Na razie nic</summary><div>
 <p>Wybierz <span class="ui">Kontynuuj bez playlisty</span>. Otworzy się demo z przykładowymi kanałami, żebyś mógł najpierw się rozejrzeć. Nic nie jest zapisywane.</p>
@@ -55,7 +56,9 @@
 <h2>Wpisywanie trwa za długo?</h2>
 <p>Zeskanuj kod QR obok formularza i <a href="../phone-setup/">wpisz na telefonie</a>. To najprostszy sposób.</p>
 <h2>Wybierz tylko to, czego potrzebujesz</h2>
-<p>Duże playlisty pytają, jakie języki i kategorie wczytać. Wybierz tylko swoje: aplikacja szybciej się uruchamia i zużywa mniej pamięci. Możesz to zmienić później w <span class="ui">Ustawienia <i>›</i> Playlisty <i>›</i> Wybierz treści</span>.</p>
+<p>Aplikacja pyta, które kraje i kategorie wczytać. Na początku wszystko jest zaznaczone: odznacz to, czego nie chcesz. Aplikacja uruchamia się wtedy szybciej i potrzebuje mniej pamięci. Później zmienisz to w <span class="ui">Ustawienia <i>›</i> Playlisty <i>›</i> Wybierz zawartość</span>.</p>
+<h2>Szczególne przypadki</h2>
+<ul><li><span><b>Dostawca przyjmuje tylko określoną aplikację:</b> otwórz <span class="ui">Zaawansowane</span> i zmień identyfikator na <em>Identyfikator: własny</em>. Później znajdziesz go w <span class="ui">Ustawienia <i>›</i> Playlisty <i>›</i> Edytuj</span>.</span></li><li><span><b>Chronione kanały:</b> kanały z ClearKey działają. Widevine i PlayReady nie. Takich strumieni nie można pobrać.</span></li><li><span><b>Za dużo na liście:</b> <span class="ui">Ustawienia <i>›</i> Playlisty <i>›</i> Uporządkuj playlistę</span> pomaga w porządkach. <a href="../categories-languages/">Jak to działa</a></span></li><li><span><b>Własny serwer w domu:</b> <a href="../own-servers/">Jellyfin i Tvheadend</a></span></li></ul>
 <p>Nie wczytuje się? Przejdź do <a href="../playlist-not-loading/">Playlista się nie wczytuje</a>.</p>
 <p><a href="../best-setup/">Wyciśnij z IPVIO wszystko</a></p>
 <div class="solved" data-solved><p>Czy to pomogło?</p><button type="button" data-a="y">Tak</button><button type="button" data-a="n">Nie</button><p data-r="y" hidden>Super, miłego oglądania.</p><p data-r="n" hidden>W takim razie przyjrzyjmy się temu razem. <a href="../report-problem/?t=add-playlist">Zgłoś problem</a></p></div></article>

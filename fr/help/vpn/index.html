@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr" data-root="../../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Utiliser un VPN dans l&#x27;app · IPVIO</title>
+<meta name="description" content="Faites passer le trafic par votre fournisseur VPN, avec votre propre fichier WireGuard.">
+<link rel="canonical" href="https://emrodev.github.io/IPVIO-Stream/fr/help/vpn/">
+<link rel="alternate" hreflang="en" href="https://emrodev.github.io/IPVIO-Stream/help/vpn/">
+<link rel="alternate" hreflang="de" href="https://emrodev.github.io/IPVIO-Stream/de/help/vpn/">
+<link rel="alternate" hreflang="es" href="https://emrodev.github.io/IPVIO-Stream/es/help/vpn/">
+<link rel="alternate" hreflang="fr" href="https://emrodev.github.io/IPVIO-Stream/fr/help/vpn/">
+<link rel="alternate" hreflang="it" href="https://emrodev.github.io/IPVIO-Stream/it/help/vpn/">
+<link rel="alternate" hreflang="pt-BR" href="https://emrodev.github.io/IPVIO-Stream/pt/help/vpn/">
+<link rel="alternate" hreflang="tr" href="https://emrodev.github.io/IPVIO-Stream/tr/help/vpn/">
+<link rel="alternate" hreflang="pl" href="https://emrodev.github.io/IPVIO-Stream/pl/help/vpn/">
+<link rel="alternate" hreflang="nl" href="https://emrodev.github.io/IPVIO-Stream/nl/help/vpn/">
+<link rel="alternate" hreflang="ar" href="https://emrodev.github.io/IPVIO-Stream/ar/help/vpn/">
+<link rel="alternate" hreflang="x-default" href="https://emrodev.github.io/IPVIO-Stream/help/vpn/">
+<meta property="og:title" content="Utiliser un VPN dans l&#x27;app · IPVIO"><meta property="og:description" content="Faites passer le trafic par votre fournisseur VPN, avec votre propre fichier WireGuard."><meta property="og:type" content="website"><meta property="og:site_name" content="IPVIO"><meta property="og:url" content="https://emrodev.github.io/IPVIO-Stream/fr/help/vpn/"><meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="https://emrodev.github.io/IPVIO-Stream/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#070b14">
+<link rel="icon" href="../../../icon.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="../../../icon.png">
+<link rel="preload" href="../../../fonts/outfit-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "IPVIO", "item": "https://emrodev.github.io/IPVIO-Stream/fr/"}, {"@type": "ListItem", "position": 2, "name": "Aide", "item": "https://emrodev.github.io/IPVIO-Stream/fr/help/"}, {"@type": "ListItem", "position": 3, "name": "Utiliser un VPN dans l'app", "item": "https://emrodev.github.io/IPVIO-Stream/fr/help/vpn/"}]}</script>
+</head>
+<body class="art">
+<a class="skip" href="#main">Aller au contenu</a>
+<header><a class="logo" href="../../../fr/"><img src="../../../img/mark.webp" alt="" width="34" height="36"><img src="../../../img/wordmark.webp" alt="IPVIO" width="83" height="16"></a>
+<nav><a href="../../../fr/help/">Aide</a><a href="../../../fr/help/install/">Télécharger</a><details class="lang"><summary><span class="sr">Langue: </span>Français</summary><ul><li><a href="../../../help/vpn/" lang="en" hreflang="en" data-lang="en" data-hint="Read this page in English">English</a></li><li><a href="../../../de/help/vpn/" lang="de" hreflang="de" data-lang="de" data-hint="Diese Seite auf Deutsch lesen">Deutsch</a></li><li><a href="../../../es/help/vpn/" lang="es" hreflang="es" data-lang="es" data-hint="Leer esta página en español">Español</a></li><li><a href="../../../fr/help/vpn/" lang="fr" hreflang="fr" data-lang="fr" data-hint="Lire cette page en français" aria-current="page">Français</a></li><li><a href="../../../it/help/vpn/" lang="it" hreflang="it" data-lang="it" data-hint="Leggi questa pagina in italiano">Italiano</a></li><li><a href="../../../pt/help/vpn/" lang="pt-BR" hreflang="pt-BR" data-lang="pt" data-hint="Ler esta página em português">Português (Brasil)</a></li><li><a href="../../../tr/help/vpn/" lang="tr" hreflang="tr" data-lang="tr" data-hint="Bu sayfayı Türkçe oku">Türkçe</a></li><li><a href="../../../pl/help/vpn/" lang="pl" hreflang="pl" data-lang="pl" data-hint="Czytaj tę stronę po polsku">Polski</a></li><li><a href="../../../nl/help/vpn/" lang="nl" hreflang="nl" data-lang="nl" data-hint="Deze pagina in het Nederlands lezen">Nederlands</a></li><li><a href="../../../ar/help/vpn/" lang="ar" hreflang="ar" data-lang="ar" data-hint="اقرأ هذه الصفحة بالعربية">العربية</a></li></ul></details></nav>
+</header>
+<main id="main">
+<article data-slug="vpn"><p class="crumb"><a href="../">Tous les guides</a> <i>›</i> Personnaliser</p><h1>Utiliser un VPN dans l&#x27;app</h1><p class="lead">Faites passer le trafic par votre fournisseur VPN, avec votre propre fichier WireGuard.</p>
+<h2>Le configurer</h2>
+<ol><li><span>Téléchargez un <b>fichier WireGuard</b> (.conf) chez votre fournisseur VPN. Les fichiers OpenVPN ne fonctionnent pas.</span></li><li><span>Ouvrez <span class="ui">Réglages <i>›</i> Général <i>›</i> DNS &amp; VPN</span>.</span></li><li><span>Choisissez <span class="ui">Choisir un fichier WireGuard</span>, ou <span class="ui">Démarrer l’import par Wi-Fi</span> pour envoyer le fichier depuis votre téléphone.</span></li><li><span>Choisissez <span class="ui">Connecter la VPN</span> et acceptez la question d'Android.</span></li></ol>
+<p class="note">L'app ne contient aucun service VPN. Nous ne l'avons pas testée sur tous les appareils.</p>
+<h2>Deux interrupteurs utiles</h2>
+<ul><li><span><span class="ui">Se connecter au démarrage de l’appli</span> : l'app se connecte d'elle-même à chaque démarrage.</span></li><li><span><span class="ui">Coupe-circuit</span> : sans le VPN, cette app n'utilise pas internet. Il couvre seulement cette app, pas les lecteurs externes, les autres apps ni l'appareil.</span></li></ul>
+<p>Les deux sont désactivés au début. Ils marchent mieux ensemble.</p>
+<h2>Si quelque chose ne marche pas</h2>
+<div class="pick"><p class="q">Que montre la télé ?</p>
+<details name="p"><summary>« VPN déconnecté »</summary><div>
+<p>Votre trafic ne passe plus par le VPN. Souvent, une autre app VPN a pris la place, car Android n'en autorise qu'une à la fois. Fermez-la et choisissez <span class="ui">Se reconnecter</span>.</p>
+</div></details>
+<details name="p"><summary>« Le serveur VPN ne répond pas »</summary><div>
+<p>L'app n'a pas d'internet pour le moment.</p>
+<ol><li><span>Choisissez <span class="ui">Se reconnecter</span>.</span></li><li><span>Toujours rien ? Le serveur est en panne ou le fichier est périmé. Téléchargez chez votre fournisseur VPN un fichier pour un autre serveur.</span></li></ol>
+</div></details>
+<details name="p"><summary>« Le nom du serveur VPN est introuvable »</summary><div>
+<p>Vérifiez l'internet de la télé. Si d'autres apps marchent, téléchargez un nouveau fichier chez votre fournisseur VPN.</p>
+</div></details>
+<details name="p"><summary>« VPN non connecté »</summary><div>
+<p>Le coupe-circuit bloque l'internet de l'app. Choisissez <span class="ui">Se reconnecter</span>, ou <span class="ui">Continuer sans VPN</span> si vous n'en avez pas besoin maintenant.</p>
+</div></details>
+<details name="p"><summary>« Le VPN n’a pas pu se connecter. Voir Réglages &gt; Général &gt; DNS &amp; VPN. »</summary><div>
+<p>L'app n'a pas pu se connecter au démarrage. Ouvrez la page et choisissez <span class="ui">Connecter la VPN</span>. Android redemandera peut-être l'autorisation.</p>
+</div></details>
+<details name="p"><summary>L'app avertit que le fichier n'envoie pas tout le trafic par le VPN</summary><div>
+<p>Le fichier couvre seulement une partie du trafic. Le coupe-circuit ne protège alors pas complètement. Demandez à votre fournisseur VPN un fichier pour tout le trafic.</p>
+</div></details>
+<details name="p"><summary>Pas de vidéo, de listes ni d'images avec le coupe-circuit activé</summary><div>
+<p>Le VPN n'est pas connecté. Les vidéos d'un serveur à la maison ne sont alors pas lues non plus. Les enregistrements et mises à jour quand l'app est fermée sont aussi en pause.</p>
+</div></details>
+</div>
+<div class="solved" data-solved><p>Cela a-t-il résolu le problème ?</p><button type="button" data-a="y">Oui</button><button type="button" data-a="n">Non</button><p data-r="y" hidden>Parfait, bon visionnage.</p><p data-r="n" hidden>Alors regardons cela ensemble. <a href="../report-problem/?t=vpn">Signaler le problème</a></p></div></article>
+<aside><h2>Plus sur ce sujet</h2><ul><li><a href="../own-servers/">Votre propre serveur : Jellyfin, Tvheadend, dossier réseau</a></li><li><a href="../backup-transfer/">Tout déplacer vers une nouvelle télé</a></li><li><a href="../google-drive/">Garder plusieurs télés synchronisées avec Google Drive</a></li><li><a href="../posters-ratings/">Obtenir les affiches, descriptions et notes</a></li></ul></aside>
+</main>
+<footer><p>IPVIO est seulement un lecteur. Il ne contient ni chaînes, ni films, ni séries. Vous ajoutez votre propre playlist légale.</p><p><a href="https://github.com/Emrodev/IPVIO-Stream">Code source</a><a href="https://www.reddit.com/r/ipvio">Reddit</a><a href="../../../fr/help/report-problem/">Signaler le problème</a><a href="../../../fr/help/privacy/">Confidentialité</a><a href="../../../fr/help/verify-apk/">Vérifier l'APK</a></p><p>Sans cookies et sans traçage.</p></footer>
+<script src="../../../site.js" defer></script>
+</body>
+</html>
