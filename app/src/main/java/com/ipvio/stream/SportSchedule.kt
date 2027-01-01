@@ -201,9 +201,11 @@ internal fun HubSchedule(hub: HubCtx, filter: HubFilter) {
         val chosen = remember { FocusRequester() }
         val twoLines = SportFrameLogic.weekInTwoLines(week, isTouch(), Design.narrow)
         HubTabTools(chosen, classic = {
-            HubDayBar(day, chips, SportFilterLogic.SCHEDULE_RANGE, {
+            val keys: @Composable () -> Unit = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { busy?.invoke(); if (week) HubWeekChoice(choice, choose); HubViewKey(week, show) }
-            }, pick)
+            }
+            HubDayBar(day, chips, SportFilterLogic.SCHEDULE_RANGE, if (twoLines) null else keys, pick)
+            if (twoLines) Box(Modifier.align(Alignment.End).padding(start = DS.PageX, end = DS.PageX, top = 4.dp)) { keys() }
         }) {
             if (twoLines) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { HubViewKey(week, show); HubWeekChoice(choice, choose) }
