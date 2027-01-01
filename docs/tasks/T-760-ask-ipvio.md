@@ -74,6 +74,8 @@ Work through the open rows of `docs/WEBSITE.md` in all ten languages. Can run ne
 
 Any failure falls back to the section found by T-760b.
 
+Gemini: the notice at the key field is visible before a key is saved, also on the phone page (see "What the Gemini terms say").
+
 ### Later, not part of this task
 
 A button on error messages that opens the matching section, other services (OpenRouter, OpenAI, Ollama), follow-up questions.
@@ -113,9 +115,9 @@ purposes, not for consumer use", and no use in an app that "is likely to be acce
   such an app, its user, or both is **unverified**. A search of Google's developer forum showed the same question several times and no binding answer.
 - Read strictly, a key of the free plan may not be used in this app in the EEA, Switzerland and the UK, and the age sentence is a problem for an app
   for families in every country. This is not legal advice.
-- For the maintainer before a release. Recommendation: offer Gemini with a notice at the key field: in these countries only with a
-  key of a project with billing switched on, from 18 years on. The safe choice is to leave Gemini out until Google has answered. The app cannot see whether
-  a key belongs to a paid project.
+- **Decision of the maintainer (2027-01-01): Gemini is offered, with a notice at the key field** (T-760d). The notice says that in the EEA,
+  Switzerland and the UK the key has to belong to a Google project with billing switched on, and that Gemini is for people from 18 years on. The app
+  cannot see whether a key belongs to a paid project, so it can only say so. How Google reads its terms for users' own keys stays unverified.
 - "Not for consumer use" stands in the terms of all three services, so the question of private users is not one of Gemini alone.
 
 ### Unverified
@@ -174,6 +176,7 @@ sources, TV guide. The QR codes stay as they are.
 ## Decisions of the maintainer
 
 All five recommendations were accepted on 2027-01-01. Services: Gemini, Claude and Groq.
+The German guide and the German test questions may be in the repository (exception in CLAUDE.md section 4).
 
 1. Name and place. Recommendation: "Ask IPVIO" as the first entry of the help page in Settings; no entry in the main menu at first.
 2. Release T-760b on its own first. Recommendation: yes, it helps everyone and shows whether the search is good enough.
@@ -212,6 +215,7 @@ under 18. The notice does not settle either point.
 7. The key is not in a backup file, in the log or in diagnostics.
 8. The page can be used with the remote only, on a phone, and with text at the largest size.
 9. App start does not get slower: the guides are read only when the page opens.
+10. The key field of Gemini shows the notice about billing (EEA, Switzerland, UK) and age before a key is saved, on the TV and on the phone page.
 
 ## Risks
 
@@ -336,8 +340,7 @@ How to read this:
   answer in the guides are in the lists. Spanish, French, Italian, Portuguese, Polish, Dutch and Arabic were not measured.
 - Words that are missing in the search words of the guides, seen in the misses: team (German), record tonight, two channels at once, stop (recording),
   turn off trailers (Turkish). They belong into the search words on the website, not into the copy.
-- **The German questions are not in the repository** (CLAUDE.md section 4); they were run from a copy outside it. The maintainer decides where they go.
-  Files such as `questions-de.txt` in `app/src/test/resources/guide/` are picked up by the test without a change; the limits are met with them.
+- The German question lists and the German guide are in the repository as an exception to CLAUDE.md section 4 (maintainer decision, 2027-01-01).
 
 Known limits: some sections only point to another guide ("Go to The picture stutters or stops"); the page then shows that sentence first and the
 guide itself among the other two.
@@ -356,6 +359,7 @@ T-760b is implemented on `claude/t-760b-ask-guide-search`, not device tested. Ap
 Reserved: B-1177 for T-760b, B-1178 for T-760d. T-760a, T-760b and T-760c run in parallel sessions; T-760d follows.
 
 - T-760c: implemented on `claude/t-760c-ask-ai-services`, part of T-760d.
-- T-760d: implemented on `claude/t-760d-ask-ai-page` (holds T-760b and T-760c), no pull request yet, not device tested. Open: live calls with a key, device steps, translations by native speakers.
+- T-760d: implemented on `claude/t-760d-ask-ai-page` (holds T-760b and T-760c), no pull request yet, not device tested. Open: live calls with a key,
+  device steps, translations by native speakers. Gemini stays in the release with a notice at the key field (maintainer, 2027-01-01).
 
 in progress

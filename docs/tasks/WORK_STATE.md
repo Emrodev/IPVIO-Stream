@@ -10,7 +10,8 @@
 
 - Implemented, no pull request yet: `docs/tasks/T-760-ask-ipvio.md` ("T-760b as built", device steps, measured hit rate), B-1177, TESTING T760.
 - New: `GuideLogic.kt`, `GuideWords.kt`, `AskGuide.kt`, `AskUi.kt`, `DictT760.kt`, `assets/guide/`, `.claude/scripts/guide-sync.py`. Changed: `HelpUi.kt`, `SettingsHub.kt`, `Ui.kt` (`ListButton` with `raw`), `Lang.kt`.
-- Open: where the German test questions go (CLAUDE.md section 4); the guides are copied from T-760a at `4129d559`, run `guide-sync.py` again when they change; translations not checked by native speakers; **not device tested**.
+- The German test questions and the German guide may be in the repository (maintainer decision, 2027-01-01).
+- Open: the guides are copied from T-760a at `4129d559`, run `guide-sync.py` again when they change; translations not checked by native speakers; **not device tested**.
 - Seen, not changed: an input field keeps its white ring when Up or Down leaves it while typing (`Field` in `Ui.kt`, all pages).
 - Next: review, device steps, then T-760d.
 
@@ -18,7 +19,8 @@
 
 - Built: `AskAiLogic.kt`, `AskAi.kt` (new), tests `AskAiLogicTest.kt`, `AskAiSendTest.kt`, line in `SettingsFilesBackupTest.kt`. New file `ipvio_askai`. No pull request yet.
 - Findings on the three services, functions for T-760d and test results: `docs/tasks/T-760-ask-ipvio.md`.
-- Open: the maintainer decides what the Gemini terms mean for the release; live calls with a key and the keystore are not tested.
+- Decided by the maintainer: Gemini is offered with a notice at the key field (billing in the EEA, Switzerland and the UK, from 18 years on); T-760d builds it.
+- Open: live calls with a key and the keystore are not tested.
 - Next: T-760d after T-760b.
 
 ## UPDATE 2027-01-01 - T-760 Ask IPVIO, plan only (branch claude/ecstatic-galileo-swzdfv)
