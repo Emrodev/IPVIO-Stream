@@ -7873,3 +7873,12 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `internal fun BrowseSearchWindow(` in `app/src/main/java/com/ipvio/stream/BrowseSearch.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-765-browse-search.md`.
 - Status: `BrowseSearchLogicTest`, `DictT765Test`, key runs and pictures with Robolectric (TV); **not device tested**.
+
+### B-1184 "Exit app" button in the settings (T-767, #698)
+
+- Expected: Settings > General, tab with "Confirm exit": below "Device performance" (on a phone below the landscape switch), above "Reset", is the row "Exit app". OK or a tap closes the app at once, without a question. The settings search finds it. Back on the home screen quits as before.
+- Marker: `ListButton(Lang.tr(EXIT_APP)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `internal fun closeApp(ctx: Context)` in `app/src/main/java/com/ipvio/stream/ExitApp.kt`
+- Marker: `fun exitApp() = closeApp(ctx)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-767-exit-app-button.md`.
+- Status: `DictT767Test`, key run with Robolectric (TV); **not device tested**.

@@ -158,6 +158,7 @@ object Lang {
         loadT748Texts()  // T-748: knockout rounds of a competition
         loadT751Texts()  // T-751: FFmpeg decoder for H.264 video
         loadT758Texts()  // T-758: lead time of the Sports Hub reminders
+        loadT769Texts()  // T-769: channel of a team
         loadT742Texts()  // T-742: "Hide results" on the game page
         loadT756Texts()  // T-756: the week in the schedule of the Sports Hub
         loadT647Texts()  // T-647: sports of the extra sources
@@ -221,6 +222,7 @@ object Lang {
             I18nCore.loadColumn(I18nCore.CODES.indexOf(code), block)
         // T-223: last, so these translations win over older columns for the same German key (applyColumns: later blocks win)
         loadT223Texts()
+        loadT767Texts()  // T-767: "Exit app" in the settings
     }
 
     /**
