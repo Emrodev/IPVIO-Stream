@@ -220,6 +220,7 @@ object Lang {
             I18nCore.loadColumn(I18nCore.CODES.indexOf(code), block)
         // T-223: last, so these translations win over older columns for the same German key (applyColumns: later blocks win)
         loadT223Texts()
+        loadT767Texts()  // T-767: "Exit app" in the settings
     }
 
     /**
