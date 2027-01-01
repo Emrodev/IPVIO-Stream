@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -195,7 +196,7 @@ internal fun favoriteLeagues(sports: Set<String>): List<SportData.League> =
  */
 @Composable
 internal fun LeagueTable(leagues: List<SportData.League>, max: Int, hub: HubCtx, modifier: Modifier, wide: Boolean = false, sample: SportStandings.Group? = null) {
-    var chosen by remember { mutableStateOf<String?>(null) }
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) }   // also after the table was scrolled out of view
     val path = SportFilterLogic.chosenLeague(leagues.map { it.path }, chosen)
     val l = leagues.firstOrNull { it.path == path } ?: return
     val groups by produceState<List<SportStandings.Group>?>(null, path) { value = null; value = if (sample != null) listOf(sample) else SportStandings.fetch(l) }

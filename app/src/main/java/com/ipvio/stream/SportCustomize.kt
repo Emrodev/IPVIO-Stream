@@ -176,13 +176,14 @@ internal fun SportOverviewPage(st: StudioState) {
 @Composable
 internal fun SportGamesPage(st: StudioState) {
     val l = SportHubPrefs.layout()
+    val narrow = hubNarrow() || Design.narrow
     if (newView()) {
         // The schedule shows all games in one list, so the groups are seen best there
         StudioChoice(
             SPORT_GROUP, listOf("Wettbewerb", "Uhrzeit", SPORT_BY_SPORT), SportHubLogic.groupOf(l.group).id, StudioLogic.sport(SportHubLogic.tabKey(SportHubLogic.Tab.SCHEDULE)),
             listOf(SPORT_GROUP_HINT), trial = trial { copy(group = it) }
         ) { i -> save(st) { it.copy(group = i) } }
-        StudioChoice(SPORT_ROW, SPORT_ROWS, SportHubLogic.rowStyleOf(l.rowStyle).id, OVERVIEW_SPOT, listOf(SPORT_ROW_HINT), trial = trial { copy(rowStyle = it) }) { i -> save(st) { it.copy(rowStyle = i) } }
+        StudioChoice(SPORT_ROW, SPORT_ROWS, SportHubLogic.rowStyleOf(l.rowStyle).id, OVERVIEW_SPOT, listOfNotNull(SPORT_ROW_HINT, SPORT_ROW_NARROW.takeIf { narrow }), trial = trial { copy(rowStyle = it) }) { i -> save(st) { it.copy(rowStyle = i) } }
         StudioHeading(SPORT_IN_ROW)
     }
     val rows = listOf(ROW_HINT)
@@ -237,20 +238,20 @@ private fun sampleModel(now: Long, more: Boolean): TodayModel {
         run(10, "SV Pellworm", "TuS Ahlbeck", "12'", 0, 2, .25, CUP)
         run(11, "BC Norden", "BG Uelsby", "Q4", 84, 88, 1.5, HALL, "Basketball")
         run(12, "TV Cramsted", "BC Wyk", "Q2", 41, 39, .5, HALL, "Basketball")
-        run(13, "EC Frosthagen", "EV Eisbüttel", "P3", 1, 4, 1.25, ICE, "Eishockey")
+        run(13, "EC Frosthagen", "EV Eisbek", "P3", 1, 4, 1.25, ICE, "Eishockey")
         run(14, "EV Dornum", "EC Oldsum", "P1", 0, 0, .25, ICE, "Eishockey")
         run(15, "FC Lunden", "SV Hooge", "54'", 3, 0, 1.0, SAMPLE_LEAGUE)
         run(16, "SV Kappeln", "FC Jever", "9'", 0, 1, .25, SAMPLE_LEAGUE)
         next(17, "SC Birkenau", "SV Quern", 1.0, CUP)
         next(18, "FC Garding", "TSV Tating", 2.0, CUP)
-        next(19, "BC Dünenhof", "TV Hafenkante", 1.5, HALL, "Basketball")
-        next(20, "BG Klinkerhof", "BC Möwensund", 3.0, HALL, "Basketball")
-        next(21, "EC Fehmarn", "EV Schobüll", 2.5, ICE, "Eishockey")
+        next(19, "BC Meldorf", "TV Hafenkante", 1.5, HALL, "Basketball")
+        next(20, "BG Klinkerhof", "BC Brunsholm", 3.0, HALL, "Basketball")
+        next(21, "EC Fehmarn", "EV Rungholt", 2.5, ICE, "Eishockey")
         next(22, "EV Elsfleth", "EC Nordstrand", 4.0, ICE, "Eishockey")
         end(23, "BG Borsfleth", "BC Norden", 97, 112, 3.0, HALL, "Basketball")
         end(24, "EV Husum", "EC Frosthagen", 3, 2, 3.5, ICE, "Eishockey")
-        end(25, "SV Tönning", "FC Garding", 0, 0, 4.5, CUP)
-        end(26, "FC Lunden", "SV Büsum", 2, 1, 5.5, SAMPLE_LEAGUE)
+        end(25, "SV Oland", "FC Garding", 0, 0, 4.5, CUP)
+        end(26, "FC Lunden", "SV Keitum", 2, 1, 5.5, SAMPLE_LEAGUE)
         upcoming.sortBy { it.start }
         finals.sortByDescending { it.start }
     }
@@ -270,7 +271,7 @@ private const val ICE = "Eisliga"
 private fun sampleExtra(m: TodayModel, now: Long): OverviewExtra {
     val shows = listOf(
         SPORT_SAMPLE_CHANNEL to "FC Halvern – SV Grauwacht", "Arena Sport 2" to "TSV Ostermoor – FC Kniephafen", "Deich Sport" to "SC Uferstadt – FC Rantum",
-        "Sport Nord" to "EC Frosthagen – EV Eisbüttel", "Hallen TV" to "BC Norden – BG Uelsby", "Küste Sport" to "FC Lunden – SV Hooge", "Arena Sport 3" to "SV Pellworm – TuS Ahlbeck", "Sport Insel" to "TV Cramsted – BC Wyk"
+        "Sport Nord" to "EC Frosthagen – EV Eisbek", "Hallen TV" to "BC Norden – BG Uelsby", "Lotsen TV" to "FC Lunden – SV Hooge", "Arena Sport 3" to "SV Pellworm – TuS Ahlbeck", "Sport Insel" to "TV Cramsted – BC Wyk"
     ).mapIndexed { i, (channel, show) ->
         SportLogic.Slot(Item("preview|ch$i", Kind.LIVE, channel, null, "", null, ""), EpgEntry(show, "", now - 1800L - i * 300L, now + 3600L), true)
     }
@@ -291,7 +292,7 @@ internal fun HubPreview(hub: HubCtx, tab: SportHubLogic.Tab, layout: SportHubLog
     val base = hubLayout()
     val parts = remember(m, layout, hide, base.per) { m.parts(layout, board, hide, base.per, m.finals.take(3)) }
     val pad = Modifier.padding(horizontal = DS.PageX)
-    val lay = base.fitting(parts, layout.sections)
+    val lay = if (tab == SportHubLogic.Tab.OVERVIEW) base.fitting(parts, layout.sections) else base   // the other tabs always show their groups
     val list = rememberLazyListState()
     val mark = ViewLive.spot.keys.firstOrNull()
     LaunchedEffect(mark, tab, layout) {

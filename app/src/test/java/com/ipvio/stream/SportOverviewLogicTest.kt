@@ -171,7 +171,7 @@ class SportOverviewLogicTest {
         assertEquals(listOf("l4", "l5"), p.exciting)   // l1 is the featured game, l2 stands in "Today for you"
         assertEquals(listOf("l3", "l4", "l5", "l6"), p.live)   // the same list as without the part
         assertEquals(hot(all, listOf("l2", "n1", "n2"), live, emptyList()).live, p.live)
-        assertEquals(listOf(p.exciting, p.live, p.upcoming, p.finals), p.lists(all))
+        assertEquals(listOf(p.exciting, p.live, p.upcoming, p.again, p.finals), p.lists(all))
     }
 
     @Test fun exciting_everyOrderOfTheUser() {

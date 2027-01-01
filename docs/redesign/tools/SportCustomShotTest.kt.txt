@@ -31,7 +31,7 @@ private fun studio(layout: SportHubLogic.Layout? = null, c: android.content.Cont
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
 class SportCusTest : SportShotBase() {
     @Test fun shot() = app(MenuLogic.SPORT, false,
-        "c0" to listOf(W, W, W, W, W), "c1" to page(LAYOUT) + List(ABOVE_TABS) { D } + listOf(W, OK, W, D, W, D, W, W), "c2" to listOf(OK, W, R, W, OK, W, W, W), "c3" to listOf(BACK, W, W, W), items = channels) { seedSport(it); studio(null, it) }
+        "c0" to listOf(W, W, W, W, W), "c0p" to page(LAYOUT), "c1" to List(ABOVE_TABS) { D } + listOf(W, OK, W, D, W, D, W, W), "c2" to listOf(OK, W, R, W, OK, W, W, W), "c3" to listOf(BACK, W, W, W), items = channels) { seedSport(it); studio(null, it) }
 }
 
 /** T-749 (step 4): the arrangements: the marked one in the preview, then the one OK set. */
@@ -128,7 +128,7 @@ class SportSetTabletTest : SportShotBase() {
 /** The longest texts: French. */
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "fr-w960dp-h540dp-land-television-xhdpi")
 class SportCusFrenchTest : SportShotBase() {
-    @Test fun shot() = app(MenuLogic.SPORT, false, "f0" to listOf(W, W, W) + page(GAMES) + listOf(D, W, W), "f1" to listOf(BACK, W, U) + listOf(OK, W, W, W), "f2" to List(ABOVE_PARTS + 4) { D } + listOf(W, W), "f3" to listOf(BACK, W, U, OK, W, W, D, W, W), items = channels) {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "f0" to listOf(W, W, W) + page(GAMES), "f1" to listOf(D, W, W), "f2b" to listOf(BACK, W), "f2p" to listOf(U, OK, W, W), "f2" to List(ABOVE_PARTS + 4) { D } + listOf(W, W), "f3b" to listOf(BACK, W), "f3p" to listOf(U, OK, W, W), "f3" to listOf(D, W, W), "f4b" to listOf(BACK, W), "f4p" to listOf(U, OK, W, W), "f4" to listOf(D, W, W), items = channels) {
         seedSport(it); studio(null, it); General.setLang(it, "fr")
     }
 }
@@ -146,7 +146,7 @@ class SportCusLargeTest : SportShotBase() {
 /** The rows at the end of the rail: line content off. */
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
 class SportCusLinesTest : SportShotBase() {
-    @Test fun shot() = app(MenuLogic.SPORT, false, "z" to listOf(W, W) + page(GAMES) + listOf(D, D, D, D, W, W, W), items = channels) {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "zp" to listOf(W, W) + page(GAMES), "z" to listOf(D, D, D, D, W, W, W), items = channels) {
         seedSport(it); studio(SportHubLogic.Layout(crests = false, channel = false, league = false, yours = false), it)
     }
 }
@@ -198,5 +198,5 @@ class SportCusUkTest : SportShotBase() {
 /** T-745: the row "Exciting now" with its explanation; its part in the preview is marked. */
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
 class SportCusExcitingTest : SportShotBase() {
-    @Test fun shot() = app(MenuLogic.SPORT, false, "cx" to listOf(W, W) + page(PARTS) + List(ABOVE_PARTS + 1) { D } + listOf(W, W, W), items = channels) { seedSport(it); studio(null, it) }
+    @Test fun shot() = app(MenuLogic.SPORT, false, "cxp" to listOf(W, W) + page(PARTS), "cx" to List(ABOVE_PARTS + 1) { D } + listOf(W, W, W), items = channels) { seedSport(it); studio(null, it) }
 }

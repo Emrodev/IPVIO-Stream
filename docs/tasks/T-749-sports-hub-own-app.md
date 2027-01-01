@@ -512,6 +512,78 @@ Fire TV, view "New":
 
 Phone: sideways the list with the pane (first tap chooses, second opens), upright the tiles. Tablet: list with pane, a game opened from it.
 
+## Step 4: critique before the plan (2027-01-01)
+
+Method: design review only (native platform, no detector), visual authority `docs/DESIGN.md`, mode Operate. Pictures of the branch of step 3 drawn by
+`shots.sh`: the rail on a TV at rest, with a picked-up tab, at its last rows, in Ukrainian, on an upright phone and with a hidden overview. Focus and
+scrolling were read in the code, not seen on a device.
+
+**Score: 29 of 40.** Status 3, real world 3, control 4, consistency 3, error prevention 3, recognition 2, efficiency 2, minimalist 3, error recovery 3,
+help 3.
+
+| ID | Level | What | Step 4 |
+|---|---|---|---|
+| C1 | P1 | one rail of about 23 rows: view, 8 tabs, 6 parts, density, start tab, 3 switches; the size is about 18 presses away | `distill`: four pages of 3 to 12 rows |
+| C2 | P1 | the preview has too few games and only one competition: "League", groups and a number per part would hardly show | larger sample for the new view |
+| C3 | P2 | nothing ready-made: whoever wants "live games first" moves and hides six rows one by one | arrangements |
+| C4 | P2 | the list of tabs stands before the rows that change more (size, parts) | the order inside each page |
+| C5 | P2 | "Reset" does not say that it covers everything, also the view | `clarify`: title and line |
+| C6 | P3 | upright phone: the long rail shows three rows at a time below the preview | `adapt`: short pages |
+
+Working well: every change shows at once, undo per step, the picked-up row keeps the cursor, the last tab cannot be hidden.
+
+## Step 4: brief and short plan
+
+- **Job:** make the hub fit one's habits from the sofa and see the effect before leaving. First an arrangement, then single values.
+- **Rail:** "Arrangements", "Layout", "Overview", "Games" as rows with an arrow (`StudioLink`), each opens its page; Back returns to the row it came from.
+  The row "Arrangements" names what is set: an arrangement, "Default" or "Your own choice".
+- **Classic:** the rail has three rows, without "Arrangements". Its pages offer what worked there before: view, size, start tab and tabs; "Today for you"
+  and its six parts; the three switches of the line. The stored values of the new view are kept and ignored.
+
+**Files**
+
+| File | Change |
+|---|---|
+| `SportHubLogic.kt` | the new values with their defaults, optional parts, `offWith`, `moveSection`, `Arrangement`, `arrange`, `arrangementOf` |
+| `SportHubPrefs.kt` | reads, previews and writes five new keys; unknown numbers are the default |
+| `BackupCheckLogic.kt` | type of the five keys; `SettingsReset.kt` needs no change: it applies the default layout, which now includes them |
+| `SportCustomize.kt`, `AppearanceStudio.kt`, `StudioPages.kt`, `StudioRows.kt` | the four pages, the larger sample |
+| `SportOverviewLogic.kt`, `SportRowLogic.kt` | number of games, "Watch again", columns, order by time |
+| `SportUi.kt`, `SportRows.kt`, `SportFrame.kt`, `QuickPanel.kt` | columns, groups, one line, labels of the tabs; `HangingName` becomes a shared component |
+| `SportToday.kt`, `SportMine.kt`, `SportChannels.kt`, `SportSchedule.kt` | the optional parts from elements the hub has already |
+| `DictT749.kt` | new texts in all app languages |
+
+**Stored:** new keys `navLabel`, `cols`, `group`, `rowStyle`, `sectionCount` (numbers, 0 = as before) in `ipvio_sportset`. An optional part has no key of its
+own: it is on only when `sections` names it and `sectionsOff` does not. Earlier versions never wrote its name, so it is off with every stored order, every
+hidden list and every old backup.
+
+**Requests, only while the part is on**
+
+| Part | Source |
+|---|---|
+| "Sports channels now" | the TV guide data the hub reads anyway: no request |
+| "Table" | one request for the standings of one league, the same as on "Favorites", kept for five minutes |
+| "Watch again" | the search of the "Archive" tab over the finished games of today: guide reads from the user's own provider, at most 120 channels, four at a time, kept for ten minutes |
+
+**Focus:** the optional parts are rows of the page like the others: Up and Down step through them, each has one way in and one way out. A tile, a row of the
+table and a game keep the cursor while the data is refreshed; when a game leaves the results for "Watch again", the cursor follows it. With icons the name of the
+marked tab hangs below the line and moves nothing. In the rail Left and Right change a value, Back leaves the page.
+
+## Step 4: decisions for the maintainer to confirm
+
+Step 4 was built on the request of the contributor who runs these sessions. The maintainer has **not** approved the short plan or these answers yet.
+
+1. **Arrangements** set the parts, their order, "Today for you", columns, groups, game row and games per section. They leave the tabs, the start tab, the size, the
+   labels of the tabs and the content of the line alone. They are not offered in "Classic". The way back to the default is "Undo" or "Reset".
+2. **Columns "Automatic" with "One line" means one column:** in two columns two names and a score do not fit next to each other on a TV.
+3. **"Watch again" searches the archive** of the user's provider when the overview opens, only while the part is on (see the table above). "Everything" and "TV guide"
+   switch it on, "Live first" and "My teams" do not.
+4. **The table** shows the league of the first favorite team, then favorite competitions, without favorites the popular ones. Another league is chosen in the head of
+   the table; that choice is not stored.
+5. **Group** counts for the tabs and parts that group by competition today. Its row shows the "Schedule" tab in the preview.
+6. **Icons only:** the chosen tab keeps its name next to the icon, so the page still says where you are.
+7. **Reset** covers all four pages, also the view.
+
 ## Documentation
 
 Step 3: CHANGELOG, B-1171 (and B-351, B-352, B-354, B-355, B-367, B-369, B-371, B-372, B-482, B-1161, B-1168), TESTING T749c, DESIGN.md (content of the tabs), FUNCTIONS.md,

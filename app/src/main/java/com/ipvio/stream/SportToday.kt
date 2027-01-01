@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -165,8 +167,17 @@ internal fun HubToday(feed: SportFeed.State, hub: HubCtx, filter: HubFilter, onS
     val twins = layout.sections.let { s -> s.indexOf(SportHubLogic.Section.EXCITING).let { i -> i >= 0 && s.getOrNull(i + 1) == SportHubLogic.Section.LIVE } }
     // T-749: a result that is found in an archive goes on in "To watch again"
     val heir = rememberCellHeir(keep, cells, { if (twins && it.startsWith("x")) "l" + it.drop(1) else if (it.startsWith("f")) "a" + it.drop(1) else null }) { hub.stay(SportHubLogic.Tab.OVERVIEW) }
+    // T-749: an optional part is found a moment later than the games. When it is the first one, a page that stands at its top stays there instead of
+    // keeping the games in place and the new part out of sight above them
+    val list = rememberLazyListState()
+    val head = if (m != null && parts != null && state == SportStateLogic.Today.GAMES) layout.sections.firstOrNull { if (it == SportHubLogic.Section.CHANNELS) extra.tiles(layout).isNotEmpty() else m.has(it, parts, extra) } else null
+    val headWas = remember { arrayOf(head) }
+    SideEffect {
+        if (head != headWas[0] && head?.optional == true && list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0) list.requestScrollToItem(0)
+        headWas[0] = head
+    }
     Column(Modifier.fillMaxSize()) {   // T-743: room for the line under the list (not indented on purpose)
-    LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(top = hubTop(2.dp), bottom = 20.dp)) {
+    LazyColumn(Modifier.weight(1f).fillMaxWidth(), list, contentPadding = PaddingValues(top = hubTop(2.dp), bottom = 20.dp)) {
         if (state == SportStateLogic.Today.GAMES && service == SportStateLogic.Feed.STALE) item(key = "stale") { Box(pad.padding(bottom = 9.dp)) { HubStaleNotice(leagues) { onRetry() } } }
         // T-404: every part switched off: say so and lead to the studio
         if (layout.sections.isEmpty()) {
