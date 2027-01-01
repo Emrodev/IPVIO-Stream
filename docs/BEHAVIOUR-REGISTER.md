@@ -1435,7 +1435,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Marker: `wrapContentWidth(Alignment.Start, unbounded = true)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `val target = Epg.current(entries) ?: entries.firstOrNull { it.end > nowSec }` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `GuideWindowLogic.leftGoesToChannel(e.start, winStart())` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
-- Marker: `private fun GuideDetailPanel(sel: EpgEntry?, ch: Item?, nowSec: Long, modifier: Modifier)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `private fun GuideDetailPanel(sel: EpgEntry?, ch: Item?, prog: Item?, nowSec: Long, modifier: Modifier)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `fun leftGoesToChannel(showStart: Long, winStart: Long)` in `app/src/main/java/com/ipvio/stream/GuideWindowLogic.kt`
 - Test steps: 1. Play a live channel, open the TV guide. Move Down and Up through ten channels: the time window and the now line stay put. 2. Find a show that started before the window (a film or a match): its block reaches the left edge and its title is readable. 3. Move onto that running show: the window stays at the current time. 4. On a channel name press Right: the running show gets the focus. 5. On the first show in the window press Left: the channel name gets the focus. On a later show Left goes to the show before it. 6. Pick a channel without guide data: the panel shows its name and "No guide data available". 7. Back closes the guide as before (channel, then category, then close). 8. Catch-up: past shows are still reachable with the seek keys (one day back).
 - Status: device tested by the contributor on two Android TV devices (1.5.5 and 1.5.6 builds), Dec 2026. Not tested on Fire TV, a phone or a tablet.
@@ -7863,6 +7863,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-763-guide-return-category.md`.
 - Status: `LiveGuideReturnTest`, key runs with Robolectric; **not device tested**.
 
+### B-1181 TV guide: duplicate channels are one row, as in Live TV (T-764, #695)
+
+- Expected: with "Combine duplicate channels" on, every category of the TV guide shows the qualities of a channel as one row; favorites and own lists keep every entry, as in Live TV. The playing quality takes the place of its row. A row without archive still offers the past shows of a quality that has one. With the setting off every channel shows.
+- Marker: `GuideBundleLogic.rows(b, curId)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `fun rows(bundled: LiveBundleLogic.Result, curId: String` in `app/src/main/java/com/ipvio/stream/GuideBundleLogic.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-764-guide-combine-duplicates.md`.
+- Status: `GuideBundleLogicTest`, key runs with Robolectric; **not device tested**.
+
 ### B-1182 Movies and Series: search inside an opened list (T-765, #696)
 
 - Expected: every opened title list of Movies or Series (a category, a genre, "All movies" and the like) has the tile "Search titles" in the filter row, second after "Sort". OK opens a window with the input of the Live TV search (the app keyboard; the device keyboard with that setting and on touch), the number of titles and "Reset" / "Done". The list behind follows the text. A title stays when every typed word is in its name; case, accents, punctuation and spaces do not matter. The order and the other filters stay. While a search is on, the tile shows the text and a chip stands under the filters; OK on the chip, "Reset" or "Reset filters" ends it. Back in the window closes it and keeps the text. Back from a detail page keeps the search; choosing another category in the "Category" filter or leaving the list ends it. With no hit: "No title in this list matches the search." Nothing is stored. "Sort" stays where Back, Menu and the first Up arrive.
@@ -7961,3 +7969,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `openWebLink(ctx, HelpLinkLogic.NOTEBOOK)` in `app/src/main/java/com/ipvio/stream/HelpUi.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-770-help-notebook.md`.
 - Status: `DictT770Test`, pictures with Robolectric; **not device tested**.
+
+### B-1186 Sports Hub: a channel given to a team, with "Watch" on the team page (T-769, #676)
+
+- Expected: the overview of a team page begins with "Assign channel", also while the details load or when there are none. The window lists channels named like the team first, then the sports channels; a search finds every channel by name or category; OK takes one and closes. Then "Watch" (main button) and "Choose another channel" stand there with the channel name below; "Watch" needs no TV guide entry, and the player's list is the category of the channel. The link stays over restarts and playlist reloads (found again by id and name, by name, or by id and category); when the playlist has no such channel, a line says so with the stored name and "Watch" is not offered. "Remove assignment" in the window removes it. One link per team and sport, per profile, part of backup and sync; "Reset all settings" keeps it. No stream address is stored.
+- Cursor: Down from the tabs reaches the buttons; after the window closes it is on the assign button; when "Watch" goes away under the cursor, that button takes it.
+- Marker: `item(key = "channel") { TeamChannelRow(l, t, hub) }` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Marker: `links.putAll(SportTeamLinkLogic.decode(p.getString("links", "") ?: ""))` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Marker: `.putString("links", SportTeamLinkLogic.encode(links))` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Marker: `SportTeamLinkLogic.resolve(link, hub.live` in `app/src/main/java/com/ipvio/stream/SportTeamChannel.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-769-team-channel.md`.
+- Status: JVM `SportTeamLinkLogicTest`, `DictT769Test`; key runs and pictures with Robolectric (TV, phone width); **not device tested**.

@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -37,7 +38,7 @@ import kotlinx.coroutines.withContext
 // T-769 (#676): a channel of the playlist given to a team for good, and "Watch" on the page of the team.
 
 /** The linked channel as found in the playlist; [channel] null = it is not there. */
-private class TeamChannelFound(val channel: Item?)
+private class TeamChannelFound(val link: SportTeamLinkLogic.Link, val channel: Item?)
 
 /**
  * "Watch" and "Assign channel" on the overview of a team page. "Watch" needs no TV guide entry: these channels mostly have none. A
@@ -50,27 +51,36 @@ internal fun TeamChannelRow(l: SportData.League, t: SportData.Team, hub: HubCtx)
     val key = SportTeamLinkLogic.teamKey(l.sport, t.name)
     val link = SportHubFavs.links[key]
     // Looked up by name too, over the whole playlist: off the main thread
-    val found by produceState<TeamChannelFound?>(null, link, IdentityKey(hub.live)) {
-        value = null
-        if (link != null && hub.live.isNotEmpty()) value = TeamChannelFound(withContext(Dispatchers.Default) {
+    // The last result stays while a reloaded playlist is looked through, so "Watch" does not blink away under the cursor
+    val result by produceState<TeamChannelFound?>(null, link, IdentityKey(hub.live)) {
+        if (link != null && hub.live.isNotEmpty()) value = TeamChannelFound(link, withContext(Dispatchers.Default) {
             SportTeamLinkLogic.resolve(link, hub.live, { it.id }, { it.title }, { it.group })
         })
     }
+    val found = result?.takeIf { it.link == link }
     val channel = found?.channel
     var pick by remember { mutableStateOf(false) }
     val assign = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     val touch = isTouch()
+    // "Watch" can go while the cursor is on it (the playlist no longer has the channel): the cursor takes the button next to it
+    var onWatch by remember { mutableStateOf(false) }
+    LaunchedEffect(channel == null) {
+        if (channel == null && onWatch && !touch) focusSoon(600) { runCatching { assign.requestFocus() }.getOrDefault(false) }
+        if (channel == null) onWatch = false
+    }
     Column(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        KeyRow(Modifier, 9.dp) {
             // The list of the player is the category of the channel, as when it is started from Live TV
-            if (channel != null) HeroButton("Ansehen", AIcon.Play, true, h = HUB_KEY) { hub.play(channel, hub.live.filter { it.group == channel.group }) }
+            if (channel != null) HeroButton("Ansehen", AIcon.Play, true, Modifier.onFocusChanged { if (it.isFocused) onWatch = true }, h = HUB_KEY) {
+                hub.play(channel, hub.live.filter { it.group == channel.group })
+            }
             HeroButton(
                 if (link == null) "Sender zuordnen" else "Anderen Sender wählen", AIcon.Edit, false,
-                Modifier.focusRequester(assign), h = HUB_KEY, showText = true
+                Modifier.focusRequester(assign).onFocusChanged { if (it.isFocused) onWatch = false }, h = HUB_KEY, showText = true
             ) { pick = true }
-            if (channel != null) Text(raw = true, text = channel.title, color = Tok.TextMid, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
+        if (channel != null) Text(raw = true, text = channel.title, color = Tok.TextMid, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (link != null && found != null && channel == null) {
             Text(TEAM_CHANNEL_MISSING, color = Tok.TextLow, fontSize = 13.sp, maxLines = 2)
             Text(raw = true, text = link.name, color = Tok.TextLow, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
