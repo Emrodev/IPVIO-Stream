@@ -1,8 +1,8 @@
 ## UPDATE 2027-01-01 - T-760 Ask IPVIO, plan only (branch claude/ecstatic-galileo-swzdfv)
 
 - Plan written: `docs/tasks/T-760-ask-ipvio.md` (search in the guides inside the app, then AI answers with the user's own key). No code.
-- Open: five decisions of the maintainer; the limits and terms of the AI services must be read on their own pages.
-- Next: approval, then T-760a (open rows of `docs/WEBSITE.md`) and T-760b. Next free: T-761.
+- Approved 2027-01-01, services Gemini, Claude and Groq. Their limits and terms must be read on their own pages.
+- Next: T-760a, T-760b and T-760c in parallel sessions, then T-760d. Next free: T-761, B-1179.
 
 ## UPDATE 2026-12-31 - T-751, option "FFmpeg decoder for H.264 video" (branch feature/t-751-ffmpeg-h264-decoder)
 

@@ -1,6 +1,6 @@
 # T-760 – Ask IPVIO: questions answered inside the app
 
-Working title "Ask IPVIO". Plan only; no code has been written.
+Working title "Ask IPVIO". 
 
 ## Goal
 
@@ -45,27 +45,37 @@ Work through the open rows of `docs/WEBSITE.md` in all ten languages. Can run ne
 | `SettingsHub.kt`, `HelpUi.kt` | Entry next to the existing help |
 | `DictT760.kt` (new) | New texts in all app languages |
 
-### T-760c: AI answer with the user's own key
+### T-760c: AI services and key storage, no UI (next to T-760b)
 
 | File | Reason |
 |---|---|
-| `AskAiLogic.kt` (new, no Android imports) | Builds the request, reads the answer, maps errors (wrong key, limit reached, no network), limits lengths |
-| `AskAi.kt` (new) | One request with OkHttp through the gated client; stores address, model and key like `MdbListApi` |
-| `AskUi.kt`, `SettingsHub.kt`, `ApiKeyLogic.kt` | Provider, key, test button, delete button, notice about the data that is sent |
-| `PhoneImport.kt` | Key entry on the phone page |
+| `AskAiLogic.kt` (new, no Android imports) | Services, request bodies, answers, error kinds (wrong key, limit reached, no network, service error), length limits, removal of addresses with login data |
+| `AskAi.kt` (new) | One OkHttp request through the gated client; stores service, model and one key per service like `MdbListApi` |
 
-- One format first: the OpenAI-compatible chat interface. It covers Groq, OpenRouter, OpenAI and a local Ollama. No new dependency.
-- Groq as the suggested free choice, **after** its limits, terms and model names were read on its own pages. They were not reachable
-  from the planning session. Gemini is left out at first: according to a copy of its terms, apps offered to users in the EEA,
-  Switzerland and the UK may use only the paid services. Whether this covers BYOK is **unverified**.
+- **Gemini, Claude and Groq** can be chosen, each with the user's own key (maintainer decision, 2027-01-01). A key per service is kept; one
+  service is active.
+- Groq and Gemini have an OpenAI-compatible chat interface, Claude has its own Messages API: two formats. To be verified on the pages of
+  the services, like default models, free limits and terms. No new dependency.
+- Gemini: according to a copy of its terms, apps offered to users in the EEA, Switzerland and the UK may use only the paid services.
+  Whether this covers BYOK is **unverified**. The result is reported to the maintainer before a release.
 - One request per question with the three to five best sections. No conversation history at first.
 - The AI is told to answer only from the sections, to keep menu paths as written, to answer briefly in the app language, and to say so
   when the guides hold no answer. When no section is found, no request is sent.
-- Any failure falls back to the section found by T-760b.
+- Returns error kinds, not texts, so it needs no dictionary and shares no file with T-760b.
+
+### T-760d: AI answer on the page (after T-760b and T-760c)
+
+| File | Reason |
+|---|---|
+| `AskUi.kt`, `SettingsHub.kt`, `ApiKeyLogic.kt` | Choice of the service, key, test button, delete button, notice about the data that is sent, answer with the section it used |
+| `PhoneImport.kt` | Key entry on the phone page (new fields on the existing page) |
+| `DictT760d.kt` (new) | New texts in all app languages |
+
+Any failure falls back to the section found by T-760b.
 
 ### Later, not part of this task
 
-A button on error messages that opens the matching section, other API formats, follow-up questions.
+A button on error messages that opens the matching section, other services (OpenRouter, OpenAI, Ollama), follow-up questions.
 
 ## Privacy and security
 
@@ -74,7 +84,7 @@ A button on error messages that opens the matching section, other API formats, f
   device model.
 - The user can type private data into the question. The page warns about it, and addresses with login data are removed before sending.
 - The key and the questions never go into logs, diagnostics or the backup.
-- HTTPS only, except for an address in the local network (Ollama).
+- HTTPS only, to the fixed addresses of the three services.
 - The phone page uses plain HTTP in the local network (known open item). This applies to this key as well.
 - The answer is shown as plain text. Links from the AI are not opened.
 
@@ -83,7 +93,9 @@ A button on error messages that opens the matching section, other API formats, f
 Existing preferences files and keys, `Backup.NAMES`, page names and error codes of the website, existing phone routes, player, playlist
 sources, TV guide. The QR codes stay as they are.
 
-## Decisions for the maintainer
+## Decisions of the maintainer
+
+All five recommendations were accepted on 2027-01-01. Services: Gemini, Claude and Groq.
 
 1. Name and place. Recommendation: "Ask IPVIO" as the first entry of the help page in Settings; no entry in the main menu at first.
 2. Release T-760b on its own first. Recommendation: yes, it helps everyone and shows whether the search is good enough.
@@ -108,7 +120,7 @@ sources, TV guide. The QR codes stay as they are.
 
 - Outdated guides give wrong answers. Countered by T-760a and the sync report.
 - The AI can still be wrong. The section it used stays visible under the answer.
-- Free services change limits, models and terms without notice. Address and model stay editable.
+- Free services change limits, models and terms without notice. The model stays editable.
 - The search may miss everyday wording; the keyword lines of the guides are extended where the test shows gaps.
 - The APK grows by the packed guides (size to be measured).
 
@@ -124,6 +136,8 @@ Not run. No code yet.
 
 ## Status
 
-Needs maintainer approval before implementation (new visible feature, key storage, new network path, phone page).
+Approved by the maintainer on 2027-01-01. Publishing the website (push to `gh-pages`) still needs a separate approval.
 
-planned
+Reserved: B-1177 for T-760b, B-1178 for T-760d. T-760a, T-760b and T-760c run in parallel sessions; T-760d follows.
+
+in progress
