@@ -58,6 +58,11 @@
 - Tests and check scripts run in the cloud session (numbers in the pull request). Android Lint not run. **Not device tested.**
 - Found: `shots.sh` does not compile on `dev` (`AppShotTest.kt.txt` names `MainActivity::class`).
 - Next: the maintainer confirms the decisions; review, device steps of the task file.
+## UPDATE 2027-01-01 - T-759 "Choose picture" crash on phone (branch fix/t-759-profile-picture-crash)
+
+- Fixed: `ProfilePictureDialog` is a window of its own (`docs/tasks/T-759-profile-picture-crash.md`, B-1127).
+- Checked on a phone and a TV emulator; unit tests and debug build in CI. **Not device tested.**
+- Next: review, device steps of B-1127.
 
 ## UPDATE 2026-12-31 - Sports Hub tasks merged into dev (T-742, T-743, T-746, T-747, T-748)
 
