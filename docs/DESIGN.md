@@ -416,7 +416,6 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 | Episode row | `EpisodeRow` (private: extend it there) | `DetailScreen.kt` |
 | Row heading | `SectionHeader` | `Components.kt` |
 | Input field | `Field` | `Ui.kt` |
-| Key of a service with conditions to know before saving (Gemini, T-760d) | `KeyEntry(notice = …)`: the conditions in `DS.Warning` above the help, upright on a phone between name and field | `SettingsHub.kt` |
 | Setting: switch, selection, chip | `ToggleRow`, `SelectRow`, `ChoiceChip` | `SettingsHub.kt` |
 | Box for a control with its text; group surface | `SettingBox`, `Modifier.settingsPanel` | `SettingBox.kt`, `SettingsTabs.kt` |
 | Setting that changes the look (studio page) | `StudioChoice`, `StudioSwitch`, `StudioLink`, `StudioPick` (list one level deeper; with `picture` for the app icons, T-740) | `StudioRows.kt`, `StudioPages.kt`, `AppearanceStudio.kt` |

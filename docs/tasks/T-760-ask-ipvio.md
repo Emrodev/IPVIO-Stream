@@ -1,5 +1,17 @@
 # T-760 – Ask IPVIO: questions answered inside the app
 
+## Status (2027-01-01): AI part removed, guide search kept
+
+- Maintainer decision 2027-01-01: the AI answers with the user's own key (T-760c, T-760d) are removed again. Reason: a key on the
+  user's side is too much effort for the user. The guide search (T-760b, B-1177) stays.
+- Removed: `AskAi.kt`, `AskAiKeys.kt`, `AskAiLogic.kt`, `AskPageLogic.kt`, `DictT760d.kt`, their tests, `docs/redesign/tools/AskAiShotTest.kt.txt`,
+  the tab "Ask Vio" in Settings > API keys, the AI fields on the phone page, the keys in `Config.savePhoneKeys`, the preference `ipvio_askai`
+  (never in a release), behaviour B-1178 and the AI sections of the docs.
+- Kept: `AskUi.kt` (search only), `AskGuide.kt`, `GuideLogic.kt`, `DictT760.kt`, `HelpUi.kt`, B-1177. No network, no key, no AI.
+- Possible future work, not planned: a way to ask the guides that needs no user key. Needs a new decision (CLAUDE.md section 6).
+- The sections below describe the AI plan as it was. They are history, not the state of the app.
+
+
 Working title "Ask IPVIO"; on screen "Ask Vio" since the decision below. 
 
 ## Goal

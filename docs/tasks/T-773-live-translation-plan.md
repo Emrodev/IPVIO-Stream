@@ -16,7 +16,7 @@ subtitles": live channels have none to download. The online subtitle search cove
 | Subtitles | Rendered by the `SubtitleView` of `PlayerView`; only the style is set (`PlayerViewSetup.kt`). The app never reads the cue text. A subtitle delay and an audio delay exist (`PlayerSync`, audio up to 3 s). |
 | Microphone | No `RECORD_AUDIO` permission. Copying the player's own audio needs none. |
 | Speech recognition | Only the system voice search (`VoiceSearch.kt`); its comment says Fire TV gives apps no recognizer. |
-| AI services and keys | "Ask Vio" (T-760) is **not on this branch yet** (`claude/ecstatic-galileo-swzdfv`). It stores Gemini, Claude and Groq keys encrypted in `ipvio_askai`, and sends **text only**, over plain HTTPS requests. Nothing there streams audio. Its consent covers questions about the app, not programme audio or subtitles. |
+| AI services and keys | Removed again on 2027-01-01 (T-760c, T-760d). The app has no AI keys. |
 
 ## What the documentation says
 

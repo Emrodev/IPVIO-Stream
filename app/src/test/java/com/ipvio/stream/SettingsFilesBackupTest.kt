@@ -20,7 +20,6 @@ class SettingsFilesBackupTest {
         "ipvio_trakt" to "Trakt sign-in of this device",
         "ipvio_keys" to "API keys: only sealed with a passphrase, see Backup.exportSync",
         "ipvio_mdblist" to "MDBList key, deliberately not carried (see MdbListApi)",
-        "ipvio_askai" to "keys of the AI services, deliberately not carried (T-760c, see AskAi)",
         "ipvio_profiles" to "carried: Profiles.META, added by Backup.fileNames",
         "ipvio_watchnext" to "what was put on the TV home screen",
         "ipvio_previewrow" to "what was put on the TV home screen",

@@ -27,6 +27,5 @@ class ApiKeyLogicTest {
 
     @Test fun everyServiceHasItsName() {
         assertEquals(listOf("TMDB", "OMDb", "OpenSubtitles", "SubDL", "MDBList"), ApiKeyLogic.SERVICES.map { ApiKeyLogic.name(it) })
-        assertEquals(AskAiLogic.offered().map { it.label }, ApiKeyLogic.AI.map { ApiKeyLogic.name(it) })   // T-760d
     }
 }

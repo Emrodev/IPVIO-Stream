@@ -167,13 +167,11 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
 
     /**
      * API keys typed on the phone: trimmed with [SubSearchLogic.cleanKey]; blank fields are left out (they keep the stored key).
-     * T-760d: the keys of the AI services [ai] come along under their id; the receiver takes them out with [AskAiLogic.phoneKeys].
      */
-    fun toKeys(f: Map<String, String>, ai: List<AskAiLogic.Service> = AskAiLogic.offered()): Map<String, String> =
-        listOf("tmdb", "omdb", "os", "sd", "mdb").associateWith { if (it == "mdb") MdbListLogic.cleanKey(f[it].orEmpty()) else SubSearchLogic.cleanKey(f[it].orEmpty()) }.filterValues { it.isNotEmpty() } +
-            AskAiLogic.phoneKeys(f, ai).mapKeys { it.key.id }
+    fun toKeys(f: Map<String, String>): Map<String, String> =
+        listOf("tmdb", "omdb", "os", "sd", "mdb").associateWith { if (it == "mdb") MdbListLogic.cleanKey(f[it].orEmpty()) else SubSearchLogic.cleanKey(f[it].orEmpty()) }.filterValues { it.isNotEmpty() }
 
-    /** T-219: the stored keys with the ones the phone sent on top; a key the phone did not send keeps its stored value. AI keys never get in (T-760d). */
+    /** T-219: the stored keys with the ones the phone sent on top; a key the phone did not send keeps its stored value. */
     fun mergeKeys(stored: Map<String, String>, got: Map<String, String>): Map<String, String> =
         stored + got.filterKeys { it in setOf("tmdb", "omdb", "os", "sd", "mdb") }.filterValues { it.isNotEmpty() }
 
@@ -185,14 +183,10 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
 <input name="code" inputmode="numeric" maxlength="6" placeholder="${tr(li, "Code vom Fernseher", "Code from the TV")}" required><button type="submit">Open</button></form>
 </body></html>"""
 
-    /** API keys, step 2: one form with all keys ([ai] = the AI services it offers, T-760d). Served only after the code was checked; the verified code travels as a hidden field (digits only), like the edit pages. */
-    fun keysPage(li: Int, code: String, ai: List<AskAiLogic.Service> = AskAiLogic.offered()): String {
+    /** API keys, step 2: one form with all keys. Served only after the code was checked; the verified code travels as a hidden field (digits only), like the edit pages. */
+    fun keysPage(li: Int, code: String): String {
         fun t(a: String, b: String) = tr(li, a, b)
         val verified = code.filter { it.isDigit() }.take(6)
-        val aiFields = if (ai.isEmpty()) "" else "<h1>" + tr(li, AI_TITLE) + "</h1>\n<p>" + tr(li, AI_TERMS) + "</p>\n" + ai.joinToString("") {
-            "<h2>" + it.label + "</h2>" + (AskAiTexts.notice(it)?.let { n -> "<p style=\"border-left:4px solid #F59E0B;padding-left:10px;font-weight:700\">" + tr(li, n) + "</p>" } ?: "") + "<p>" + tr(li, AskAiTexts.help(it)) + "</p><input name=\"" + it.id + "\" placeholder=\"" +
-                tr(li, AI_KEY).replace("{0}", it.label) + "\" autocapitalize=\"off\" autocomplete=\"off\" spellcheck=\"false\">\n"
-        }
         return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IPVIO Stream</title><style>$CSS</style></head><body>
 <h1>${t("API-Schlüssel", "API keys")}</h1>
 <p>${t("Füge die Schlüssel hier ein, z. B. aus der Zwischenablage. Leere Felder lassen den gespeicherten Schlüssel unverändert.", "Paste the keys here, e.g. from the clipboard. Empty fields keep the stored key.")}</p>
@@ -202,7 +196,7 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
 <h2>OpenSubtitles</h2><input name="os" placeholder="${t("OpenSubtitles API-Schlüssel", "OpenSubtitles API key")}" autocapitalize="off" autocomplete="off" spellcheck="false">
 <h2>SubDL</h2><input name="sd" placeholder="${t("SubDL API-Schlüssel", "SubDL API key")}" autocapitalize="off" autocomplete="off" spellcheck="false">
 <h2>MDBList</h2><input name="mdb" placeholder="${t("MDBList API-Schlüssel", "MDBList API key")}" autocapitalize="off" autocomplete="off" spellcheck="false">
-$aiFields<button type="submit">${t("An den Fernseher senden", "Send to TV")}</button></form>
+<button type="submit">${t("An den Fernseher senden", "Send to TV")}</button></form>
 <p>${t("Die Schlüssel gehören nur dir. Gib sie nicht weiter.", "The keys are yours alone. Do not share them.")}</p>
 </body></html>"""
     }

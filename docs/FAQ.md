@@ -281,7 +281,7 @@ Look it up in [TROUBLESHOOTING.md](TROUBLESHOOTING.md), or open **Settings > Hel
 Yes: **Settings > Help > Ask Vio**. Type a question in your own words. The app shows the matching section of its guides, also without internet. It only knows the app.
 
 **Does "Ask Vio" use AI?**
-Only if you want it to. Enter your own key for Gemini, Claude or Groq under **Settings > API keys > Ask Vio**. The service then writes a short answer from the sections the app found, and the section stays below it, because an AI can be wrong. Without a key nothing is sent. What is sent: [PRIVACY.md](PRIVACY.md#answers-from-an-ai-service-optional).
+No. It shows the matching section of the guides that are part of the app, and nothing is sent anywhere.
 
 **The app does not start after an update.**
 Send the crash report (**Settings > Diagnostics > Open on phone**), or the logcat part that starts at "FATAL EXCEPTION", when you report it on Reddit or GitHub.

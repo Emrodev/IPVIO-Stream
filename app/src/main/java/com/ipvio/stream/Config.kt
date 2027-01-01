@@ -84,12 +84,6 @@ object Config {
         // T-354: the MDBList key from the phone goes to its own store (encrypted, never in the keys above)
         // T-602: encrypting and writing it must not hold up the main thread
         got["mdb"]?.let { key -> Thread({ runCatching { MdbListApi.init(c); MdbListApi.saveKey(c, key) } }, "mdb-key").start() }
-        // T-760d: the AI keys go to AskAi only; without a keystore nothing is stored and the TV says so
-        val ai = AskAiLogic.phoneKeys(got)
-        if (ai.isNotEmpty()) Thread({
-            val failed = runCatching { AskAi.saveKeys(c, ai) }.getOrDefault(ai.keys)
-            if (failed.isNotEmpty()) android.os.Handler(android.os.Looper.getMainLooper()).post { AppToast.show(c, Lang.tr(KEY_NOT_STORED), long = true) }
-        }, "ai-key").start()
     }
 
     /** Entered key (for the input field); keys from secrets.properties are not shown. */

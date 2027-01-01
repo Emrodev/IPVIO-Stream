@@ -233,50 +233,6 @@ class PhoneImportTest {
         assertEquals(mapOf("tmdb" to "T2", "mdb" to "M1"), m)
     }
 
-    // T-760d: the AI keys come with the others, but never into the keys that travel in a backup
-    @Test fun toKeys_takesTheAiKeysOfTheOfferedServices() {
-        val form = mapOf("tmdb" to "T1", "gemini" to " AQ.a-1 ", "claude" to "sk-ant_1\r\nX: y", "groq" to " ", "code" to "1234")
-        assertEquals(mapOf("tmdb" to "T1", "gemini" to "AQ.a-1", "claude" to "sk-ant_1X:y"), PhoneImportLogic.toKeys(form, AskAiLogic.offered(gemini = true)))
-        assertEquals(mapOf("tmdb" to "T1", "claude" to "sk-ant_1X:y"), PhoneImportLogic.toKeys(form, AskAiLogic.offered(gemini = false)))
-    }
-
-    @Test fun mergeKeys_neverTakesAnAiKey() {
-        val all = AskAiLogic.Service.entries
-        val got = PhoneImportLogic.toKeys(mapOf("tmdb" to "T1") + all.associate { it.id to "secret" }, all)
-        assertEquals(all.size + 1, got.size)
-        assertEquals(mapOf("tmdb" to "T1", "omdb" to "O1"), PhoneImportLogic.mergeKeys(mapOf("tmdb" to "", "omdb" to "O1"), got))
-    }
-
-    @Test fun keysPage_hasAFieldPerOfferedAiService() {
-        fun fields(ai: List<AskAiLogic.Service>) = PhoneImportLogic.keysPage(0, "1234", ai).let { p -> AskAiLogic.Service.entries.filter { p.contains("name=\"${it.id}\"") } }
-        assertEquals(AskAiLogic.Service.entries.toList(), fields(AskAiLogic.offered(gemini = true)))
-        val with = PhoneImportLogic.keysPage(0, "1234", AskAiLogic.offered(gemini = true))
-        assertTrue("the conditions stand before the field", with.indexOf(AI_GEMINI_NOTICE) in 0 until with.indexOf("name=\"gemini\""))
-        val without = PhoneImportLogic.keysPage(0, "1234", AskAiLogic.offered(gemini = false))
-        assertFalse(without.contains("gemini", ignoreCase = true))
-        assertTrue(without.contains(AI_HELP_GROQ))
-        assertTrue(without.contains(AI_TERMS))
-        // the fields from before stay, and nothing is filled in
-        listOf("tmdb", "omdb", "os", "sd", "mdb").forEach { assertTrue(it, without.contains("name=\"$it\"")) }
-        assertEquals("only the code has a value", 1, Regex("value=").findAll(without).count())
-        assertFalse(PhoneImportLogic.keysPage(0, "1234", emptyList()).contains(AI_TERMS))
-    }
-
-    @Test fun keysRoute_takesAnAiKeyOnlyWithTheCode() {
-        val got = mutableListOf<Map<String, String>>()
-        val pi = PhoneImport { }
-        pi.onKeys = { got.add(it) }
-        assertTrue(pi.start())
-        try {
-            assertTrue(rawRequest(pi.port, "POST /keys", "code=x&claude=k1".toByteArray()).startsWith("HTTP/1.1 403"))
-            assertTrue(got.isEmpty())
-            val answer = rawRequest(pi.port, "POST /keys", "code=${pi.code}&claude=k1".toByteArray())
-            assertTrue(answer.startsWith("HTTP/1.1 200"))
-            assertFalse("the key is never sent back", answer.contains("k1"))
-            assertEquals(mapOf("claude" to "k1"), got.single())
-        } finally { pi.stop() }
-    }
-
     // T-326a: the keys form is served only after the code was typed on the phone
     @Test fun keysLoginPage_showsOnlyTheCodeField() {
         val p = PhoneImportLogic.keysLoginPage(1)

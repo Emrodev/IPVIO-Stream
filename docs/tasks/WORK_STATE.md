@@ -1,3 +1,10 @@
+## UPDATE 2027-01-01 - T-760: AI part of "Ask Vio" removed (branch claude/affectionate-galileo-exdszf)
+
+- Maintainer decision: no AI answers with the user's own key. Removed: T-760c and T-760d code, the key tab, the phone key fields, `ipvio_askai`, B-1178. Kept: the guide search (T-760b, B-1177).
+- Branch was reset to `dev` first; the removal is the only change on top of `dev`.
+- Checks: `behaviour-check.sh` 2812 markers, 0 missing. Gradle was **not run** here (no Android SDK): unit tests and build are **unverified** until CI or the maintainer runs them.
+- Open: none for T-760. Anything about an AI key is off the table until the maintainer decides again.
+
 ## UPDATE 2027-01-01 - T-774 "Exit app" in the menu bar (branch claude/t-774-exit-sidebar)
 
 - The maintainer meant a button in the menu bar for #698, not a row in the settings (T-767). Done: `docs/tasks/T-774-exit-button-menu.md`, B-1184.
