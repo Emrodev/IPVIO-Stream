@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""T-760b: copies the website guides into the app, so "Ask IPVIO" answers offline and matches the installed version.
+"""T-760b: copies the website guides into the app, so "Ask Vio" answers offline and matches the installed version.
 
 The source is _src/<lang>.md on the branch gh-pages; the copy is app/src/main/assets/guide/<lang>.md. Never edit the copy by hand:
 change the guides on the website and run this script again (docs/RELEASE.md).

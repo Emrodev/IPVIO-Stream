@@ -8,7 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-760d: the AI answer on the page "Ask IPVIO", the choice of the service and the switch for Gemini. */
+/** T-760d: the AI answer on the page "Ask Vio", the choice of the service and the switch for Gemini. */
 class AskPageLogicTest {
     private fun hit(title: String, text: String, page: String = "Recording") = GuideSection(title, text, "rewind-record", page, "en")
 

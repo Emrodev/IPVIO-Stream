@@ -424,7 +424,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(18))) {
-                // T-760: "Ask IPVIO" is a page inside Help; the arrow leads back to Help, as the Back key does
+                // T-760: "Ask Vio" is a page inside Help; the arrow leads back to Help, as the Back key does
                 val asking = page == SettingsNav.HELP && AskNav.open
                 SettingsBack(Modifier.focusRequester(backFocus)) { if (asking) AskNav.open = false else go(-1) }
                 // T-440: page title below the hub title size, to leave room for the settings; harden: one line with an ellipsis for long titles

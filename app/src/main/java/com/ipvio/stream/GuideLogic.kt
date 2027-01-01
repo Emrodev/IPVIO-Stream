@@ -7,7 +7,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * One section of the guides as the page "Ask IPVIO" shows it (T-760). [text] is readable plain text without the markup of the
+ * One section of the guides as the page "Ask Vio" shows it (T-760). [text] is readable plain text without the markup of the
  * website. [page] is the page name on the website (`buffering`), it goes into the QR code. [lang] is the language of the text.
  */
 data class GuideSection(

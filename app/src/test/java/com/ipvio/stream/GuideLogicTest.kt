@@ -7,7 +7,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * T-760b: the search of "Ask IPVIO". The questions are in `src/test/resources/guide/questions-<lang>.txt` and were written before the
+ * T-760b: the search of "Ask Vio". The questions are in `src/test/resources/guide/questions-<lang>.txt` and were written before the
  * search existed; every file found there is checked. They run against the real guides of the app.
  */
 class GuideLogicTest {

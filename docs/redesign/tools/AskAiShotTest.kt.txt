@@ -56,7 +56,7 @@ class FakeKeyStore : KeyStoreSpi() {
 class FakeProvider : Provider("AndroidKeyStore", 1.0, "stand-in") { init { put("KeyStore.AndroidKeyStore", FakeKeyStore::class.java.name) } }
 
 /**
- * T-760d: "Ask IPVIO" with an AI answer and Settings > API keys > "Ask IPVIO". The service is a stand-in inside the client, no request
+ * T-760d: "Ask Vio" with an AI answer and Settings > API keys > "Ask Vio". The service is a stand-in inside the client, no request
  * leaves the computer. The key goes through the real storage.
  */
 abstract class AskAiShotBase : AppShotBase() {

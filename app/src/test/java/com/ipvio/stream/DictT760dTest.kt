@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-760d: texts of the AI answers in "Ask IPVIO". */
+/** T-760d: texts of the AI answers in "Ask Vio". */
 class DictT760dTest {
     private val rows = DictT760d.lineSequence().filter { it.isNotBlank() }.map { it.split("¦") }.toList()
     private val holes = Regex("""\{\d}""")

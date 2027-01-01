@@ -2,6 +2,7 @@
 
 - Implemented, no pull request yet; the branch holds T-760b and T-760c as well. `docs/tasks/T-760-ask-ipvio.md` ("T-760d as built", device steps, results), B-1178, TESTING T760d.
 - New: `AskAiKeys.kt`, `AskPageLogic.kt`, `DictT760d.kt`, `docs/redesign/tools/AskAiShotTest.kt.txt`, tests. Changed: `AskUi.kt`, `AskAi.kt`, `AskAiLogic.kt`, `SettingsHub.kt`, `PhoneImport.kt`, `Config.kt`, `ApiKeyLogic.kt`, `SettingsTabLogic.kt`, `Lang.kt`.
+- The helper is called "Vio" on screen (constant `VIO`, trademark check open).
 - Open: **the maintainer decides whether Gemini is offered in the release** (`AskAiLogic.GEMINI_OFFERED`, now on); live calls with a key; device steps; translations not checked by native speakers.
 - Next: review, device steps, pull request into `dev` after the go-ahead.
 

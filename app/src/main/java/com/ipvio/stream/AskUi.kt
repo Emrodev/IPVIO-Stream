@@ -38,7 +38,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
-/** T-760: whether Settings > Help shows the page "Ask IPVIO". The settings header reads it for the title and the back arrow. */
+/** T-760: whether Settings > Help shows the page "Ask Vio". The settings header reads it for the title and the back arrow. */
 internal object AskNav {
     var open by mutableStateOf(false)
     /** Row name for the settings search: Help opens with this page. */
@@ -124,6 +124,7 @@ internal fun AskPage(ctx: Context, field: FocusRequester) {
     }
 
     SettingBox {
+        if (result == null) Text(ASK_HELLO, color = Tok.TextHi, fontSize = DS.TextLead, fontWeight = FontWeight.Bold)
         Hint(if (GuideLogic.langFor(app) == app) ASK_INTRO else if (service == null) ASK_ENGLISH else ASK_AI_ENGLISH)
         if (service != null) Hint(AskAiTexts.named(ASK_AI_NOTE, service))
         Field(

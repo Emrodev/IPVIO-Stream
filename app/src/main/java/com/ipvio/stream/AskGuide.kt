@@ -5,7 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * T-760b: reads the guides of the app (`assets/guide/<lang>.md`) for the page "Ask IPVIO". Only that page calls it, and only it keeps the
+ * T-760b: reads the guides of the app (`assets/guide/<lang>.md`) for the page "Ask Vio". Only that page calls it, and only it keeps the
  * result, so nothing is read at app start and nothing stays in memory afterwards. No network.
  */
 internal object AskGuide {

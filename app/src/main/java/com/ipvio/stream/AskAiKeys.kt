@@ -15,7 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * T-760d: what the tab "Ask IPVIO" of Settings > API keys holds while the page is open: typed keys and models, results of the test.
+ * T-760d: what the tab "Ask Vio" of Settings > API keys holds while the page is open: typed keys and models, results of the test.
  * The keys are stored by [AskAi] only, never in "ipvio_keys".
  */
 internal class AskAiKeys {
@@ -82,7 +82,7 @@ internal fun rememberAskAiKeys(ctx: Context): AskAiKeys {
     return ai
 }
 
-/** Settings > API keys > "Ask IPVIO": which service answers, then one box per service with key, model and what its terms say. */
+/** Settings > API keys > "Ask Vio": which service answers, then one box per service with key, model and what its terms say. */
 @Composable
 internal fun AskAiKeysTab(ctx: Context, ai: AskAiKeys, onDelete: (String) -> (() -> Unit)?, focus: Map<String, FocusRequester>) {
     val services = AskAiLogic.offered()

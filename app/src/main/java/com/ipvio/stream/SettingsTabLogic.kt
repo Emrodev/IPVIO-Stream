@@ -38,7 +38,7 @@ internal object SettingsTabLogic {
     const val FILM_KEYS = "TMDB & OMDb"
     const val SUB_KEYS = "Untertitel"
     const val MDB_KEYS = "MDBList"
-    val API_KEYS = listOf(FILM_KEYS, SUB_KEYS, MDB_KEYS, ASK_TITLE)   // T-760d: AI services of "Ask IPVIO"
+    val API_KEYS = listOf(FILM_KEYS, SUB_KEYS, MDB_KEYS, ASK_TITLE)   // T-760d: AI services of "Ask Vio"
 
     /**
      * Where the tab bar scrolls so that the open tab is on screen, or null while it is. [start] is measured from the

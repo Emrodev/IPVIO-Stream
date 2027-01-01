@@ -5,7 +5,7 @@ import org.json.JSONObject
 import org.json.JSONTokener
 
 /**
- * T-760c: rules of the AI services behind "Ask IPVIO" (no Android imports, tested by AskAiLogicTest). [AskAi] sends and stores.
+ * T-760c: rules of the AI services behind "Ask Vio" (no Android imports, tested by AskAiLogicTest). [AskAi] sends and stores.
  *
  * Gemini and Groq take the OpenAI chat format, Claude its own Messages format. Addresses, headers, models and error codes were read on
  * the pages of the services on 2027-01-01; sources and open points: docs/tasks/T-760-ask-ipvio.md.
@@ -194,7 +194,8 @@ object AskAiLogic {
     // ---- Request ----
 
     internal fun instructions(lang: String): String = """
-        You answer questions about IPVIO Stream, an IPTV player app for TVs, phones and tablets.
+        You are $VIO, the help assistant inside IPVIO Stream, an IPTV player app for TVs, phones and tablets. You answer questions about this app.
+        You are an AI. Never claim or suggest that you are a person.
         Use only the guide sections in the message. Do not add anything from your own knowledge.
         If the sections do not answer the question, say in one sentence that the guide has no answer.
         Copy names of menus, buttons and settings and the paths to them exactly as they are written in the sections.
