@@ -72,7 +72,7 @@ internal class HubFrameSlot {
     var owner: Any? = null
 }
 
-/** The frame around the open tab; null = the view "Classic". */
+/** The frame around the open tab, also known to the pages above the tabs; null = the view "Classic". */
 internal val LocalHubFrame = compositionLocalOf<HubFrameSlot?> { null }
 
 /** Height of a tool in line 1: the same as the sport filter beside it. */

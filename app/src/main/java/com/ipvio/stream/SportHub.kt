@@ -354,6 +354,7 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
     }
     }
     HubFocusRestore(nav)
+    CompositionLocalProvider(LocalHubFrame provides frame) {   // T-749: the lists of games on the pages follow the view too (not indented on purpose)
     nav.stack.forEachIndexed { i, p ->
         key(i, p) {
             when (p) {
@@ -366,6 +367,7 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
                 is HubPage.Search -> SportSearchPage(hub)
             }
         }
+    }
     }
     hub.menuFor?.let { HubGameMenu(it, hub) }
     }

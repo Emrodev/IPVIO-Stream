@@ -140,9 +140,9 @@ internal fun HubToday(feed: SportFeed.State, hub: HubCtx, filter: HubFilter, onS
     val state = SportStateLogic.today(General.sportLive, leagues.size, loading, service, m?.games?.size ?: 0)
     val shows = if (state == SportStateLogic.Today.GAMES || state == SportStateLogic.Today.LOADING) null else rememberSportShows(filter)
     val pad = Modifier.padding(horizontal = DS.PageX)
-    val per = hubColumns()
+    val lay = hubLayout()
     val layout = SportHubPrefs.layout()
-    val cells = if (filter.mine && state == SportStateLogic.Today.GAMES) m?.cells(layout).orEmpty() else emptyList()
+    val cells = if (filter.mine && state == SportStateLogic.Today.GAMES) m?.cells(layout, lay).orEmpty() else emptyList()
     val heir = rememberCellHeir(filter.mine, cells) { hub.stay(SportHubLogic.Tab.OVERVIEW) }
     Column(Modifier.fillMaxSize()) {   // T-743: room for the line under the list (not indented on purpose)
     LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(top = hubTop(2.dp), bottom = 20.dp)) {
@@ -156,7 +156,7 @@ internal fun HubToday(feed: SportFeed.State, hub: HubCtx, filter: HubFilter, onS
             SportStateLogic.Today.GAMES -> {
                 val games = m ?: return@LazyColumn
                 if (layout.sections.none { games.has(it) }) item(key = "custom") { Box(pad) { HubNoParts() } }
-                else todayGames(games, hub, pad, per, layout, heir::modifier)
+                else todayGames(games, hub, pad, lay, layout, heir::modifier)
             }
             SportStateLogic.Today.LOADING -> item(key = "load") { Box(pad) { HubLoading("Lade Spiele …") } }
             SportStateLogic.Today.RESULTS_OFF -> item(key = "off") { Box(pad) { HubResultsOff(ctx) } }
@@ -174,7 +174,7 @@ internal fun HubToday(feed: SportFeed.State, hub: HubCtx, filter: HubFilter, onS
                         else HubEmpty(AIcon.Info, "Heute keine Spiele in deinen Ligen.", "Darunter stehen die nächsten Spiele deiner Teams und Sport aus dem TV-Programm.", "Spielplan öffnen") { hub.schedule() }
                     }
                 }
-                item(key = "teams") { TeamsAround(hub, filter, pad, per) }
+                item(key = "teams") { TeamsAround(hub, filter, pad, lay) }
             }
         }
         if (shows != null) sportNowItems(hub, shows, pad)
@@ -184,13 +184,13 @@ internal fun HubToday(feed: SportFeed.State, hub: HubCtx, filter: HubFilter, onS
 }
 
 /** T-743: ids of the game cells of the overview in the order of the page ([todayGames]). */
-private fun TodayModel.cells(layout: SportHubLogic.Layout): List<String> = layout.sections.flatMap { s ->
+private fun TodayModel.cells(layout: SportHubLogic.Layout, lay: HubLayout): List<String> = layout.sections.flatMap { s ->
     when (s) {
         // The featured card keeps its id when its game changes: the cursor stays on it
         SportHubLogic.Section.FEATURED -> if (top == null) emptyList() else listOf("h") + if (layout.yours) yours.map { "y" + it.key } else emptyList()
-        SportHubLogic.Section.LIVE -> live.take(LIVE_GAMES).map { "l" + it.key }
-        SportHubLogic.Section.UPCOMING -> upcoming.take(NEXT_GAMES).map { "u" + it.key }
-        SportHubLogic.Section.FINALS -> finals.take(NEXT_GAMES).map { "f" + it.key }
+        SportHubLogic.Section.LIVE -> lay.order(live.take(LIVE_GAMES)).map { "l" + it.key }
+        SportHubLogic.Section.UPCOMING -> lay.order(upcoming.take(NEXT_GAMES)).map { "u" + it.key }
+        SportHubLogic.Section.FINALS -> lay.order(finals.take(NEXT_GAMES)).map { "f" + it.key }
         SportHubLogic.Section.NEWS -> emptyList()
     }
 }
@@ -209,7 +209,7 @@ private fun marked(s: SportHubLogic.Section): Modifier = Modifier.studioMark(Vie
 
 /** The parts of the overview, in the user's order. [news] draws the news row (the studio preview has its own, without a request). */
 internal fun LazyListScope.todayGames(
-    m: TodayModel, hub: HubCtx, pad: Modifier, per: Int, layout: SportHubLogic.Layout,
+    m: TodayModel, hub: HubCtx, pad: Modifier, lay: HubLayout, layout: SportHubLogic.Layout,
     cell: (String, Modifier) -> Modifier = { _, mod -> mod },
     news: @Composable (List<SportData.League>, Modifier) -> Unit = { l, p -> HubNewsRow(l, p) }
 ) {
@@ -229,15 +229,15 @@ internal fun LazyListScope.todayGames(
         }
         SportHubLogic.Section.LIVE -> if (m.live.isNotEmpty()) {
             item(key = section.id) { HubHead("Läuft jetzt", marked(section).then(pad), count = m.live.size, top = 8.dp, action = if (m.live.size > LIVE_GAMES) "Alle anzeigen" else null) { hub.go(SportHubLogic.Tab.LIVE) } }
-            hubCells(m.live.take(LIVE_GAMES), per, { "l" + it.key }, pad) { g, mod -> GameCell(g, hub, cell("l" + g.key, mod)) }
+            hubCells(m.live.take(LIVE_GAMES), lay, { "l" + it.key }, pad) { g, mod -> GameCell(g, hub, cell("l" + g.key, mod)) }
         }
         SportHubLogic.Section.UPCOMING -> if (m.upcoming.isNotEmpty()) {
             item(key = section.id) { HubHead("Als Nächstes", marked(section).then(pad), top = 4.dp, action = "Spielplan") { hub.schedule() } }
-            hubCells(m.upcoming.take(NEXT_GAMES), per, { "u" + it.key }, pad) { g, mod -> GameCell(g, hub, cell("u" + g.key, mod)) }
+            hubCells(m.upcoming.take(NEXT_GAMES), lay, { "u" + it.key }, pad) { g, mod -> GameCell(g, hub, cell("u" + g.key, mod)) }
         }
         SportHubLogic.Section.FINALS -> if (m.finals.isNotEmpty()) {
             item(key = section.id) { HubHead("Ergebnisse von heute", marked(section).then(pad), top = 4.dp, action = "Im Archiv ansehen") { hub.schedule(archive = true) } }
-            hubCells(m.finals.take(NEXT_GAMES), per, { "f" + it.key }, pad) { g, mod -> GameCell(g, hub, cell("f" + g.key, mod)) }
+            hubCells(m.finals.take(NEXT_GAMES), lay, { "f" + it.key }, pad) { g, mod -> GameCell(g, hub, cell("f" + g.key, mod)) }
         }
         SportHubLogic.Section.NEWS -> if (m.newsLeagues.isNotEmpty()) item(key = section.id) { Box(marked(section)) { news(m.newsLeagues, pad) } }
     }
@@ -277,13 +277,14 @@ private fun YourGamesPanel(yours: List<SportData.Game>, hub: HubCtx, modifier: M
             Text(if (none) "Noch keine Teams gemerkt" else "Heute keine Spiele deiner Favoriten.", color = Tok.TextLow, fontSize = 13.sp, lineHeight = 17.sp)
             if (none) HubChip("Teams auswählen", null, false, aicon = AIcon.Star, translate = true) { hub.go(SportHubLogic.Tab.TEAMS) }
         }
-        yours.forEach { g -> key(g.key) { HubTodayRow(g, { hub.menu(g) }, cell("y" + g.key, Modifier)) { hub.open(g) } } }
+        @Composable fun row(g: SportData.Game, m: Modifier) = HubTodayRow(g, { hub.menu(g) }, cell("y" + g.key, m)) { hub.open(g) }
+        if (hubBoard()) HubCellPanel(yours) { g, m -> row(g, m) } else yours.forEach { g -> key(g.key) { row(g, Modifier) } }
     }
 }
 
 /** Next games and latest results of the user's teams, from the data of the team pages (at most four teams). */
 @Composable
-private fun TeamsAround(hub: HubCtx, filter: HubFilter, pad: Modifier, per: Int) {
+private fun TeamsAround(hub: HubCtx, filter: HubFilter, pad: Modifier, lay: HubLayout) {
     val favs = SportHubFavs.teamList().filter { it.id.isNotBlank() }.take(4)
     val games by produceState<List<SportData.Game>>(emptyList(), favs.map { it.key }) {
         value = coroutineScope {
@@ -294,14 +295,21 @@ private fun TeamsAround(hub: HubCtx, filter: HubFilter, pad: Modifier, per: Int)
     val shown = SportFilterLogic.filter(SportOnlyMine.apply(filter.mine, games), filter.sports, false, { SportData.sportOf(it) }, { true })
     val next = shown.filter { canRemind(it) }.sortedBy { it.start }.take(6)
     val last = shown.filter { it.state == 2 }.sortedByDescending { it.start }.take(6)
-    val heir = rememberCellHeir(filter.mine, (next + last).map { it.key }) { hub.stay(SportHubLogic.Tab.OVERVIEW) }
+    val heir = rememberCellHeir(filter.mine, (lay.order(next) + lay.order(last)).map { it.key }) { hub.stay(SportHubLogic.Tab.OVERVIEW) }
     Column(pad, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (next.isNotEmpty()) HubHead("Nächste Spiele", top = 4.dp)
-        SportFilterLogic.rows(next, per).forEach { r -> CellRow(r, per, hub, heir) }
+        AroundCells(next, lay, hub, heir)
         HubBeyondGuide(filter.mine, next)
         if (last.isNotEmpty()) HubHead("Letzte Ergebnisse", top = 6.dp)
-        SportFilterLogic.rows(last, per).forEach { r -> CellRow(r, per, hub, heir) }
+        AroundCells(last, lay, hub, heir)
     }
+}
+
+/** The games of one part of [TeamsAround], with the day of each game. */
+@Composable
+private fun AroundCells(games: List<SportData.Game>, lay: HubLayout, hub: HubCtx, heir: CellHeir) {
+    if (lay.board) HubCellColumn(games, lay) { g, m -> GameCell(g, hub, heir.modifier(g.key, m), day = dayNumLabel(g.start)) }
+    else SportFilterLogic.rows(games, lay.per).forEach { r -> CellRow(r, lay.per, hub, heir) }
 }
 
 /** One row of game cells outside a lazy list, with the day of each game. */
@@ -331,12 +339,12 @@ internal fun HubLive(feed: SportFeed.State, hub: HubCtx, filter: HubFilter) {
     val inSport = filter.of(watchable)
     val comps = SportFilterLogic.competitions(inSport, { it.groupName }, { popularity(it) })
     val c = comp?.takeIf { it in comps }
+    val lay = hubLayout()
     val shown = SportFilterLogic.liveOrder(inSport.filter { c == null || it.groupName == c }, { SportHubFavs.isFavGame(it) }, { popularity(it) }, { it.groupName }, { it.start })
-    val per = hubColumns()
     val pad = Modifier.padding(horizontal = DS.PageX)
     // T-603: the game under the cursor ends: the cursor moves to its neighbour. Decided while the old cell is still there
     val cursor = remember { LiveCursor() }
-    val keys = shown.map { it.key }
+    val keys = lay.order(shown).map { it.key }
     val heir = remember(keys) { SportGamePageLogic.heir(cursor.games, keys, cursor.game).also { cursor.games = keys } }
     // T-743: the filter took the last game, the one with the cursor: the cursor goes to the tab
     val lost = remember(keys) { filter.mine && keys.isEmpty() && cursor.game != null }
@@ -372,7 +380,7 @@ internal fun HubLive(feed: SportFeed.State, hub: HubCtx, filter: HubFilter) {
                             "Spielplan öffnen") { hub.schedule() }
                     }
                 }
-                else -> hubCells(shown, per, { "g" + it.key }, pad) { g, mod ->
+                else -> hubCells(shown, lay, { "g" + it.key }, pad) { g, mod ->
                     val seen = mod.onFocusChanged { f -> if (f.hasFocus) cursor.game = g.key else if (cursor.game == g.key) cursor.game = null }
                     GameCell(g, hub, if (g.key == heir) seen.focusRequester(heirFocus) else seen)
                 }
