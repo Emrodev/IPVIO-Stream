@@ -101,6 +101,10 @@ Counted by `SportOverviewLogic.inSight` (960x540, "Compact", only games shown in
 
 In the standard pictures (invented games): "New" 15 without the part, 17 with it; "Classic" 14 with it. So the standard pictures stay at 14 or more.
 
+With soccer the part is there much more often. Picture of a full soccer afternoon (invented: twelve running games, eight of them close from minute 75 on, one of a favorite;
+`SportExcSoccerTest`): four games in the part, **16 different games in "New"**, the last line at the lower edge; **13 in "Classic"**. There the featured game stands in
+"Today for you", "Exciting now" and "On now" as well, and the limit of 14 is only worked out for "New". The standard pictures did not change (15, 17 and 14).
+
 ## Step 1: decisions for the maintainer to confirm
 
 1. The limits of the table above, taken as they are.
