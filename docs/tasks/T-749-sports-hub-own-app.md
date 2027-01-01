@@ -656,8 +656,9 @@ SETTINGS.md, WEBSITE.md.
 ## Test results
 
 Step 4, 2027-01-01: `testDebugUnitTest` 5,481 tests, 0 failed, 3 skipped; `assembleDebug`; the check scripts clean.
-Pictures with a fixed clock, before and after: with the default values the hub is **pixel-identical** in all 24 pictures of the view "New" and all 25 of "Classic" (every tab, phone
-in both directions, tablet, Hebrew, Ukrainian, long names, a weak device); so the overview still shows 16 games and the schedule 20 in "Compact". Only the pages of "Customize Sports Hub" differ, in
+Pictures with a fixed clock, before and after: without a new value chosen the hub is **pixel-identical** in all 24 pictures of the view "New" and all 25 of "Classic" (every tab, phone
+in both directions, tablet, Ukrainian, long names, a weak device, an own order, an empty overview; right-to-left is not among them). Counted in them, 960x540, "Compact": 15 games
+on the overview (limit 14), 22 on the schedule (limit 16). Only the pages of "Customize Sports Hub" differ, in
 "Classic" only the rail and its text, not the preview. Key runs: `SportFocusAgainTest` (new), `SportFocusExcitingTest`, `SportFocusOnceTest`.
 **Not run:** Android Lint, a real device, a real archive, real standings, speed on a weak device, TalkBack.
 
