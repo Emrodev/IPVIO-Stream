@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Live sync, "Profiles" (T-776, T-777, B-1191, B-1192): profile pictures now travel with the names, and Kids profiles are synced with their age, the "unrated" switch and their Live TV channels. A new Kids profile only arrives on a device whose main profile has a PIN; the PIN and the TMDB consent are never sent. Older versions see neither. **Not tested between two devices.**
+- Google Drive, live sync (T-778, B-1193): new button "Sync now".
 - Settings > Profiles > "Rename" (T-775, B-1190): the name is asked in a window. With a remote the name field could not be reached from "Rename", so a profile could not be renamed on a TV. The field is no longer filled with the untranslated default name.
 - Settings > Donate (T-772, B-1189): new donation text, "Support the project", in all 16 languages, and the same text in the README. The links and the QR code are unchanged. The links stand beside the QR code (below it on a phone held upright). Not device tested.
 - Settings > Help (T-770, #699, B-1187): a second QR code next to the help website opens an AI help notebook on NotebookLM, with its address as text (on a phone or tablet a button). It is a Google service, may ask for a Google sign-in, and answers can be wrong. Not device tested.

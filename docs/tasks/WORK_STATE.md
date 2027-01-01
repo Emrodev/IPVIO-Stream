@@ -1,3 +1,8 @@
+## UPDATE 2027-01-02 - live sync of pictures and Kids profiles, "Sync now" (branch fix/t-775-profile-rename, PR 704)
+
+- Done: T-776, T-777, T-778 next to T-775. Task files hold state and risks. T-776 and T-777 wait for the maintainer's approval.
+- **Not tested between two real devices** with Google Drive.
+
 ## UPDATE 2027-01-01 - T-774 "Exit app" in the menu bar (branch claude/t-774-exit-sidebar)
 
 - The maintainer meant a button in the menu bar for #698, not a row in the settings (T-767). Done: `docs/tasks/T-774-exit-button-menu.md`, B-1184.
