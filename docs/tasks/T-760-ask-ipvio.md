@@ -74,6 +74,8 @@ Work through the open rows of `docs/WEBSITE.md` in all ten languages. Can run ne
 
 Any failure falls back to the section found by T-760b.
 
+Gemini: the notice at the key field is visible before a key is saved, also on the phone page (see "What the Gemini terms say").
+
 ### Later, not part of this task
 
 A button on error messages that opens the matching section, other services (OpenRouter, OpenAI, Ollama), follow-up questions.
@@ -113,9 +115,9 @@ purposes, not for consumer use", and no use in an app that "is likely to be acce
   such an app, its user, or both is **unverified**. A search of Google's developer forum showed the same question several times and no binding answer.
 - Read strictly, a key of the free plan may not be used in this app in the EEA, Switzerland and the UK, and the age sentence is a problem for an app
   for families in every country. This is not legal advice.
-- For the maintainer before a release. Recommendation: offer Gemini with a notice at the key field: in these countries only with a
-  key of a project with billing switched on, from 18 years on. The safe choice is to leave Gemini out until Google has answered. The app cannot see whether
-  a key belongs to a paid project.
+- **Decision of the maintainer (2027-01-01): Gemini is offered, with a notice at the key field** (T-760d). The notice says that in the EEA,
+  Switzerland and the UK the key has to belong to a Google project with billing switched on, and that Gemini is for people from 18 years on. The app
+  cannot see whether a key belongs to a paid project, so it can only say so. How Google reads its terms for users' own keys stays unverified.
 - "Not for consumer use" stands in the terms of all three services, so the question of private users is not one of Gemini alone.
 
 ### Unverified
@@ -193,6 +195,7 @@ All five recommendations were accepted on 2027-01-01. Services: Gemini, Claude a
 7. The key is not in a backup file, in the log or in diagnostics.
 8. The page can be used with the remote only, on a phone, and with text at the largest size.
 9. App start does not get slower: the guides are read only when the page opens.
+10. The key field of Gemini shows the notice about billing (EEA, Switzerland, UK) and age before a key is saved, on the TV and on the phone page.
 
 ## Risks
 
@@ -218,7 +221,7 @@ Approved by the maintainer on 2027-01-01. Publishing the website (push to `gh-pa
 
 Reserved: B-1177 for T-760b, B-1178 for T-760d. T-760a, T-760b and T-760c run in parallel sessions; T-760d follows.
 
-- T-760c: implemented on `claude/t-760c-ask-ai-services`, no pull request yet. Nothing calls it until T-760d, so nothing changes for users. Open: what
-  the Gemini terms mean for the release (maintainer).
+- T-760c: implemented on `claude/t-760c-ask-ai-services`, no pull request yet. Nothing calls it until T-760d, so nothing changes for users.
+  Gemini stays in the release with a notice at the key field (maintainer, 2027-01-01).
 
 in progress
