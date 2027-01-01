@@ -174,6 +174,7 @@ Scores, schedules, tables, teams and players come from ESPN, an unofficial sourc
 | Assign a channel to a game | Page of the game | automatic |
 | Only games on your channels | Filter button of the hub: "On my channels" | off |
 | Knockout rounds of a cup or tournament: pairs, both legs, who went through | Page of the competition > **Knockout** | shown once a knockout round has started |
+| Games of seven days in one list: favorites, all competitions or one team | **Sports > Schedule**, key "Day" > "Week" | Day; competitions from TheSportsDB only in "Day" |
 | Hide results (scores of finished games, their game page and the phone remote) | **Settings > Sports Hub** | off |
 | Show one hidden result | **Show result** on the page of the game | – |
 | Finished games from the archive | **Sports > Archive** | – |

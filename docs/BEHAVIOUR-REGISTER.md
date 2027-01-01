@@ -7608,6 +7608,22 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Test steps (**not device tested**): see "Step 2: device steps" in `docs/tasks/T-749-sports-hub-own-app.md`.
 - Status: JVM `SportRowLogicTest`, `SportTouchLogicTest`; key runs and pictures with Robolectric (TV, phone, tablet); **not device tested**.
 
+### B-1173 Sports Hub: week view of the schedule (T-756)
+
+- Expected: the schedule has a key "Day" / "Week" (new view: start of the tools; "Classic": end of the day row). "Week" shows up to seven days from the chosen day below each other, each with a heading and the rows of the day view; never outside 7 days back and 14 ahead. A game of several days stands on each of them; a game stands on the day it is played in the chosen time zone.
+- The day keys are the days of the week and jump to the heading; a day outside it, from the calendar, starts a new week. Changing between "Day" and "Week" keeps the day and the cursor.
+- Default: favorite teams and leagues whose competitions are switched on. Second key: "All competitions" or one favorite team. Without favorites a text and "Show all". Sport filter, "Favorites only", "On my channels" and "Hide results" apply.
+- Days load one after the other, the first at once; stored days are used again; leaving the page stops it; when no league answers, the remaining days are not asked. Days other than the first appear when they are complete, so the cursor stays on its game. Running games of another day are refreshed only while that day is on the screen. TheSportsDB is not asked; a line names its competitions.
+- Back goes to the tab. The chosen day key is always visible in the day row, also right after it was chosen. The day view is unchanged (B-482).
+- Marker: `fun startFor(day: Int, start: Int): Int = if (day in days(start)) start else day` in `app/src/main/java/com/ipvio/stream/SportWeekLogic.kt`
+- Marker: `internal fun ColumnScope.HubWeek(` in `app/src/main/java/com/ipvio/stream/SportWeek.kt`
+- Marker: `partition { it.source == SportSourceLogic.SPORTSDB }` in `app/src/main/java/com/ipvio/stream/SportWeek.kt`
+- Marker: `if (silent == leagues.size)` in `app/src/main/java/com/ipvio/stream/SportWeek.kt`
+- Marker: `HubViewKey(week, show)` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
+- Marker: `withFrameNanos { }   // T-756` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-756-week-view.md`.
+- Status: JVM `SportWeekLogicTest`, `DictT756Test`; key runs and pictures with Robolectric (TV, phone, tablet, both views); **not device tested**.
+
 ### B-1158 Sports Hub: conference, several running games side by side (T-746)
 
 - Expected: on the Live tab of the Sports Hub the key "Conference" is there while at least two running games (under the filter of the hub) have a channel of their own. It opens a window with the running games, score and channel; the suggested games are ticked and numbered (favorites first, then the bigger competition), and the cursor is on "Start". No more games can be ticked than allowed: four, two on a weak device, never more than the known connections of the login minus the channels being recorded; a line says why. With fewer than two free connections the window only offers "Try anyway" (two games). "Start" opens the pictures in the ticked order (two tiles, or the grid for more), the first with sound. No channel is opened twice, also not by holding OK on a tile. Back leads to the Live tab with the cursor on "Conference" and ends all streams. "Multi view" of Live TV (B-078) behaves as before.
