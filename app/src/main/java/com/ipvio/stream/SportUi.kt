@@ -140,10 +140,11 @@ internal fun HubFocusRestore(nav: HubNav) {
     }
 }
 
-/** T-262f (D5) "Remind me" on a game: sets or removes the reminder (about ten minutes before the start) and says which happened. */
+/** T-262f (D5) "Remind me" on a game: sets or removes the reminder ([SportAlerts.leadMin] minutes before the start) and says which happened. */
 internal fun toggleGameReminder(ctx: android.content.Context, g: SportData.Game) {
     val label = if (g.solo) g.title.ifBlank { g.groupName } else g.home.short + " – " + g.away.short
     val on = SportAlerts.toggleReminder(ctx, g.key, g.start, label)
+    if (on) Reminders.askPermission(findActivity(ctx))   // T-758
     AppToast.show(ctx, Lang.tr(if (on) "Erinnerung gesetzt" else "Erinnerung entfernt"))
 }
 

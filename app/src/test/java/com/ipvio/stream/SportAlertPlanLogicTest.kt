@@ -86,4 +86,22 @@ class SportAlertPlanLogicTest {
             p.note("b", emptyList(), ok = false)
         }
     }
+
+    @Test fun gamesAheadStayKnownWhileTheirLeagueIsNotAsked() {
+        val a = SportAlertPlanLogic.Ahead<String, String>()
+        a.begin("s"); a.note("l1", listOf("g1"), ok = true); a.note("l2", listOf("g2"), ok = true)
+        a.begin("s"); a.note("l1", listOf("moved"), ok = true)
+        assertEquals(setOf("moved", "g2"), a.all().toSet())
+        a.note("l2", emptyList(), ok = false)
+        assertEquals("a failed request keeps them", setOf("moved", "g2"), a.all().toSet())
+        a.note("l2", emptyList(), ok = true)
+        assertEquals(listOf("moved"), a.all())
+    }
+
+    @Test fun gamesAheadAreForgottenWhenTheTeamsChange() {
+        val a = SportAlertPlanLogic.Ahead<String, String>()
+        a.begin("s"); a.note("l1", listOf("g1"), ok = true)
+        a.begin("other"); assertEquals(emptyList<String>(), a.all())
+        a.note("l1", listOf("g1"), ok = true); a.reset(); assertEquals(emptyList<String>(), a.all())
+    }
 }

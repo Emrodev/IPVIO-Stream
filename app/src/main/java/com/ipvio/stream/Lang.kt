@@ -151,6 +151,7 @@ object Lang {
         loadT747Texts()  // T-747: running games in the Live TV player
         loadT748Texts()  // T-748: knockout rounds of a competition
         loadT751Texts()  // T-751: FFmpeg decoder for H.264 video
+        loadT758Texts()  // T-758: lead time of the Sports Hub reminders
         loadT742Texts()  // T-742: "Hide results" on the game page
         loadT647Texts()  // T-647: sports of the extra sources
         // 1.4.5: only registered here; I18nCore parses a language the first time it is used (German: never)

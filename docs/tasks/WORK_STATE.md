@@ -18,6 +18,12 @@
 - Tests and check scripts run in the cloud session (numbers in the pull request). Android Lint not run. **Not device tested.**
 - Found: `shots.sh` does not compile on `dev` (`AppShotTest.kt.txt` names `MainActivity::class`).
 - Next: the maintainer confirms the decisions; review, device steps of the task file.
+## UPDATE 2026-12-31 - T-758 reminders of the Sports Hub (branch feature/t-752-reminders)
+
+- Session 3 of the Sports Hub plan: lead time 5, 10, 15 or 30 minutes and notifications with the app closed. `docs/tasks/T-758-sports-reminders.md`, B-1176, TESTING T758.
+- Run here: `testDebugUnitTest` 5,410 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested**; whether Fire TV shows the notification is unverified.
+- Open: `docs/redesign/tools/AppShotTest.kt.txt` still names `MainActivity` (now `AppActivity`), so `shots.sh` does not compile.
+- Next: device steps of the task file.
 
 ## UPDATE 2026-12-31 - Sports Hub tasks merged into dev (T-742, T-743, T-746, T-747, T-748)
 

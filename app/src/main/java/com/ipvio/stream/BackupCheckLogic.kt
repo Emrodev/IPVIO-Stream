@@ -73,7 +73,7 @@ object BackupCheckLogic {
         "ipvio_smartcat" to
             flags("on", "consent", "anime", "kids", "hideAnime", "hideKids", "kidsUnrated", "consentAnime", "consentKids") +
             ints("kidsAge"),
-        "ipvio_sportalerts" to flags("remindersOn", "on", "mini", "mnames", "mtime") + ints("delay", "mpos", "msize", "mlayout"),
+        "ipvio_sportalerts" to flags("remindersOn", "on", "mini", "mnames", "mtime") + ints("delay", "lead", "mpos", "msize", "mlayout"),
         "ipvio_sportleagues" to ints("seed"),
         "ipvio_watchlist" to flags("desc") + ints("hours"),
         "ipvio_sportset" to
