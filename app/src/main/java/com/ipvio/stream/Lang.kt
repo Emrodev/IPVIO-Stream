@@ -161,6 +161,7 @@ object Lang {
         loadT751Texts()  // T-751: FFmpeg decoder for H.264 video
         loadT758Texts()  // T-758: lead time of the Sports Hub reminders
         loadT769Texts()  // T-769: channel of a team
+        loadT772Texts()  // T-772: donation text
         loadT766Texts()  // T-766: move a favorite to any place
         loadT742Texts()  // T-742: "Hide results" on the game page
         loadT756Texts()  // T-756: the week in the schedule of the Sports Hub

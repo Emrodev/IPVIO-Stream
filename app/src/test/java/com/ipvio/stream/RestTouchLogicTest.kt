@@ -57,4 +57,11 @@ class RestTouchLogicTest {
         assertEquals(qrTv, RestTouchLogic.donateQrKey(false))
         assertFalse(RestTouchLogic.donateQrKey(true).contains("Kamera"))
     }
+
+    @Test fun donationClosingLinesAreAFocusStopOnlyWhenTheyDoNotFitATv() {
+        assertFalse(RestTouchLogic.donateClosingFocus(false, 900f, 1080))
+        assertTrue(RestTouchLogic.donateClosingFocus(false, 1200f, 1080))
+        assertFalse(RestTouchLogic.donateClosingFocus(true, 1200f, 1080))
+        assertFalse(RestTouchLogic.donateClosingFocus(false, 1200f, 0))
+    }
 }
