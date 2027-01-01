@@ -77,9 +77,9 @@ CHANGELOG, B-1157, TESTING T745, FUNCTIONS.md, SETTINGS.md, WEBSITE.md.
 
 ## Recorded test data
 
-Shortened scoreboard answers of running games, recorded on 2026-12-31: `app/src/test/resources/espn/running-*.json` (soccer first half
-and half-time; NBA, NHL and college football). Still missing: soccer final phase, extra time and penalties, the last minutes and
-overtime of the other sports, NFL, baseball. No code of the task is written yet; it waits for step 1 of T-749.
+Shortened scoreboard answers of running games, recorded on 2026-12-31 and 2027-01-01: `app/src/test/resources/espn/running-*.json` (soccer first half
+and half-time; NBA, NHL, NFL and college football, also in the fourth quarter). Still missing: soccer final phase, extra time and penalties, the last minutes and
+overtime of basketball and ice hockey, every overtime, baseball. No code of the task is written yet; it waits for step 1 of T-749.
 
 ## Test results
 
