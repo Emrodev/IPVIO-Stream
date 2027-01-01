@@ -92,7 +92,11 @@ Every row was read from a live answer. No value is made up. Only the first examp
 
 | Sport | Situation | `statusName` | `clock` | `period` | `detail` | Seen (UTC) |
 |---|---|---|---|---|---|---|
+| College basketball (men) | break-halftime | `STATUS_HALFTIME` | `0:00` | 1 | `Halftime` | 2027-01-01 00:58 |
+| College basketball (men) | final-phase | `STATUS_IN_PROGRESS` | `4:16` | 2 | `4:16 - 2nd` | 2027-01-01 02:04 |
+| College basketball (men) | last-period-early | `STATUS_IN_PROGRESS` | `18:30` | 2 | `18:30 - 2nd` | 2027-01-01 01:17 |
 | College football | break-end-of-period-1 | `STATUS_END_PERIOD` | `0:00` | 1 | `End of 1st` | 2026-12-31 19:47 |
+| College football | break-end-of-period-1 | `STATUS_IN_PROGRESS` | `0:00` | 1 | `End of 1st` | 2027-01-01 01:10 |
 | College football | break-end-of-period-3 | `STATUS_END_PERIOD` | `0:00` | 3 | `End of 3rd` | 2026-12-31 19:30 |
 | College football | break-end-of-period-3 | `STATUS_IN_PROGRESS` | `0:00` | 3 | `End of 3rd` | 2026-12-31 19:26 |
 | College football | break-halftime | `STATUS_HALFTIME` | `0:00` | 2 | `Halftime` | 2026-12-31 18:45 |
@@ -104,6 +108,12 @@ Every row was read from a live answer. No value is made up. Only the first examp
 | NBA | break-halftime | `STATUS_HALFTIME` | `12:00` | 2 | `Halftime` | 2026-12-31 19:12 |
 | NBA | final-phase | `STATUS_IN_PROGRESS` | `4:46` | 4 | `4:46 - 4th` | 2026-12-31 20:17 |
 | NBA | last-period-early | `STATUS_IN_PROGRESS` | `11:02` | 4 | `11:02 - 4th` | 2026-12-31 19:58 |
+| NFL | break-end-of-period-4 | `STATUS_END_PERIOD` | `0:00` | 4 | `End of 4th` | 2027-01-01 04:22 |
+| NFL | break-halftime | `STATUS_HALFTIME` | `0:00` | 2 | `Halftime` | 2027-01-01 02:43 |
+| NFL | final-after-overtime | `STATUS_FINAL` | `0:00` | 5 | `Final/OT` | 2027-01-01 04:40 |
+| NFL | final-phase | `STATUS_IN_PROGRESS` | `4:41` | 4 | `4:41 - 4th` | 2027-01-01 04:01 |
+| NFL | last-period-early | `STATUS_IN_PROGRESS` | `15:00` | 4 | `15:00 - 4th` | 2027-01-01 03:34 |
+| NFL | overtime | `STATUS_IN_PROGRESS` | `9:52` | 5 | `9:52 - OT` | 2027-01-01 04:25 |
 | NHL | break-end-of-period-1 | `STATUS_END_PERIOD` | `0:00` | 1 | `End of 1st` | 2026-12-31 19:45 |
 | NHL | break-end-of-period-2 | `STATUS_END_PERIOD` | `0:00` | 2 | `End of 2nd` | 2026-12-31 20:41 |
 | NHL | break-end-of-period-2 | `STATUS_IN_PROGRESS` | `0:00` | 2 | `End of 2nd` | 2026-12-31 21:45 |
@@ -117,12 +127,14 @@ Every row was read from a live answer. No value is made up. Only the first examp
   `STATUS_IN_PROGRESS` with `End of 3rd`. The rules must not depend on the status name alone.
 - During a break `period` is the period that just ended.
 - `End of 4th` (NBA) and `End of 3rd` (NHL) also appear: the end of regular time, before an overtime or the final status.
+- Overtime in the NFL: `period` 5, `detail` `9:52 - OT`; the final status reads `Final/OT`.
 - A final NBA game can show `period` 4 with `clock` `12:00`: the clock of a finished game says nothing.
+- Men's college basketball has two halves: half-time has `period` 1, the last period is 2.
 - The clock of a break differs: `0:00`, `0.0` (NBA end of a period) and `12:00` (NBA half-time).
 
 ### Not recorded yet
 
-- Overtime: no sport. NFL and men's college basketball: everything.
+- Overtime: recorded for the NFL only; NBA, NHL, college football and men's college basketball are missing.
 - Soccer (minute 75, stoppage time, extra time, penalties, half-time): no game on 31 December.
 - Baseball: out of season, cannot be recorded before spring 2027.
 
