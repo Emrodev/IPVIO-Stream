@@ -7996,3 +7996,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `const val URL = "https://www.paypal.com/ncp/payment/EUSU4WAGRJNXY"` in `app/src/main/java/com/ipvio/stream/Donate.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-772-donation-text.md`.
 - Status: JVM `DictT772Test`, `RestTouchLogicTest`; pictures and key run with Robolectric (TV, phone upright); **not device tested**.
+
+### B-1190 Settings > Profiles: renaming a profile (T-775)
+
+- Expected: "Rename" opens a window with the name, "Save" and "Cancel"; the cursor is on "Save", Up reaches the name field. A Kids profile asks for the main PIN first when there is one. Back and "Cancel" change nothing. A translated default name saved as shown stays the default and follows the language; an empty name gives the default.
+- Marker: `maxLength = Profiles.MAX_NAME, label = "Name des Profils", ownWindow = true` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `if (ownWindow) AppDialog(onDismiss, content = window)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Test steps: TV: 1. Settings > Profiles > "Rename": Up, OK, type, Done, "Save": the new name shows. 2. "Rename", Back: nothing changes. Phone: 3. The same by touch.
+- Status: JVM `ProfileRenameLogicTest`; window checked on emulators; **not device tested**.

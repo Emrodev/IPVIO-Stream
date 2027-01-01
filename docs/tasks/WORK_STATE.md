@@ -4155,3 +4155,8 @@ Everything is in `docs/tasks/RECAP-2026-12-10.md` (code changes, decisions, rele
   5,105 JVM tests, 0 failed, 3 skipped. No row for `docs/WEBSITE.md`: no page describes this. **Not device tested**; steps in the task file.
 - T-732 (categories page) is on `claude/t-732-live-categories`, T-730/T-731 on `claude/great-gauss-bo4jx5`, T-713 to T-729 in pull request #652.
   All of them add lines to the same documents: keep both sides when merging. Next free: T-734, B-1146.
+
+## UPDATE 2027-01-01 - T-775 "Rename" of a profile with the remote (branch fix/t-775-profile-rename)
+
+- The name is asked in `NameDialog` instead of a field below all profiles. Done: `docs/tasks/T-775-profile-rename-remote.md`, B-1190, T773.
+- Checked on emulators, **not device tested**.
