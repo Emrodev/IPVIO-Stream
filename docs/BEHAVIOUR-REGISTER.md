@@ -3263,7 +3263,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 
 - Expected: finished games that a channel has in its archive carry the mark "Archive" and the channel in the Schedule (T-390, before: a tab of its own). "In the archive only" leaves just those. The archives are searched for past days, for today only while that switch is on. OK opens the page of the game; its main button plays the show from the start.
 - Marker: `fun searchesArchive(day: Int, onlyArchive: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/SportStateLogic.kt`
-- Marker: `private fun rememberArchiveSearch(` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
+- Marker: `internal fun rememberArchiveSearch(` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
 - Marker: `AppNav.archiveShow = h.channel.id to h.show` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Marker: `fun bestShow(` in `app/src/main/java/com/ipvio/stream/SportArchiveLogic.kt`
 - Marker: `else -> HubArchive(hub, filter)` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
@@ -4371,7 +4371,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Expected: Overview, Live, Schedule, Leagues, Teams, Favorites, Channels, Archive in one row; Leagues and Teams are tabs of their own. On a narrow screen or with large text the row scrolls sideways and the chosen tab is in view. OK on a tab opens it; the hub opens on the tab used last, after an app start on the start tab. Back in a tab goes to the chosen tab, then to the menu. Tabs and the parts of the overview are ordered lists with fixed ids.
 - T-749: this order is the default of the view "Classic". Without a stored order the new view has Overview, Live, Schedule, Favorites, Leagues, Teams, Channels, Archive. A stored order, hidden tabs and the start tab apply to both views.
 - Marker: `enum class Tab(val index: Int, val id: String)` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
-- Marker: `enum class Section(val id: String)` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
+- Marker: `enum class Section(val id: String, val optional: Boolean = false)` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
 - Marker: `if (i >= 0 && tabList.layoutInfo.visibleItemsInfo.none { it.index == i }) tabList.scrollToItem(i)` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Test steps: walk through all eight tabs with Right and OK; Down into each, Back returns to its tab, Back again to the menu. Leave the hub on "Teams", open it again. Watch a channel from the hub and press Back: same tab.
 - Status: JVM `SportHubLogicTest`; pictures; not device tested.
@@ -4455,7 +4455,8 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-490 Sports Hub: "Customize Sports Hub" with a live preview (T-404)
 
 - Expected: the pencil key beside the tabs, the button on Settings > Sports Hub and the settings search open the studio: the rail at the side, the real hub smaller beside it with invented games ("Arena Sport 1"), no request to the results service. Each marked row brings its tab or part into view with a ring. "Undo" takes back step by step, "Reset" restores the hub as it comes. Back closes to where it was opened from.
-- T-749: the first row of the rail is "Sports Hub view" ("New", "Classic"); the preview shows the marked value at once.
+- T-749: the first row of the page "Layout" is "Sports Hub view" ("New", "Classic"); the preview shows the marked value at once.
+- T-749 (step 4): the rail has four pages, "Arrangements", "Layout", "Overview" and "Games" (B-1174); "Classic" has the last three. "Reset" covers all of them.
 - Marker: `internal fun openSportStudio(from: Int)` in `app/src/main/java/com/ipvio/stream/SportCustomize.kt`
 - Marker: `internal fun HubPreview(hub: HubCtx, tab: SportHubLogic.Tab, layout: SportHubLogic.Layout)` in `app/src/main/java/com/ipvio/stream/SportCustomize.kt`
 - Marker: `if (preview) return@produceState` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
@@ -7629,7 +7630,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `fun <G> once(` in `app/src/main/java/com/ipvio/stream/SportOverviewLogic.kt`
 - Marker: `fun <G> headingsFit(` in `app/src/main/java/com/ipvio/stream/SportOverviewLogic.kt`
 - Marker: `fun <G> soon(` in `app/src/main/java/com/ipvio/stream/SportOverviewLogic.kt`
-- Marker: `if (once) SportOverviewLogic.once(layout.sections, top, layout.yours, yours, live, upcoming, finals, close, columns)` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Marker: `if (once) SportOverviewLogic.once(layout.sections, top, layout.yours, yours, live, upcoming, finals, close, columns, again, layout.sectionCount)` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
 - Marker: `LaunchedEffect(at) { if (at != null && at != path) { delay(SportLeagueLogic.REST_MS); chosen = at } }` in `app/src/main/java/com/ipvio/stream/SportLeaguePane.kt`
 - Marker: `if (hubBoard() && !narrow && ordered.isNotEmpty()) return HubLeaguePanes(top, other, feed, hub)` in `app/src/main/java/com/ipvio/stream/SportMine.kt`
 - Marker: `SportFilterLogic.todayFirst(all,` in `app/src/main/java/com/ipvio/stream/SportMine.kt`
@@ -7651,7 +7652,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `if (left == 0 || detail.startsWith("End of")) return gap == 0` in `app/src/main/java/com/ipvio/stream/SportTensionLogic.kt`
 - Marker: `EXCITING("exciting")` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
 - Marker: `val close = if (hide || SportHubLogic.Section.EXCITING !in layout.sections) emptyList() else exciting` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
-- Marker: `if (twins && it.startsWith("x")) "l" + it.drop(1) else null` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Marker: `if (twins && it.startsWith("x")) "l" + it.drop(1) else if (it.startsWith("f")) "a" + it.drop(1) else null` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
 - Test steps (**not device tested**): see "Step 1: device steps" in `docs/tasks/T-745-exciting-now.md`.
 - Status: JVM `SportTensionLogicTest`, `SportOverviewLogicTest`, `SportLayoutTest`, `SportGamePageLogicTest`, `DictT745Test`; key runs and pictures with Robolectric (TV, phone, tablet); **not device tested**.
 
@@ -7710,6 +7711,25 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `SpeedLog.milestone("U5", data.byId.size)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `"Start: home snapshot not used: "` in `app/src/main/java/com/ipvio/stream/HomeSnapshotLogic.kt`
 - Test steps (**not device tested**): see step a in `docs/tasks/T-750-instant-home-PLAN.md`.
+
+### B-1174 Sports Hub: customize in four pages, arrangements and optional parts (T-749, step 4)
+
+- Expected: "Customize Sports Hub" opens with "Arrangements", "Layout", "Overview" and "Games". OK opens a page, Back returns to its row, Back again leaves. "Sports Hub view" stands first on "Layout". With "Classic" chosen "Arrangements" is gone and the pages offer only what "Classic" uses; the other values are kept for the view "New".
+- Expected: new choices, all in the view "New" only: "Tab labels" (icon and text, text, icons; with icons the chosen tab keeps its name and the marked one shows it below), "Columns" (automatic, one, two), "Games per section" (automatic, 3, 5, 8), "Group games by" (competition, time, sport), "Game row" (scoreboard, one line). Each shows in the preview while it is marked and after a restart.
+- Expected: **an update changes nothing.** Without a stored value the hub looks as before, and the optional sections "Watch again", "Sports channels now" and "Table" stay off, also with a stored order, hidden sections or an older backup.
+- Expected: "Everything", "Live first", "My teams" and "TV guide" write these values in one go; one "Undo" takes them back. Tabs, start tab, size, tab labels and the content of the game row stay. Nothing says later that an arrangement was used: the row names it only while the values are its values.
+- Expected: an optional section reads nothing while it is off. On: "Sports channels now" uses the TV guide the hub has, "Table" asks for one table, "Watch again" searches the archive of the channels for the finished games of today; a game found there leaves "Today’s results", and the cursor on it goes along. When such a section is the first one and arrives later, the page still begins with it.
+- Expected: on a narrow screen (phone held upright) there is one column and always the scoreboard.
+- Marker: `fun offWith(off: String?, sections: String?): Set<String>` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
+- Marker: `fun arrangementOf(l: Layout): Arrangement?` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
+- Marker: `fun columns(chose: Int, narrow: Boolean, wide: Boolean): Int` in `app/src/main/java/com/ipvio/stream/SportRowLogic.kt`
+- Marker: `navLabel = SportHubLogic.navLabelOf(p.getInt("navLabel", 0)).id` in `app/src/main/java/com/ipvio/stream/SportHubPrefs.kt`
+- Marker: `internal fun SportSetPicks(st: StudioState)` in `app/src/main/java/com/ipvio/stream/SportCustomize.kt`
+- Marker: `if (SportHubLogic.Section.AGAIN in layout.sections && m != null) rememberAgain(` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Marker: `list.firstVisibleItemScrollOffset == 0) list.requestScrollToItem(0)` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Marker: `if (hot && !named) Box(` in `app/src/main/java/com/ipvio/stream/SportFrame.kt`
+- Test steps (**not device tested**): see "Step 4: device steps" in `docs/tasks/T-749-sports-hub-own-app.md`.
+- Status: JVM `SportCustomizeLogicTest`, `SportHubLogicTest`, `SportLayoutTest`, `SportOverviewLogicTest`, `SportHubPreviewTest`, `DictT749Test`; key run `SportFocusAgainTest` and pictures (Robolectric); **not device tested**.
 
 ### B-1154 Sports Hub: "Hide results" hides everything on the game page (T-742)
 

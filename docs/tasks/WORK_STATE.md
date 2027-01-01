@@ -1,3 +1,11 @@
+## UPDATE 2027-01-01 - T-749 step 4, "Customize Sports Hub" in four pages (branch feature/t-749-4-customize, session 12 of 12)
+
+- **Step 4 is built** on top of T-745 step 1 (pull request #690, and through it #688, #686 and #681; merge those first), draft pull request into `dev`, **not device tested**, not merged.
+  Plan, critique (29 before, 31 of 40 after), audit (16 of 20), file list and device steps are in `docs/tasks/T-749-sports-hub-own-app.md`; B-1174, TESTING T749d.
+- New keys in `ipvio_sportset`: `navLabel`, `cols`, `group`, `rowStyle`, `sectionCount`. Optional parts of the overview (`Section.optional`) have no key: see docs/SETTINGS.md before adding another one.
+- With this all four steps of T-749 are built; nothing of it is merged.
+- Open: the maintainer has not approved the plan and the seven answers of step 4 ("decisions for the maintainer to confirm"). Android Lint not run locally, speed not measured.
+
 ## UPDATE 2027-01-01 - T-745 step 1, "Exciting now" on the Sports Hub overview (branch feature/t-745-1-exciting-now, session 11 of 12)
 
 - **Step 1 is built** on top of T-749 step 3 (pull request #688, and through it #686 and #681; merge those first), draft pull request into `dev`, **not device tested**, not merged.

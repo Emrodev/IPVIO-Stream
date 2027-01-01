@@ -178,7 +178,12 @@ Scores, schedules, tables, teams and players come from ESPN, an unofficial sourc
 | Show one hidden result | **Show result** on the page of the game | – |
 | Finished games from the archive | **Sports > Archive** | – |
 | Exciting now: close games in their final phase, below the featured game. For now NBA, NHL and college football, without overtime. Not shown with **Hide results** on | **Sports > Overview**; order and visibility: **Customize Sports Hub** | on |
-| Order, show or hide tabs and sections, first tab, size | **Customize Sports Hub** | **Overview** first |
+| Order, show or hide tabs and sections, first tab, size | **Customize Sports Hub > Layout** and **Overview** | **Overview** first |
+| Arrangements: **Everything**, **Live first**, **My teams** or **TV guide** set sections, columns, groups and game rows in one go | **Customize Sports Hub > Arrangements** | none, view "New" only |
+| Tab labels (icon and text, text, icons), one or two columns | **Customize Sports Hub > Layout** | icon and text, automatic; view "New" only |
+| Games per section (3, 5, 8) | **Customize Sports Hub > Overview** | automatic; view "New" only |
+| More sections of the overview: **Watch again** (finished games of today from the archive of your channels), **Sports channels now**, **Table** | **Customize Sports Hub > Overview** | off; view "New" only |
+| Group games by competition, time or sport; game row as scoreboard or in one line | **Customize Sports Hub > Games** | competition, scoreboard; view "New" only, a narrow screen always shows the scoreboard |
 | View of the hub: "New" with the same two lines on every tab, the games in one panel per competition, every game once on **Overview** and the leagues as a list with games and table, or "Classic" as before | **Settings > Sports Hub > Sports Hub view**, **Customize Sports Hub** | New |
 
 ## Organize and protect

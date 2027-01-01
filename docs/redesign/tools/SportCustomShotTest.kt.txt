@@ -180,7 +180,7 @@ class SportCusWeakTest : SportShotBase() {
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w850dp-h392dp-land-xhdpi")
 class SportCusPhoneTest : SportShotBase() {
-    @Test fun shot() = app(MenuLogic.SPORT, true, "p" to listOf(W, W, W, W), "p1" to page(LAYOUT) + listOf(W, W), items = channels) { seedSport(it); studio(null, it) }
+    @Test fun shot() = app(MenuLogic.SPORT, true, "p" to listOf(W, W, W, W), "p1" to listOf(tap(676, 232), W, W, W), "p2" to listOf(tap(676, 145), W, W, W), items = channels) { seedSport(it); studio(null, it) }
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
@@ -199,4 +199,15 @@ class SportCusUkTest : SportShotBase() {
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
 class SportCusExcitingTest : SportShotBase() {
     @Test fun shot() = app(MenuLogic.SPORT, false, "cxp" to listOf(W, W) + page(PARTS), "cx" to List(ABOVE_PARTS + 1) { D } + listOf(W, W, W), items = channels) { seedSport(it); studio(null, it) }
+}
+
+/** The studio on a phone held upright and on a tablet: the rail, then one of its pages. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w392dp-h850dp-port-xhdpi")
+class SportCusUprightTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, true, "pu" to listOf(W, W, W, W), "pu1" to listOf(tap(300, 305), W, W, W), items = channels) { seedSport(it); studio(null, it) }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w1280dp-h800dp-land-mdpi")
+class SportCusTabletTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, true, "pt" to listOf(W, W, W, W), "pt1" to listOf(tap(1060, 330), W, W, W), items = channels) { seedSport(it); studio(null, it) }
 }
