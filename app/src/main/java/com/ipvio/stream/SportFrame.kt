@@ -44,12 +44,14 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -219,19 +221,30 @@ private fun linePlan(width: Dp): SportFrameLogic.Line {
 /**
  * Tab of the frame: icon and name, the chosen one on the tinted accent surface of the main menu's open entry. [badge] = number of running
  * games. The page tabs inside the hub ([HubTabs]) keep the underline: they are one level below.
+ * T-749 (step 4): the user can choose the name or the icon alone. With icons the chosen tab keeps its name, and the name of another one hangs below it
+ * while it has the cursor, as with the keys at the end of a header.
  */
 @Composable
 private fun FrameTab(t: SportHubLogic.Tab, active: Boolean, badge: String?, req: FocusRequester?, onClick: () -> Unit) {
-    HubKey(
-        onClick, Modifier.height(touchHeight(32.dp)).semantics { selected = active }, fill = if (active) AccentMark.copy(alpha = .16f) else Color.Transparent,
-        req = req, track = req == null, role = Role.Tab
-    ) {
-        val ink = if (LocalHubFocus.current) Color.White else if (active) AccentMark else Tok.TextMid
-        Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TabIcon(t, ink)
-            Text(tabName(t), color = ink, fontSize = 14.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, softWrap = false)
-            if (badge != null) HubLiveBadge(badge)
+    val label = SportHubLogic.navLabelOf(SportHubPrefs.navLabel)
+    val named = active || label != SportHubLogic.NavLabel.ICON
+    val spoken = Lang.tr(tabName(t))
+    val high = touchHeight(32.dp)
+    var hot by remember { mutableStateOf(false) }
+    Box {
+        HubKey(
+            onClick, Modifier.height(high).widthIn(min = high).onFocusChanged { hot = it.isFocused }.semantics { selected = active; if (!named) contentDescription = spoken },
+            fill = if (active) AccentMark.copy(alpha = .16f) else Color.Transparent, req = req, track = req == null, role = Role.Tab
+        ) {
+            val ink = if (LocalHubFocus.current) Color.White else if (active) AccentMark else Tok.TextMid
+            Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (label != SportHubLogic.NavLabel.TEXT) TabIcon(t, ink)
+                if (named) Text(tabName(t), color = ink, fontSize = 14.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                if (badge != null) HubLiveBadge(badge)
+            }
         }
+        // No size of its own, so the other tabs stay where they are
+        if (hot && !named) Box(Modifier.align(Alignment.BottomCenter).layout { m, _ -> m.measure(Constraints()).let { p -> layout(0, 0) { p.place(-p.width / 2, 4.dp.roundToPx()) } } }) { HangingName(tabName(t)) }
     }
 }
 

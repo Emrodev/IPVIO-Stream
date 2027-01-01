@@ -13,16 +13,124 @@ private const val W = android.view.KeyEvent.KEYCODE_F12
 private val toKey = if (LOOK == 1) List(8) { android.view.KeyEvent.KEYCODE_DPAD_RIGHT } else listOf(android.view.KeyEvent.KEYCODE_DPAD_UP, android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
 private const val TV = "de-w960dp-h540dp-land-television-xhdpi"
 
+/** From the first row of the rail into one of its pages; "Classic" has no arrangements, so its rail is one row shorter. */
+private fun page(i: Int) = List(if (LOOK == 1) i - 1 else i) { android.view.KeyEvent.KEYCODE_DPAD_DOWN } + listOf(android.view.KeyEvent.KEYCODE_DPAD_CENTER, W, W)
+private const val LAYOUT = 1
+private const val PARTS = 2
+private const val GAMES = 3
+/** Rows above the parts of the overview and above the tabs on their pages. */
+private val ABOVE_PARTS = if (LOOK == 1) 1 else 2
+private val ABOVE_TABS = if (LOOK == 1) 3 else 5
+
 private fun studio(layout: SportHubLogic.Layout? = null, c: android.content.Context) {
     SportHubPrefs.init(c); if (layout != null) SportHubPrefs.apply(c, layout.copy(look = LOOK))
     openSportStudio(MenuLogic.SPORT)
 }
 
-/** Rest, a row picked up and moved, a tab hidden. */
+/** Rest, a tab picked up and moved, a tab hidden. */
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
 class SportCusTest : SportShotBase() {
     @Test fun shot() = app(MenuLogic.SPORT, false,
-        "c0" to listOf(W, W, W, W, W), "c1" to listOf(D, W, OK, W, D, W, D, W, W), "c2" to listOf(OK, W, R, W, OK, W, W, W), items = channels) { seedSport(it); studio(null, it) }
+        "c0" to listOf(W, W, W, W, W), "c1" to page(LAYOUT) + List(ABOVE_TABS) { D } + listOf(W, OK, W, D, W, D, W, W), "c2" to listOf(OK, W, R, W, OK, W, W, W), "c3" to listOf(BACK, W, W, W), items = channels) { seedSport(it); studio(null, it) }
+}
+
+/** T-749 (step 4): the arrangements: the marked one in the preview, then the one OK set. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportCusSetsTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false,
+        "s0" to listOf(W, W, OK, W, W, W, W), "s1" to listOf(D, W, W, W), "s2" to listOf(D, W, W, W), "s3" to listOf(D, W, W, W), "s4" to listOf(OK, W, W, W), "s5" to listOf(BACK, W, W, W), items = channels) { seedSport(it); studio(null, it) }
+}
+
+/** The page "Layout": what stands on a tab, one column. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportCusLayoutTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false,
+        "l0" to listOf(W, W) + page(LAYOUT) + listOf(W, W), "l1" to listOf(D, R, W, W, W), "l2" to listOf(R, W, W, W), "l3" to listOf(D, R, W, W, W), items = channels) { seedSport(it); studio(null, it) }
+}
+
+/** The page "Overview": games per section, then the optional parts one after the other. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportCusPartsTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false,
+        "o0" to listOf(W, W) + page(PARTS) + listOf(W, W), "o1" to listOf(R, W, W, W), "o2" to listOf(R, R, W, W, W), "o3" to listOf(L, L, L) + List(ABOVE_PARTS + 4) { D } + listOf(W, W, W), "o4" to listOf(R, OK, W, W, W),
+        "o5" to listOf(D, D, OK, W, W, W), "o6" to listOf(D, OK, W, W, W), items = channels) { seedSport(it); studio(null, it) }
+}
+
+/** The page "Games": by time, by sport, one line. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportCusGamesTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false,
+        "m0" to listOf(W, W) + page(GAMES) + listOf(W, W), "m1" to listOf(R, W, W, W), "m2" to listOf(R, W, W, W), "m3" to listOf(D, R, W, W, W), items = channels) { seedSport(it); studio(null, it) }
+}
+
+/** The hub itself with the new values. */
+private fun hub(c: android.content.Context, l: SportHubLogic.Layout) { SportHubPrefs.init(c); SportHubPrefs.apply(c, l.copy(look = LOOK)) }
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportValIconsTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "vi" to listOf(W, W, W), "vi1" to listOf(R, W, R, R, W, W), items = channels) { seedSport(it); hub(it, SportHubLogic.Layout(navLabel = 2, cols = 1)) }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportValTimeTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "vt" to listOf(W, W, W), items = channels) { seedSport(it); hub(it, SportHubLogic.Layout(navLabel = 1, group = 1)); HubMemory.tab = SportHubLogic.Tab.SCHEDULE }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportValSportTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "vs" to listOf(W, W, W), items = channels) { seedSport(it); hub(it, SportHubLogic.Layout(group = 2, sectionCount = 3)) }
+}
+
+/** One line in one column (automatic) and in two; long names and a long cricket score. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportValLineTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "vl" to listOf(W, W, W), items = channels) { seedSport(it); hub(it, SportHubLogic.Layout(rowStyle = 1)); HubMemory.tab = SportHubLogic.Tab.SCHEDULE }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportValLineTwoTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "vl2" to listOf(W, W, W), items = channels) { seedSport(it); seedEdges(); hub(it, SportHubLogic.Layout(rowStyle = 1, cols = 2)); HubMemory.tab = SportHubLogic.Tab.SCHEDULE }
+}
+
+/** The arrangements in the hub with its data: optional parts from the archive, the TV guide and the standings. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportSetAllTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "ha" to listOf(W, W, W), "ha1" to listOf(R, W) + List(11) { D } + listOf(W, W), "ha2" to List(8) { D } + listOf(W, W), items = channels) {
+        seedSport(it, again = true); hub(it, SportHubLogic.arrange(SportHubLogic.Arrangement.EVERYTHING, SportHubLogic.Layout()))
+    }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportSetLiveTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "hl" to listOf(W, W, W), items = channels) { seedSport(it, again = true); hub(it, SportHubLogic.arrange(SportHubLogic.Arrangement.LIVE_FIRST, SportHubLogic.Layout())) }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportSetTeamsTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "ht" to listOf(W, W, W), items = channels) { seedSport(it, again = true); hub(it, SportHubLogic.arrange(SportHubLogic.Arrangement.MY_TEAMS, SportHubLogic.Layout())) }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportSetGuideTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "hg" to listOf(W, W, W), items = channels) { seedSport(it, again = true); hub(it, SportHubLogic.arrange(SportHubLogic.Arrangement.TV_GUIDE, SportHubLogic.Layout())) }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w392dp-h850dp-port-xhdpi")
+class SportSetUprightTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, true, "hu" to listOf(W, W, W), items = channels) { seedSport(it, again = true); hub(it, SportHubLogic.arrange(SportHubLogic.Arrangement.TV_GUIDE, SportHubLogic.Layout(navLabel = 2))) }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w1280dp-h800dp-land-mdpi")
+class SportSetTabletTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, true, "hb" to listOf(W, W, W), items = channels) { seedSport(it, again = true); hub(it, SportHubLogic.arrange(SportHubLogic.Arrangement.MY_TEAMS, SportHubLogic.Layout(navLabel = 2))) }
+}
+
+/** The longest texts: French. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "fr-w960dp-h540dp-land-television-xhdpi")
+class SportCusFrenchTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "f0" to listOf(W, W, W) + page(GAMES) + listOf(D, W, W), "f1" to listOf(BACK, W, U) + listOf(OK, W, W, W), "f2" to List(ABOVE_PARTS + 4) { D } + listOf(W, W), "f3" to listOf(BACK, W, U, OK, W, W, D, W, W), items = channels) {
+        seedSport(it); studio(null, it); General.setLang(it, "fr")
+    }
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
@@ -38,7 +146,7 @@ class SportCusLargeTest : SportShotBase() {
 /** The rows at the end of the rail: line content off. */
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
 class SportCusLinesTest : SportShotBase() {
-    @Test fun shot() = app(MenuLogic.SPORT, false, "z" to listOf(W, W, D, D, D, D, D, D, D, D, D, D, D, D, D, D, D, D, D, D, D, D, W, W, W), items = channels) {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "z" to listOf(W, W) + page(GAMES) + listOf(D, D, D, D, W, W, W), items = channels) {
         seedSport(it); studio(SportHubLogic.Layout(crests = false, channel = false, league = false, yours = false), it)
     }
 }
@@ -72,7 +180,7 @@ class SportCusWeakTest : SportShotBase() {
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w850dp-h392dp-land-xhdpi")
 class SportCusPhoneTest : SportShotBase() {
-    @Test fun shot() = app(MenuLogic.SPORT, true, "p" to listOf(W, W, W, W), items = channels) { seedSport(it); studio(null, it) }
+    @Test fun shot() = app(MenuLogic.SPORT, true, "p" to listOf(W, W, W, W), "p1" to page(LAYOUT) + listOf(W, W), items = channels) { seedSport(it); studio(null, it) }
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
@@ -90,5 +198,5 @@ class SportCusUkTest : SportShotBase() {
 /** T-745: the row "Exciting now" with its explanation; its part in the preview is marked. */
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
 class SportCusExcitingTest : SportShotBase() {
-    @Test fun shot() = app(MenuLogic.SPORT, false, "cx" to listOf(W, W) + List(11) { D } + listOf(W, W, W), items = channels) { seedSport(it); studio(null, it) }
+    @Test fun shot() = app(MenuLogic.SPORT, false, "cx" to listOf(W, W) + page(PARTS) + List(ABOVE_PARTS + 1) { D } + listOf(W, W, W), items = channels) { seedSport(it); studio(null, it) }
 }

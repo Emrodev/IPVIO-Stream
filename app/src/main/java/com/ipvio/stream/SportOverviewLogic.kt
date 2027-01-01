@@ -46,10 +46,10 @@ object SportOverviewLogic {
     const val NEXT = 8
 
     /** T-749: the games of the overview, part by part. [yours] null = no "Today for you". [running] = all running games, [moreLive] = some of them stand nowhere on the page. */
-    class Parts<G>(val top: G?, val yours: List<G>?, val live: List<G>, val upcoming: List<G>, val finals: List<G>, val running: Int, val moreLive: Boolean, val exciting: List<G> = emptyList()) {
+    class Parts<G>(val top: G?, val yours: List<G>?, val live: List<G>, val upcoming: List<G>, val finals: List<G>, val running: Int, val moreLive: Boolean, val exciting: List<G> = emptyList(), val again: List<G> = emptyList()) {
         /** The lists of games in the order of the page. */
         fun lists(order: List<SportHubLogic.Section>): List<List<G>> = order.mapNotNull {
-            when (it) { SportHubLogic.Section.EXCITING -> exciting; SportHubLogic.Section.LIVE -> live; SportHubLogic.Section.UPCOMING -> upcoming; SportHubLogic.Section.FINALS -> finals; else -> null }
+            when (it) { SportHubLogic.Section.EXCITING -> exciting; SportHubLogic.Section.LIVE -> live; SportHubLogic.Section.UPCOMING -> upcoming; SportHubLogic.Section.AGAIN -> again; SportHubLogic.Section.FINALS -> finals; else -> null }
         }
         /** Games on the card and beside it. */
         val beside: Int get() = (if (top == null) 0 else 1) + yours.orEmpty().size
@@ -63,23 +63,27 @@ object SportOverviewLogic {
      *
      * T-745: the games of [exciting] also stand in [live], the one exception, so nothing jumps there when a game gets close. Four of them, or two
      * (one line) when the page would fall below [MIN_GAMES] different games with four; one column has no such limit.
+     *
+     * T-749 (step 4): [again] = finished games the user can watch from the start; the results leave them out, also when they stand above. [count] = games
+     * per part the user chose, 0 = automatic.
      */
     fun <G> once(
         order: List<SportHubLogic.Section>, top: G?, withYours: Boolean, yours: List<G>, live: List<G>, upcoming: List<G>, finals: List<G>,
-        exciting: List<G> = emptyList(), columns: Int = 2, key: (G) -> String
+        exciting: List<G> = emptyList(), columns: Int = 2, again: List<G> = emptyList(), count: Int = 0, key: (G) -> String
     ): Parts<G> {
-        val full = onceWith(order, top, withYours, yours, live, upcoming, finals, exciting, EXCITING, key)
-        if (full.exciting.size <= 2 || columns < 2) return full
-        fun count(p: Parts<G>) = inSight(p.lists(order), p.beside, false) { "" }
-        val n = count(full)
+        fun with(most: Int) = onceWith(order, top, withYours, yours, live, upcoming, finals, exciting, most, again, count, key)
+        val full = with(if (count > 0) minOf(EXCITING, count) else EXCITING)
+        if (full.exciting.size <= 2 || columns < 2 || count > 0) return full
+        fun games(p: Parts<G>) = inSight(p.lists(order), p.beside, false) { "" }
+        val n = games(full)
         if (n >= MIN_GAMES) return full
-        return onceWith(order, top, withYours, yours, live, upcoming, finals, exciting, 2, key).takeIf { count(it) > n } ?: full
+        return with(2).takeIf { games(it) > n } ?: full
     }
 
-    /** [once] with at most [most] games in "Exciting now". */
+    /** [once] with at most [most] games in "Exciting now" and [count] in every other part (0 = [LIVE] and [NEXT]). */
     private fun <G> onceWith(
         order: List<SportHubLogic.Section>, top: G?, withYours: Boolean, yours: List<G>, live: List<G>, upcoming: List<G>, finals: List<G>,
-        exciting: List<G>, most: Int, key: (G) -> String
+        exciting: List<G>, most: Int, again: List<G>, count: Int, key: (G) -> String
     ): Parts<G> {
         val seen = HashSet<String>()
         val card = top?.takeIf { SportHubLogic.Section.FEATURED in order }
@@ -95,7 +99,9 @@ object SportOverviewLogic {
         var mine: List<G>? = null
         var on = emptyList<G>()
         var next = emptyList<G>()
+        var rerun = emptyList<G>()
         var done = emptyList<G>()
+        val most8 = if (count > 0) count else NEXT
         var more = false
         for (s in order) when (s) {
             SportHubLogic.Section.FEATURED -> if (card != null && withYours) mine = take(yours.filter { key(it) !in shared }, YOURS).takeIf { it.isNotEmpty() || yours.isEmpty() }
@@ -104,12 +110,16 @@ object SportOverviewLogic {
                 hot = exciting.filter { key(it) !in seen || key(it) in onLive }.take(most)
                 hot.mapTo(shared, key)
             }
-            SportHubLogic.Section.LIVE -> { on = take(live, LIVE); more = live.any { key(it) !in seen } }
-            SportHubLogic.Section.UPCOMING -> next = take(upcoming, NEXT)
-            SportHubLogic.Section.FINALS -> done = take(finals, NEXT)
-            SportHubLogic.Section.NEWS -> Unit
+            SportHubLogic.Section.LIVE -> { on = take(live, if (count > 0) count else LIVE); more = live.any { key(it) !in seen } }
+            SportHubLogic.Section.UPCOMING -> next = take(upcoming, most8)
+            SportHubLogic.Section.AGAIN -> rerun = take(again, most8)
+            SportHubLogic.Section.FINALS -> {
+                val kept = if (SportHubLogic.Section.AGAIN in order) again.map(key).filter { it !in seen }.take(most8).toSet() else emptySet()
+                done = take(finals.filter { key(it) !in kept }, most8)
+            }
+            SportHubLogic.Section.CHANNELS, SportHubLogic.Section.TABLE, SportHubLogic.Section.NEWS -> Unit
         }
-        return Parts(card, mine, on, next, done, live.size, more, hot)
+        return Parts(card, mine, on, next, done, live.size, more, hot, rerun)
     }
 
     /** B-482: so many different games stand on the overview on a 960x540 TV in the size "Compact", if there are so many. */

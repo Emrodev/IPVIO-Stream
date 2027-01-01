@@ -84,7 +84,7 @@ internal class ArchiveSearch(val running: Boolean, val channels: Boolean)
  * ([offset] to today) before the longest archive of the playlist is not searched either. [pool] = the channels of [rememberArchivePool].
  */
 @Composable
-private fun rememberArchivePool(hub: HubCtx): List<Item>? {
+internal fun rememberArchivePool(hub: HubCtx): List<Item>? {
     val live = hub.live
     val catchupVersion = Catchup.version
     val ready = SportWatch.sportReady
@@ -96,7 +96,7 @@ private fun rememberArchivePool(hub: HubCtx): List<Item>? {
 }
 
 @Composable
-private fun rememberArchiveSearch(hub: HubCtx, pool: List<Item>?, offset: Int, games: List<SportData.Game>, run: Boolean): ArchiveSearch {
+internal fun rememberArchiveSearch(hub: HubCtx, pool: List<Item>?, offset: Int, games: List<SportData.Game>, run: Boolean): ArchiveSearch {
     val live = hub.live
     val catchupVersion = Catchup.version
     val ended = games.filter { SportArchiveLogic.isCandidate(it.state, statusKind(it)) }

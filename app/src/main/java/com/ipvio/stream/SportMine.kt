@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -91,8 +92,7 @@ internal fun HubMine(feed: SportFeed.State, hub: HubCtx, filter: HubFilter) {
     // T-321g: the page padding sits on the items (not in the list), so a card at the edge is not cut
     val pad = Modifier.padding(horizontal = DS.PageX)
     fun day(g: SportData.Game): String? = if (SportLogic.startsIn(1, g.start, nowSec, zone)) null else dayNumLabel(g.start)
-    val favLeagues = SportFilterLogic.yourLeagues(SportHubFavs.leagues.filter { p -> SportData.LEAGUES.any { it.path == p } }, SportData.POPULAR.mapNotNull { n -> SportData.league(n)?.path })
-        .mapNotNull { p -> SportData.LEAGUES.firstOrNull { it.path == p } }.filter { SportFilterLogic.matchesSport(sports, it.sport) }
+    val favLeagues = favoriteLeagues(sports)
     val tables = (if (board) teamsShown.mapNotNull { f -> SportData.LEAGUES.firstOrNull { it.path == f.path } }.take(1) else emptyList()).plus(favLeagues.take(8)).distinctBy { it.path }
     val lay = hubLayout()
     val keep = filter.mine || board
@@ -184,13 +184,21 @@ private fun MyLeagues(leagues: List<SportData.League>, tables: List<SportData.Le
     }
 }
 
-/** Table of one of [leagues] with the choice of the league in its head; [max] rows, then a link to the whole table. */
+/** The user's competitions under the sport filter, without any the popular ones ([SportFilterLogic.yourLeagues]). */
+internal fun favoriteLeagues(sports: Set<String>): List<SportData.League> =
+    SportFilterLogic.yourLeagues(SportHubFavs.leagues.filter { p -> SportData.LEAGUES.any { it.path == p } }, SportData.POPULAR.mapNotNull { n -> SportData.league(n)?.path })
+        .mapNotNull { p -> SportData.LEAGUES.firstOrNull { it.path == p } }.filter { SportFilterLogic.matchesSport(sports, it.sport) }
+
+/**
+ * Table of one of [leagues] with the choice of the league in its head; [max] rows, then a link to the whole table. [wide] = it has the whole width (overview).
+ * [sample] = the invented table of the studio preview: nothing is loaded.
+ */
 @Composable
-private fun LeagueTable(leagues: List<SportData.League>, max: Int, hub: HubCtx, modifier: Modifier) {
+internal fun LeagueTable(leagues: List<SportData.League>, max: Int, hub: HubCtx, modifier: Modifier, wide: Boolean = false, sample: SportStandings.Group? = null) {
     var chosen by remember { mutableStateOf<String?>(null) }
     val path = SportFilterLogic.chosenLeague(leagues.map { it.path }, chosen)
     val l = leagues.firstOrNull { it.path == path } ?: return
-    val groups by produceState<List<SportStandings.Group>?>(null, path) { value = null; value = SportStandings.fetch(l) }
+    val groups by produceState<List<SportStandings.Group>?>(null, path) { value = null; value = if (sample != null) listOf(sample) else SportStandings.fetch(l) }
     val grp = groups.orEmpty().firstOrNull()
     Column(modifier) {
         Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -198,12 +206,12 @@ private fun LeagueTable(leagues: List<SportData.League>, max: Int, hub: HubCtx, 
             HubDropdown("", l.name, leagues.map { it.name }, leagues.indexOf(l), active = false, height = 28.dp) { chosen = leagues[it].path }
         }
         when {
-            groups == null -> HubLoading()
+            groups == null -> Box(if (wide) Modifier.heightIn(min = (24 + 36 * max).dp) else Modifier) { HubLoading() }   // the parts below it do not jump
             grp == null -> Text("Keine Tabelle verfügbar.", color = Tok.TextLow, fontSize = 13.sp, modifier = Modifier.padding(12.dp))
             else -> {
                 val open: ((SportData.Team) -> Unit)? = if (l.kind == SportData.KIND_TEAM) ({ t: SportData.Team -> hub.nav.open(HubPage.Team(l, t)) }) else null
-                HubStandingsHead(grp)
-                grp.rows.take(max).forEachIndexed { i, r -> HubStandingsRow(r, i, grp.cols.size, false, open) }
+                HubStandingsHead(grp, wide)
+                grp.rows.take(max).forEachIndexed { i, r -> HubStandingsRow(r, i, grp.cols.size, false, open, wide) }
                 if (grp.rows.size > max || groups.orEmpty().size > 1) HubMore("Ganze Tabelle") { hub.nav.open(HubPage.League(l, "Tabelle")) }
             }
         }

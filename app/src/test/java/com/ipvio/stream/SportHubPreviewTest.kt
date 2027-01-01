@@ -15,9 +15,10 @@ class SportHubPreviewTest {
         assertEquals(before, SportHubPrefs.layout())
     }
 
-    @Test fun viewDensityAndStartTabOfferATrial() {
+    @Test fun everyChoiceOffersATrial() {
         val src = File("src/main/java/com/ipvio/stream/SportCustomize.kt").readText()
-        assertEquals(3, Regex("trial = \\{ v, i -> v\\.copy\\(hub = ").findAll(src).count())
+        assertEquals(Regex("StudioChoice\\(").findAll(src).count(), Regex("trial = trial \\{").findAll(src).count())
+        assertEquals(8, Regex("trial = trial \\{").findAll(src).count())
         assert(File("src/main/java/com/ipvio/stream/StudioValues.kt").readText().contains("SportHubPrefs.preview(hub)"))
     }
 }

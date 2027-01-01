@@ -14,7 +14,7 @@ class SportLayoutTest {
         val l = Layout()
         assertEquals(SportHubLogic.Look.NEW.id, l.look)
         assertEquals(SportHubLogic.NEW_TABS, l.tabs)
-        assertEquals(SportHubLogic.SECTIONS, l.sections)
+        assertEquals(SportHubLogic.SECTIONS.filter { !it.optional }, l.sections)
         assertEquals(Tab.OVERVIEW, l.startTab)
         assertEquals(SportHubLogic.Density.COMPACT, SportHubLogic.densityOf(l.density))
         assertTrue(l.yours && l.crests && l.channel && l.league)
@@ -55,12 +55,12 @@ class SportLayoutTest {
     @Test fun aStoredOrderIsRead() {
         val text = Tab.entries.reversed().joinToString(",") { it.id }
         assertEquals(Tab.entries.reversed(), SportHubLogic.tabOrder(text))
-        assertEquals(listOf(Section.NEWS, Section.FEATURED, Section.EXCITING, Section.LIVE, Section.UPCOMING, Section.FINALS), SportHubLogic.sectionOrder("news,featured,exciting,live,upcoming,finals"))
+        assertEquals(listOf(Section.NEWS, Section.FEATURED, Section.EXCITING, Section.LIVE, Section.UPCOMING, Section.FINALS), Layout(sectionOrder = SportHubLogic.sectionOrder("news,featured,exciting,live,upcoming,finals")).sections)
     }
 
     /** T-745: an order or a backup stored before "Exciting now" keeps its order; the new part stands behind the featured game. */
     @Test fun anOrderWithoutExcitingNowKeepsItsOrder() {
-        assertEquals(listOf(Section.LIVE, Section.NEWS, Section.FEATURED, Section.EXCITING, Section.FINALS, Section.UPCOMING), SportHubLogic.sectionOrder("live,news,featured,finals,upcoming"))
+        assertEquals(listOf(Section.LIVE, Section.NEWS, Section.FEATURED, Section.EXCITING, Section.FINALS, Section.UPCOMING), Layout(sectionOrder = SportHubLogic.sectionOrder("live,news,featured,finals,upcoming")).sections)
         assertEquals(setOf("exciting"), SportHubLogic.sectionsOff("exciting"))
     }
 
@@ -102,7 +102,7 @@ class SportLayoutTest {
     }
 
     @Test fun sectionsSwitchedOffAreLeftOut() {
-        val l = Layout(sectionOrder = SportHubLogic.sectionOrder("news,featured"), sectionsOff = setOf("live", "finals"))
+        val l = Layout(sectionOrder = SportHubLogic.sectionOrder("news,featured"), sectionsOff = SportHubLogic.OPTIONAL + setOf("live", "finals"))
         assertEquals(listOf(Section.NEWS, Section.FEATURED, Section.EXCITING, Section.UPCOMING), l.sections)
         assertTrue(Layout(sectionsOff = Section.entries.map { it.id }.toSet()).sections.isEmpty())
     }

@@ -19,7 +19,7 @@ class SportHubLogicTest {
     @Test fun startTabsOfTheAreaVersionOpenAFittingTab() =
         assertEquals(listOf("overview", "schedule", "favorites", "channels"), listOf(0, 2, 5, 6).map { t(it).id })
 
-    @Test fun sectionsOfTheOverviewHaveFixedIds() = assertEquals(listOf("featured", "exciting", "live", "upcoming", "finals", "news"), SportHubLogic.SECTIONS.map { it.id })
+    @Test fun sectionsOfTheOverviewHaveFixedIds() = assertEquals(listOf("featured", "exciting", "live", "upcoming", "again", "finals", "channels", "table", "news"), SportHubLogic.SECTIONS.map { it.id })
 
     /** All 256 stored combinations: exactly the hidden tabs are gone, and one tab always stays. */
     @Test fun everyStoredHiddenSetMapsToTheRightTabs() {
