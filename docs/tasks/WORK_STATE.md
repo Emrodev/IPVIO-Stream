@@ -18,7 +18,8 @@
 
 - Built: `AskAiLogic.kt`, `AskAi.kt` (new), tests `AskAiLogicTest.kt`, `AskAiSendTest.kt`, line in `SettingsFilesBackupTest.kt`. New file `ipvio_askai`. No pull request yet.
 - Findings on the three services, functions for T-760d and test results: `docs/tasks/T-760-ask-ipvio.md`.
-- Open: the maintainer decides what the Gemini terms mean for the release; live calls with a key and the keystore are not tested.
+- Decided by the maintainer: Gemini is offered with a notice at the key field (billing in the EEA, Switzerland and the UK, from 18 years on); T-760d builds it.
+- Open: live calls with a key and the keystore are not tested.
 - Next: T-760d after T-760b.
 
 ## UPDATE 2027-01-01 - T-760 Ask IPVIO, plan only (branch claude/ecstatic-galileo-swzdfv)
