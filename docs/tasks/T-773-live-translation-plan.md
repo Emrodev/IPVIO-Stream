@@ -93,6 +93,31 @@ what it costs per hour, off in Kids mode, tested on a Fire TV.
 
 If the result is bad or the terms are not acceptable: answer on #701 that the app can only show what the channel sends.
 
+## Addendum: the keys of "Ask Vio" and an OpenAI key (maintainer's question)
+
+Option A2, **chained**: cut the sound into pieces of a few seconds, turn each into text, translate the text, show it as captions.
+
+| Key | Speech to text | Translate the text (Arabic) | Use for this |
+|---|---|---|---|
+| Groq | Yes, Whisper, uploaded pieces (S) | Yes | **Both steps with one key** |
+| Gemini | Yes (Live Translate does both in one, option A) | Yes | Option A, or only the text step |
+| Claude | **No audio input found** (S) | Yes | Text step only, needs a second key for the sound |
+| OpenAI (new) | Yes (S) | Yes | Both steps; live voice only into 13 languages, not Arabic |
+
+- Cost, list prices (S): Groq `whisper-large-v3-turbo` $0.04 per hour of audio plus a few cents for the text step (estimate); OpenAI
+  `gpt-transcribe` $0.0045 per minute (about $0.27 per hour), live transcription $0.017 per minute (about $1 per hour). Gemini Live
+  Translate about $2.20 per hour.
+- Delay: the length of a piece plus two requests, probably 5 to 10 s behind the picture. **Unmeasured.**
+- Quality: cutting into pieces breaks sentences; expected to be worse than option A. **Unmeasured.**
+- Free plans: Groq's free limits for audio were not read; the limits of its text models (T-760c: 100 requests a day) are too low for
+  continuous use.
+- Same audio tap in the player as option A; no new dependency; captions only, no voice. The same age and consumer clauses (T-760c).
+- **A new OpenAI key is not needed for the first step.** It adds something only for a translated voice in one of its 13 languages
+  (German among them). It can be added later as a fourth service of "Ask Vio".
+
+Effect on the recommendation: unchanged in form (measure first, outside the app), but the script should compare **Groq chained** with
+**Gemini Live Translate** on the same recording. The Groq run needs only a Groq key.
+
 ## Decisions for the maintainer
 
 1. **Run the measurement?** It needs a paid Gemini key and costs well under one US dollar. Yes / no (no = option D, close or park #701).
