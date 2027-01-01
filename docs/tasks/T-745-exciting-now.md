@@ -92,6 +92,10 @@ Every row was read from a live answer. No value is made up. Only the first examp
 
 | Sport | Situation | `statusName` | `clock` | `period` | `detail` | Seen (UTC) |
 |---|---|---|---|---|---|---|
+| Championship | break-halftime | `STATUS_HALFTIME` | `45'+2'` | 1 | `HT` | 2027-01-01 13:17 |
+| Championship | from-minute-75 | `STATUS_IN_PROGRESS` | `76'` | 2 | `76'` | 2027-01-01 14:04 |
+| Championship | from-minute-75 | `STATUS_SECOND_HALF` | `77'` | 2 | `77'` | 2027-01-01 14:05 |
+| Championship | stoppage-time | `STATUS_SECOND_HALF` | `90'+1'` | 2 | `90'+1'` | 2027-01-01 14:19 |
 | College basketball (men) | break-halftime | `STATUS_HALFTIME` | `0:00` | 1 | `Halftime` | 2027-01-01 00:58 |
 | College basketball (men) | final-phase | `STATUS_IN_PROGRESS` | `4:16` | 2 | `4:16 - 2nd` | 2027-01-01 02:04 |
 | College basketball (men) | last-period-early | `STATUS_IN_PROGRESS` | `18:30` | 2 | `18:30 - 2nd` | 2027-01-01 01:17 |
@@ -131,11 +135,14 @@ Every row was read from a live answer. No value is made up. Only the first examp
 - A final NBA game can show `period` 4 with `clock` `12:00`: the clock of a finished game says nothing.
 - Men's college basketball has two halves: half-time has `period` 1, the last period is 2.
 - The clock of a break differs: `0:00`, `0.0` (NBA end of a period) and `12:00` (NBA half-time).
+- Soccer: the clock counts up and `detail` repeats it; stoppage time reads `90'+1'`; half-time reads `HT` with a clock such as
+  `45'+2'` and `period` 1.
+- Soccer: a running half is `STATUS_FIRST_HALF` / `STATUS_SECOND_HALF` in some answers and `STATUS_IN_PROGRESS` in others.
 
 ### Not recorded yet
 
 - Overtime: recorded for the NFL only; NBA, NHL, college football and men's college basketball are missing.
-- Soccer (minute 75, stoppage time, extra time, penalties, half-time): no game on 31 December.
+- Soccer: extra time and penalties (league games have none). Recorded on 1 January so far: Championship only.
 - Baseball: out of season, cannot be recorded before spring 2027.
 
 ## Test results
