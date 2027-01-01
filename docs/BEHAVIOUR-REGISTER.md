@@ -7686,14 +7686,18 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 ### B-1157 Sports Hub: "Exciting now", close games in their final phase (T-745, step 1)
 
 - Expected: Overview has the part "Exciting now" below the featured game and above "On now", in both views, only while a game qualifies. It appears and goes with the refresh of the running games (30 s), without a request of its own.
-- A game qualifies in its last regular period with 5:00 or less: NBA (4th quarter, at most 6 points apart), college football (4th quarter, at most 8), NHL (3rd period, at most 1 goal). At the end of the regular time it stays only when it is level. Breaks before the last period, overtime, postponed or delayed games and a clock, period or score that cannot be read: not exciting.
-- Only competitions in `SportTensionLogic.RECORDED` take part. The rules for soccer, NFL, WNBA, men's college basketball and baseball are there but off until their running answers are recorded.
+- A game qualifies in its last regular period with 5:00 or less: NBA (4th quarter, at most 6 points apart), men's college basketball (2nd half, at most 6), NFL and college football (4th quarter, at most 8), NHL (3rd period, at most 1 goal). At the end of the regular time it stays only when it is level. In the NFL overtime counts too (at most 8).
+- Soccer, every competition with results of ESPN: 2nd half from minute 75 with stoppage time, at most 1 goal apart. Its clock counts up; half-time (`45'+2'`, period 1), extra time and penalties do not count.
+- Whether a game runs in the 2nd half comes from the period, not from the name of the status, which differs between answers. Breaks before the last period, every other overtime, postponed or delayed games and a clock, period or score that cannot be read: not exciting.
+- Only competitions in `SportTensionLogic.RECORDED` take part. The rules for WNBA and baseball are there but off until their running answers are recorded, and so is every overtime outside `OVERTIME_RECORDED`. Soccer is on as a whole; recorded is only the Championship.
 - At most four games: favorites first, then games with a channel, popular competitions, the smallest gap. In "New" only two when four would leave fewer than 14 different games in sight on a TV. The games also stay in "On now"; a game on the featured card or in "Today for you" is not repeated here ("New").
 - With few games of the user today or only one more running game, fewer than 14 different games (10 to 13) are in sight while the part is there (B-482).
 - "Hide results" on: the part is not shown, at once after switching it on.
 - Cursor: when its game leaves the part and goes on, the cursor follows it into "On now" (when that part stands right below); when it ended, a neighbour takes it, at last the tab. When the part appears above, the cursor stays on its game. This also holds in "Classic".
 - "Customize Sports Hub": row "Exciting now" with an explanation and its place in the preview; it can be moved and hidden. A stored order or an older backup keeps its order, the part stands behind the featured game.
-- Marker: `val RECORDED: Set<String> = setOf("basketball/nba", "hockey/nhl", "football/college-football")` in `app/src/main/java/com/ipvio/stream/SportTensionLogic.kt`
+- Marker: `val RECORDED: Set<String> = setOf("basketball/nba", "basketball/mens-college-basketball", "hockey/nhl", "football/nfl", "football/college-football", "soccer")` in `app/src/main/java/com/ipvio/stream/SportTensionLogic.kt`
+- Marker: `val OVERTIME_RECORDED: Set<String> = setOf("football/nfl")` in `app/src/main/java/com/ipvio/stream/SportTensionLogic.kt`
+- Marker: `if (period > rule.last) return overtime` in `app/src/main/java/com/ipvio/stream/SportTensionLogic.kt`
 - Marker: `if (left == 0 || detail.startsWith("End of")) return gap == 0` in `app/src/main/java/com/ipvio/stream/SportTensionLogic.kt`
 - Marker: `EXCITING("exciting")` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
 - Marker: `val close = if (hide || SportHubLogic.Section.EXCITING !in layout.sections) emptyList() else exciting` in `app/src/main/java/com/ipvio/stream/SportToday.kt`

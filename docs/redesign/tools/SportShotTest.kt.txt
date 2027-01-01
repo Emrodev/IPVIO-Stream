@@ -66,6 +66,20 @@ abstract class SportShotBase : AppShotBase() {
         }
     }
 
+    /** T-745: a full soccer afternoon: ten games run in two competitions, eight of them are close from minute 75 on (one of a favorite), one is decided, one is in its first half. Call after [seedSport]. */
+    protected fun seedSoccerDay() {
+        val games = cache<String, Pair<Long, List<SportData.Game>>>(SportData)
+        val towns = listOf("Ahlbeck", "Birkenau", "Cramsted", "Dornum", "Elsfleth", "Fehmarn", "Garding", "Hooge", "Jever", "Kappeln", "Lunden", "Marne", "Norden", "Oldsum", "Pellworm", "Quern", "Rantum", "Tating")
+        val at = listOf("77'" to "2:1", "90'+1'" to "1:1", "76'" to "0:0", "83'" to "2:3", "88'" to "1:0", "79'" to "3:3", "90'+4'" to "0:1", "81'" to "2:2", "85'" to "4:0", "45'+2'" to "1:1")
+        val live = at.mapIndexed { i, (clock, score) ->
+            val (h, a) = score.split(":")
+            SportData.Game(if (i == 0) "1" else "s$i", if (i % 2 == 0) "Nordliga" else "Inselpokal", "Fußball", now - 6300 + i, 1, if (i == 9) "HT" else clock,
+                if (i == 0) t("FC Halvern", "HAL", "1f6feb", h) else t("SV " + towns[i], "A$i", "1f6feb", h), if (i == 0) t("SV Grauwacht", "GRA", "d29922", a) else t("FC " + towns[i + 8], "B$i", "da3633", a),
+                statusName = if (i == 9) "STATUS_HALFTIME" else if (i % 3 == 0) "STATUS_IN_PROGRESS" else "STATUS_SECOND_HALF", clock = clock, period = if (i == 9) 1 else 2)
+        }
+        for (l in SportData.LEAGUES.filter { it.sport == "soccer" }) (l.path + "|" + SportData.ymd(0, General.zone())).let { k -> games[k]?.let { (until, old) -> games[k] = until to live.filter { it.league == l.name } + old.filter { it.state != 1 } } }
+    }
+
     /** [today] = games of today; null = the service does not answer. [again] = the first channels showed the finished games of today and have an archive ("Watch again"). */
     @Suppress("UNCHECKED_CAST")
     protected fun seedSport(c: android.content.Context, today: Boolean = true, fails: Boolean = false, favs: Boolean = true, again: Boolean = false) {
@@ -522,4 +536,15 @@ class SportExcUprightTest : SportShotBase() {
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w1280dp-h800dp-land-mdpi")
 class SportExcTabletTest : SportShotBase() {
     @Test fun shot() = app(MenuLogic.SPORT, true, "exctab" to listOf(KEYLESS, KEYLESS, KEYLESS), items = channels) { seedSport(it); seedExciting() }
+}
+
+/** T-745: a day with many close soccer games; the cursor on a game of "Exciting now". */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportExcSoccerTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "socc" to listOf(KEYLESS, KEYLESS, KEYLESS), "socc1" to listOf(R, D, D, KEYLESS, KEYLESS), items = channels) { seedSport(it); seedSoccerDay() }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w392dp-h850dp-port-xhdpi")
+class SportExcSoccerUprightTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, true, "soccup" to listOf(KEYLESS, KEYLESS, KEYLESS), items = channels) { seedSport(it); seedSoccerDay() }
 }

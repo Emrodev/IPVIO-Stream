@@ -1,9 +1,18 @@
-## UPDATE 2027-01-01 - issues #675 to #699 (branch claude/issues-675-699)
+## UPDATE 2027-01-01 - issues #675 to #699, T-760, T-771, T-772 (branch claude/issues-675-699)
 
-- **In progress**, one session per issue, several in parallel. State, order, next steps and rules: `docs/tasks/ISSUES-675-699-BRIEF.md`; state of one issue: its task file T-762 to T-770, section "Status".
-- Pull requests #677 to #692 are all in `dev` (checked by commit).
-- Not merged into `dev`, no pull request yet, **not device tested**.
-- Next: finish the issues, merge T-760, #699, whole test suite, test APK.
+- Done: T-762 to T-772 and T-760 ("Ask Vio"). State of each: its task file, section "Status". Whole unit test suite green.
+- Going into `dev` by one pull request (maintainer's go-ahead 2027-01-01). **Not device tested.** No version change, nothing published.
+- #694: the reported TV steps could not be reproduced (T-763). #701 (T-773): plan only, waits for the maintainer's decisions.
+- Next: device test with a test build of `dev`, then close the issues that pass.
+
+## UPDATE 2027-01-01 - T-745 step 1, more sports for "Exciting now" (branch feature/t-745-1-more-sports)
+
+- On in addition: soccer (minute 75 to the end of stoppage time, every competition with results of ESPN), NFL with overtime, men's college basketball. Draft pull request into `dev`, **not device tested**.
+- Changed code: only the two lists in `SportTensionLogic.kt`. Recorded for soccer is the Championship only.
+- Still off: WNBA, baseball, soccer extra time and penalties, every overtime besides the NFL.
+- Test results, games in sight on a soccer day and device steps: `docs/tasks/T-745-exciting-now.md`; B-1157, TESTING T745.
+- The entries of the Sports Hub plan below now say "merged" (pull request #692).
+- Next: review and device steps of the maintainer, best on a Saturday afternoon with soccer.
 
 ## UPDATE 2027-01-01 - T-760d AI answers in "Ask IPVIO" (branch claude/t-760d-ask-ai-page)
 
@@ -52,16 +61,14 @@
 ## UPDATE 2026-12-31 - T-757 channels of a game by language (branch feature/t-751-channel-language)
 ## UPDATE 2026-12-31 - T-754 saved filters (branch feature/t-754-saved-filters, session 9 of 12)
 
-- Implemented, draft pull request into `dev`: `docs/tasks/T-754-saved-filters.md` (eight decisions, **not confirmed by the maintainer**), B-1172, TESTING T754.
-- Holds the branch of T-753 and through it T-749 step 1 and T-757; merge those first.
+- Implemented, merged into `dev` (pull request #692, 1 January 2027): `docs/tasks/T-754-saved-filters.md` (eight decisions, **not confirmed by the maintainer**), B-1172, TESTING T754.
 - New `SportSavedFilterLogic.kt`, `SportSavedFilters.kt`, `DictT754.kt`; key `filters` in `ipvio_sportset`. The open list, menu or window is `HubFilter.step`.
 - Checks: see "Test results" of the task file. Android Lint not run. **Not device tested.**
 - Next: the maintainer confirms the decisions; review, device steps of the task file.
 
 ## UPDATE 2026-12-31 - T-753 filter "In my languages" (branch feature/t-753-language-filter, session 6 of 12)
 
-- Implemented, draft pull request into `dev`: `docs/tasks/T-753-language-filter.md` (six decisions, **not confirmed by the maintainer**), B-1169, TESTING T753.
-- Holds the branches of T-749 step 1 and T-757; merge those two first.
+- Implemented, merged into `dev` (pull request #692, 1 January 2027): `docs/tasks/T-753-language-filter.md` (six decisions, **not confirmed by the maintainer**), B-1169, TESTING T753.
 - For session 9 (saved filters): the whole choice is in `HubFilter` (`sports`, `favOnly`, `mine`, `lang`); set it through `pick`, `pickMine`, `pickLang`. `mine` is also true
   while `lang` is on; the stored switch alone is `SportHubPrefs.onMine`.
 - Checks run in the cloud session (numbers in the pull request). Android Lint not run, speed not measured. **Not device tested.**
@@ -74,45 +81,44 @@
 - Next: device steps of the task file.
 ## UPDATE 2026-12-31 - T-755 one search in the Sports Hub (branch feature/t-755-search, session 7 of 12)
 
-- **Built**, draft pull request into `dev`, **not device tested**, not merged. It builds on step 1 of T-749 (pull request #681) and has to be merged after it.
+- **Built**, merged into `dev` (pull request #692, 1 January 2027), **not device tested**.
 - New `SportSearch.kt`, `SportSearchLogic.kt`, `DictT755.kt`. Plan, requests, audit (15 of 20), test results and device steps: `docs/tasks/T-755-search.md`; B-1170, TESTING T755.
 - Checks: unit tests, debug build and all scripts clean. Android Lint not run, speed not measured.
 - Open: the maintainer has not approved the short plan and its four decisions yet. `DeadRetryProbeTest.noServerIsNoAnswer` failed once and passed in the next run (see the task file).
-- Next: merge of #681, confirmation and device steps of the maintainer; the website row of T-755 with the release.
+- Next: confirmation and device steps of the maintainer; the website row of T-755 with the release.
 ## UPDATE 2027-01-01 - T-749 step 4, "Customize Sports Hub" in four pages (branch feature/t-749-4-customize, session 12 of 12)
 
-- **Step 4 is built** on top of T-745 step 1 (pull request #690, and through it #688, #686 and #681; merge those first), draft pull request into `dev`, **not device tested**, not merged.
+- **Step 4 is built**, merged into `dev` (pull request #692, 1 January 2027), **not device tested**.
   Plan, critique (29 before, 31 of 40 after), audit (16 of 20), file list and device steps are in `docs/tasks/T-749-sports-hub-own-app.md`; B-1174, TESTING T749d.
 - New keys in `ipvio_sportset`: `navLabel`, `cols`, `group`, `rowStyle`, `sectionCount`. Optional parts of the overview (`Section.optional`) have no key: see docs/SETTINGS.md before adding another one.
-- With this all four steps of T-749 are built; nothing of it is merged.
+- With this all four steps of T-749 are built and merged.
 - Open: the maintainer has not approved the plan and the seven answers of step 4 ("decisions for the maintainer to confirm"). Android Lint not run locally, speed not measured.
 
 ## UPDATE 2027-01-01 - T-745 step 1, "Exciting now" on the Sports Hub overview (branch feature/t-745-1-exciting-now, session 11 of 12)
 
-- **Step 1 is built** on top of T-749 step 3 (pull request #688, and through it #686 and #681; merge those first), draft pull request into `dev`, **not device tested**, not merged.
+- **Step 1 is built**, merged into `dev` (pull request #692, 1 January 2027), **not device tested**.
   Plan, decisions, audit (16 of 20), games in sight and device steps are in `docs/tasks/T-745-exciting-now.md`; B-1157, TESTING T745.
-- On: NBA, NHL, college football, final phase only. Off until recorded: NFL, men's college basketball, WNBA, soccer, MLB, and overtime everywhere. Switching on = one entry in `SportTensionLogic.RECORDED` plus a test.
-- The recorded texts are on the branch of pull request #682; it edits other sections of the same task file.
+- On at the merge: NBA, NHL, college football, final phase only; more sports see the entry at the top. Switching on = one entry in `SportTensionLogic.RECORDED` plus a test.
 - Session 12 builds on this branch: the part is `SportHubLogic.Section.EXCITING`, its explanation `SPORT_EXCITING_HINT`, its preview games `sampleModel` in `SportCustomize.kt`.
 - Open: the maintainer has not approved the plan and the seven answers. Step 2 (alert) not started. Android Lint not run locally, speed not measured.
 
 ## UPDATE 2027-01-01 - T-749 step 3, content of the Sports Hub tabs (branch feature/t-749-3-tab-content, session 8 of 12)
 
-- **Step 3 is built** on top of step 2 (pull request #686, and through it #681; merge those first), draft pull request into `dev`, **not device tested**, not merged. Plan, critique
+- **Step 3 is built**, merged into `dev` (pull request #692, 1 January 2027), **not device tested**. Plan, critique
   (26 before, 29 of 40 after), audit (16 of 20), counts, file list and device steps are in `docs/tasks/T-749-sports-hub-own-app.md`; B-1171, TESTING T749c.
 - Sessions 11 and 12 build on this branch: a new part of the overview goes through `SportOverviewLogic.once`, `Parts.lists` and `OverviewGames.cells`; notes under "Step 3: built".
 - `SportSchedule.kt` is untouched (session 10).
 - Open: the maintainer has not approved the plan and the six answers of step 3 ("decisions for the maintainer to confirm"). Android Lint not run locally, speed not measured.
 ## UPDATE 2027-01-01 - T-756 week view of the schedule (branch feature/t-756-week-view, session 10 of 12)
 
-- **Built** on top of T-749 step 2 (pull request #686, which builds on #681; merge those first), draft pull request into `dev`, **not device tested**, not merged.
+- **Built**, merged into `dev` (pull request #692, 1 January 2027), **not device tested**.
   Plan, requests, decisions, audit (16 of 20) and device steps are in `docs/tasks/T-756-week-view.md`; B-1173, TESTING T756.
 - One line changed in `SportBar.kt` (`DayKeys`), where session 9 works on another branch.
 - Open: the maintainer has not approved the plan and the decisions. Android Lint not run locally, speed not measured, no real answers of the results service seen.
 
 ## UPDATE 2026-12-31 - T-749 step 2, scoreboard rows of the Sports Hub (branch feature/t-749-2-game-row, session 5 of 12)
 
-- **Step 2 is built** on top of step 1 (pull request #681, merge that one first), draft pull request into `dev`, **not device tested**, not merged. Plan, critique
+- **Step 2 is built**, merged into `dev` (pull request #692, 1 January 2027), **not device tested**. Plan, critique
   (26 before, 29 of 40 after), audit (16 of 20), counts, file list and device steps are in `docs/tasks/T-749-sports-hub-own-app.md`; B-1168, TESTING T749b.
 - Sessions 8 and 10 build on this branch: `hubCells(list, hubLayout(), ...)` with the plain list, `lay.order(list)` only for the cursor rules (`SportRows.kt`).
 - The key runs of `SportFocusTest` follow `SHOT_LOOK` now; before, a tab on its own was always drawn in "Classic".
@@ -122,22 +128,22 @@
 
 - Decided by the maintainer: navigation **on top only** (no side navigation, no `navPos`), the new view is the default for everyone, "Classic" keeps the
   complete earlier hub. This replaces the recommendation and the open decisions in the T-749 entry further down.
-- **Step 1 is built**, draft pull request into `dev`, **not device tested**, not merged. Critique before (27 of 40), audit after (16 of 20), counts, file list and
+- **Step 1 is built**, merged into `dev` (pull request #692, 1 January 2027), **not device tested**. Critique before (27 of 40), audit after (16 of 20), counts, file list and
   device steps are in `docs/tasks/T-749-sports-hub-own-app.md`; B-1161, TESTING T749.
 - Sessions 5, 6 and 7 build on this branch: tools of a tab go into `HubTabTools` (`SportFrame.kt`), a tab never asks for the view.
 - Checks: see "Test results" of the task file. Android Lint not run, speed not measured.
 - Open: the maintainer has not approved the short plan and the four answers of step 1 yet ("decisions for the maintainer to confirm" in the task file).
-- Next: confirmation and device steps of the maintainer, then the merge; the website row of T-749 with the release.
+- Next: confirmation and device steps of the maintainer; the website row of T-749 with the release.
 ## UPDATE 2026-12-31 - T-745 preparation: recorded answers of running games (branch feature/t-745-0-recorded-answers)
 
 - Table of `clock`, `period` and `detail` in `docs/tasks/T-745-exciting-now.md`; `SportLiveAnswersTest`. No app code.
-- So far: breaks and final phase of NBA, NHL, NFL, college football and men's college basketball; overtime of the NFL. Missing: soccer, other overtimes. Baseball is out of season.
+- So far: breaks and final phase of NBA, NHL, NFL, college football and men's college basketball; overtime of the NFL; half-time, minute 75 and stoppage time in soccer (Championship). Missing: soccer extra time and penalties, other overtimes. Baseball is out of season.
 - Open for the maintainer: may the trimmed answers be in the public repository (terms of use not checked)? One file is already pushed (commit 09ebf44a).
 - Run here: `testDebugUnitTest` 5,397 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run.
 
 ## UPDATE 2026-12-31 - T-757 channels of a game by language (branch feature/t-751-channel-language)
 
-- Session 2 of the Sports Hub plan. Four decisions are **not yet confirmed by the maintainer** (task file). `docs/tasks/T-757-channel-language.md`, B-1175, TESTING T757, draft pull request into `dev`. Session 6 builds on this branch.
+- Session 2 of the Sports Hub plan. Four decisions are **not yet confirmed by the maintainer** (task file). `docs/tasks/T-757-channel-language.md`, B-1175, TESTING T757, merged into `dev` (pull request #692, 1 January 2027). Session 6 builds on this branch.
 - New `SportChannelLangLogic.kt`; order in `SportWatch.resolve` and `channelOrder`; language on the page "Channels for this game".
 - Tests and check scripts run in the cloud session (numbers in the pull request). Android Lint not run. **Not device tested.**
 - Found: `shots.sh` does not compile on `dev` (`AppShotTest.kt.txt` names `MainActivity::class`).
