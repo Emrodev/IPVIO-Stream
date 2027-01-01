@@ -105,6 +105,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Geräteleistung", 0, "performance schwaches gerät", SettingsTabLogic.CONTROLS),
     SettingHit("Trailer automatisch abspielen", 0, "trailer detail", SettingsTabLogic.TRAILER),
     SettingHit("Trailer auf der Startseite", 0, "trailer startseite", SettingsTabLogic.TRAILER),
+    SettingHit(TRAILER_LANG, 0, "trailer sprache language", SettingsTabLogic.TRAILER),   // T-768
     SettingHit("Auf dem Handy im Querformat", 0, "handy querformat landscape", SettingsTabLogic.CONTROLS),
     SettingHit("Empfehlungen auf dem TV-Startbildschirm", 0, "empfehlung vorschlag startbildschirm android google tv", SettingsTabLogic.AT_START),   // T-479
     SettingHit("Sprache der App", 1, "language deutsch englisch"),
@@ -910,6 +911,12 @@ private fun GeneralPage(ctx: Context) {
     if (tab == 2) {
     ToggleRow("Trailer automatisch abspielen", "Auf der Detailseite startet der Trailer nach 2 Sekunden hinter dem Titel, solange die Knöpfe oben ausgewählt sind. Ohne TMDB-Schlüssel nur bei Xtream-Playlists, deren Anbieter einen YouTube-Trailer mitliefert.", General.trailerPreview) { General.setTrailerPreview(ctx, it) }
     ToggleRow("Trailer auf der Startseite", "Auf der Startseite startet der Trailer des ausgewählten Titels nach 2 Sekunden hinter dem großen Bild. Ohne TMDB-Schlüssel nur bei Xtream-Playlists, deren Anbieter einen YouTube-Trailer mitliefert.", General.trailerHome) { General.setTrailerHome(ctx, it) }
+    // T-768: 0 = like the app language, then the languages of the app
+    val tli = I18nCore.CODES.indexOf(General.trailerLang) + 1
+    val trailerLangs = listOf(TRAILER_LANG_APP) + I18nCore.NATIVE
+    SelectRow(TRAILER_LANG, trailerLangs[tli], trailerLangs, tli, active = tli > 0, help = listOf(TRAILER_LANG_HELP)) {
+        General.setTrailerLang(ctx, if (it == 0) "" else I18nCore.CODES[it - 1])
+    }
     }
     if (tab == 3) {
     DnsSection(ctx)

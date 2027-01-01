@@ -154,6 +154,7 @@ object Lang {
         loadT747Texts()  // T-747: running games in the Live TV player
         loadT749Texts()  // T-749: the view of the Sports Hub
         loadT755Texts()  // T-755: the one search of the Sports Hub
+        loadT768Texts()  // T-768: language of the trailers
         loadT748Texts()  // T-748: knockout rounds of a competition
         loadT751Texts()  // T-751: FFmpeg decoder for H.264 video
         loadT758Texts()  // T-758: lead time of the Sports Hub reminders

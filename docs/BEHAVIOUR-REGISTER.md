@@ -7862,3 +7862,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `fun liveRemembersForGuide(sel: String)` in `app/src/main/java/com/ipvio/stream/LiveLogic.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-763-guide-return-category.md`.
 - Status: `LiveGuideReturnTest`, key runs with Robolectric; **not device tested**.
+
+### B-1185 Trailers in the chosen language (T-768, #693)
+
+- Expected: a TMDB trailer is taken in the language of "Trailer language" (Settings > General > Trailer; default: the app language), else English, else the original language, else any. For a series the videos of the show and of season 1 count. A trailer in another language asks YouTube for subtitles in the chosen one. Xtream trailers without a TMDB key are not affected.
+- Marker: `fun wanted(setting: String, app: String)` in `app/src/main/java/com/ipvio/stream/TrailerLangLogic.kt`
+- Marker: `TrailerLogic.pick(vids, trailerFor` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `"season/1/videos"` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `General.setTrailerLang(ctx` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-768-trailer-language.md`.
+- Status: `TrailerLangLogicTest`, key run with Robolectric; **not device tested**.
+

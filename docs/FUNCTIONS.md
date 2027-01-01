@@ -96,6 +96,7 @@ Order, visibility and position: **Settings > Menu**. At the top right: quick set
 | Jump to episode | Long series | – | – |
 | Cast, director, their titles in your playlist | Page of the title | – | TMDB key |
 | Trailer in the app or on YouTube | **Trailer** | – | TMDB or provider data |
+| Language of trailers | **Settings > General** | app language | TMDB key |
 | Trailers start by themselves | **Settings > General** | on | TMDB key, not on phones |
 | Similar titles | Bottom of the page | – | TMDB key |
 | New episodes notice | Bell | – | – |
