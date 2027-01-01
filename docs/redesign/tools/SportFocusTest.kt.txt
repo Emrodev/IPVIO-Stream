@@ -612,3 +612,29 @@ class SportFocusWeekLeaveTest : SportFocusWeek() {
         }
     }
 }
+
+/** T-745: the cursor on a game of "Exciting now" while that game is decided, ends or the part goes; and on a game below while the part appears. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportFocusExcitingTest : SportFocusBase() {
+    private val at = System.currentTimeMillis() / 1000
+    /** A running game of the last quarter; [close] = two points apart, otherwise thirty. */
+    private fun last(i: Int, close: Boolean) = game(i, 1).let { g ->
+        fun t(x: SportData.Team, s: String) = SportData.Team(x.name, x.short, x.abbr, null, s, false, null, x.color, x.id)
+        SportData.Game(g.id, g.league, g.catName, g.start, 1, "4:46 - 4th", t(g.home, "90"), t(g.away, if (close) "92" else "120"), clock = "4:46", period = 4)
+    }
+    private fun state(live: List<Int>, close: List<Int>) = SportFeed.State(live.map { last(it, it in close) } + (10..30).map { game(it, 0, at + it * 600) }, 1, 1)
+    @Test fun leaves() {
+        val U = KeyEvent.KEYCODE_DPAD_UP
+        var feed by mutableStateOf(state((1..6).toList(), listOf(3, 4, 5)))
+        fun set(s: String, l: List<Int>, c: List<Int>) { feed = state(l, c); pump(60); say("exciting, $s") }
+        val filter = HubFilter(emptySet(), false) { _, _ -> }
+        run({ (SportData.LEAGUES as MutableList<SportData.League>).apply { clear(); add(SportData.League("Nordliga", "basketball/nba", "Basketball", "basketball")) } }, { HubToday(feed, hub(), filter, {}, {}) }) {
+            pump(60); note("exciting, heading shown " + exact("Exciting now")); key(R); say("exciting, first"); key(D); say("exciting, Down")
+            set("game 3 is decided", (1..6).toList(), listOf(4, 5)); set("it gets close again", (1..6).toList(), listOf(3, 4, 5))
+            set("game 4 is decided and goes on", (1..6).toList(), listOf(3, 5)); key(U); say("exciting, Up")
+            set("games 3 and 5 end", listOf(1, 2, 4, 6), emptyList()); note("exciting, heading shown " + exact("Exciting now"))
+            set("game 6 gets close above the cursor", listOf(1, 2, 4, 6), listOf(6)); key(U); say("exciting, Up")
+            SportHubPrefs.setHideResults(RuntimeEnvironment.getApplication(), true); pump(40); say("exciting, results hidden"); note("exciting, heading shown " + exact("Exciting now"))
+        }
+    }
+}

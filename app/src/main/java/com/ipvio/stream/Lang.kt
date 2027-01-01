@@ -149,6 +149,7 @@ object Lang {
         loadT743Texts()  // T-743: Sports Hub filter "On my channels"
         loadT754Texts()  // T-754: saved filters of the Sports Hub
         loadT753Texts()  // T-753: Sports Hub filter "In my languages"
+        loadT745Texts()  // T-745: "Exciting now" on the Sports Hub overview
         loadT746Texts()  // T-746: conference of the Sports Hub
         loadT747Texts()  // T-747: running games in the Live TV player
         loadT749Texts()  // T-749: the view of the Sports Hub

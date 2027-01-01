@@ -41,6 +41,15 @@
 - Checks: unit tests, debug build and all scripts clean. Android Lint not run, speed not measured.
 - Open: the maintainer has not approved the short plan and its four decisions yet. `DeadRetryProbeTest.noServerIsNoAnswer` failed once and passed in the next run (see the task file).
 - Next: merge of #681, confirmation and device steps of the maintainer; the website row of T-755 with the release.
+## UPDATE 2027-01-01 - T-745 step 1, "Exciting now" on the Sports Hub overview (branch feature/t-745-1-exciting-now, session 11 of 12)
+
+- **Step 1 is built** on top of T-749 step 3 (pull request #688, and through it #686 and #681; merge those first), draft pull request into `dev`, **not device tested**, not merged.
+  Plan, decisions, audit (16 of 20), games in sight and device steps are in `docs/tasks/T-745-exciting-now.md`; B-1157, TESTING T745.
+- On: NBA, NHL, college football, final phase only. Off until recorded: NFL, men's college basketball, WNBA, soccer, MLB, and overtime everywhere. Switching on = one entry in `SportTensionLogic.RECORDED` plus a test.
+- The recorded texts are on the branch of pull request #682; it edits other sections of the same task file.
+- Session 12 builds on this branch: the part is `SportHubLogic.Section.EXCITING`, its explanation `SPORT_EXCITING_HINT`, its preview games `sampleModel` in `SportCustomize.kt`.
+- Open: the maintainer has not approved the plan and the seven answers. Step 2 (alert) not started. Android Lint not run locally, speed not measured.
+
 ## UPDATE 2027-01-01 - T-749 step 3, content of the Sports Hub tabs (branch feature/t-749-3-tab-content, session 8 of 12)
 
 - **Step 3 is built** on top of step 2 (pull request #686, and through it #681; merge those first), draft pull request into `dev`, **not device tested**, not merged. Plan, critique

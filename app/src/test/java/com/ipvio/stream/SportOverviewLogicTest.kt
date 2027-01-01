@@ -159,4 +159,61 @@ class SportOverviewLogicTest {
         assertEquals(14 to true, sight(3, of("A", "l", 6), of("B", "n", 8), of("B", "f", 8)).let { (n, h) -> minOf(n, 14) to h })
         assertTrue(sight(0, of("A", "l", 1), of("B", "n", 2), emptyList()).second)   // a quiet day: everything is in sight anyway
     }
+
+    // ───────── T-745: "Exciting now" ─────────
+
+    private fun hot(order: List<SportHubLogic.Section>, yours: List<String>, live: List<String>, exciting: List<String>, next: List<String> = (1..12).map { "n$it" }) =
+        SportOverviewLogic.once(order, "l1", true, yours, live, next, (1..12).map { "f$it" }, exciting) { it }
+
+    @Test fun exciting_alsoStaysInOnNowAndNowhereElse() {
+        val live = (1..6).map { "l$it" }
+        val p = hot(all, listOf("l2", "n1", "n2"), live, listOf("l1", "l2", "l4", "l5"))
+        assertEquals(listOf("l4", "l5"), p.exciting)   // l1 is the featured game, l2 stands in "Today for you"
+        assertEquals(listOf("l3", "l4", "l5", "l6"), p.live)   // the same list as without the part
+        assertEquals(hot(all, listOf("l2", "n1", "n2"), live, emptyList()).live, p.live)
+        assertEquals(listOf(p.exciting, p.live, p.upcoming, p.finals), p.lists(all))
+    }
+
+    @Test fun exciting_everyOrderOfTheUser() {
+        val live = (1..6).map { "l$it" }
+        // Behind "On now": the games are there already and stand here all the same
+        val behind = listOf(SportHubLogic.Section.LIVE, SportHubLogic.Section.EXCITING, SportHubLogic.Section.FEATURED)
+        val p = hot(behind, listOf("l9", "n1"), live + "l9", listOf("l3", "l9"))
+        assertEquals(listOf("l3", "l9"), p.exciting)
+        assertEquals(listOf("n1"), p.yours)
+        assertEquals(live.drop(1) + "l9", p.live)
+        assertEquals(emptyList<String>(), hot(all - SportHubLogic.Section.EXCITING, emptyList(), live, listOf("l3")).exciting)
+    }
+
+    @Test fun exciting_aGameThatStandsTwiceCountsOnce() {
+        val live = listOf("l2", "l3")
+        assertEquals(2, SportOverviewLogic.inSight(listOf(live, live), 0, false) { it })
+    }
+
+    @Test fun exciting_atMostFourAndOneLineWhenThePageWouldGetTooShort() {
+        val live = (1..6).map { "l$it" }
+        // Three of the user's games and five more running ones: 13 different games in sight with four, 15 with two
+        val user = listOf("y1", "y2", "y3")
+        assertEquals(listOf("l2", "l3"), hot(all, user, live, live).exciting)
+        // Four more running ones: 14 with four
+        assertEquals(4, hot(all, user, live.take(5), live).exciting.size)
+        // One column (phone) has no such limit
+        assertEquals(4, SportOverviewLogic.once(all, "l1", true, user, live, emptyList(), emptyList(), live, columns = 1) { it }.exciting.size)
+        // Hardly any games: everything is in sight anyway, so nothing is held back
+        assertEquals(4, SportOverviewLogic.once(all, null, true, emptyList(), live.take(4), emptyList(), emptyList(), live.take(4)) { it }.exciting.size)
+    }
+
+    /**
+     * B-482 while the part is there: fewer than 14 different games stay in sight when the user has few games today, because the games stand twice
+     * (an accepted exception, see the task file). With three games of the user and two more running ones there are always 14.
+     */
+    @Test fun exciting_gamesInSight() {
+        fun seen(y: Int, l: Int, x: Int): Int {
+            val live = (1..l).map { "l$it" }
+            val p = SportOverviewLogic.once(all, "top", true, (1..y).map { "y$it" }, live, (1..20).map { "n$it" }, (1..20).map { "f$it" }, live.take(x)) { it }
+            return SportOverviewLogic.inSight(p.lists(all), p.beside, false) { it }
+        }
+        for (l in 2..9) for (x in 1..l) assertTrue("$l running, $x exciting", seen(3, l, x) >= 14)
+        for (y in 0..3) for (l in 1..9) for (x in 1..l) assertTrue("$y of the user, $l running, $x exciting", seen(y, l, x) >= 10 + y)
+    }
 }

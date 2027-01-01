@@ -55,7 +55,13 @@ class SportLayoutTest {
     @Test fun aStoredOrderIsRead() {
         val text = Tab.entries.reversed().joinToString(",") { it.id }
         assertEquals(Tab.entries.reversed(), SportHubLogic.tabOrder(text))
-        assertEquals(listOf(Section.NEWS, Section.FEATURED, Section.LIVE, Section.UPCOMING, Section.FINALS), SportHubLogic.sectionOrder("news,featured,live,upcoming,finals"))
+        assertEquals(listOf(Section.NEWS, Section.FEATURED, Section.EXCITING, Section.LIVE, Section.UPCOMING, Section.FINALS), SportHubLogic.sectionOrder("news,featured,exciting,live,upcoming,finals"))
+    }
+
+    /** T-745: an order or a backup stored before "Exciting now" keeps its order; the new part stands behind the featured game. */
+    @Test fun anOrderWithoutExcitingNowKeepsItsOrder() {
+        assertEquals(listOf(Section.LIVE, Section.NEWS, Section.FEATURED, Section.EXCITING, Section.FINALS, Section.UPCOMING), SportHubLogic.sectionOrder("live,news,featured,finals,upcoming"))
+        assertEquals(setOf("exciting"), SportHubLogic.sectionsOff("exciting"))
     }
 
     @Test fun noOrUnknownStoredValuesGiveTheDefault() {
@@ -97,7 +103,7 @@ class SportLayoutTest {
 
     @Test fun sectionsSwitchedOffAreLeftOut() {
         val l = Layout(sectionOrder = SportHubLogic.sectionOrder("news,featured"), sectionsOff = setOf("live", "finals"))
-        assertEquals(listOf(Section.NEWS, Section.FEATURED, Section.UPCOMING), l.sections)
+        assertEquals(listOf(Section.NEWS, Section.FEATURED, Section.EXCITING, Section.UPCOMING), l.sections)
         assertTrue(Layout(sectionsOff = Section.entries.map { it.id }.toSet()).sections.isEmpty())
     }
 

@@ -52,6 +52,98 @@ Existing alerts and their intervals with the new switch off, `ipvio_sporthub`, t
 1. The limits in the table.
 2. Place of the part: recommendation, below the featured game and above "On now".
 
+## Step 1: short plan (2027-01-01)
+
+Made by the session that built step 1, **not approved by the maintainer**.
+
+| File | Why |
+|---|---|
+| `SportTensionLogic.kt` (new, pure) | rules, list of recorded competitions, order |
+| `SportHubLogic.kt`, `SportOverviewLogic.kt`, `SportRowLogic.kt` | the new part, its place, which games stand twice, the count of different games |
+| `SportToday.kt` | finds the close games from what the hub has anyway, draws the part, cursor |
+| `SportGamePageLogic.kt`, `SportOnlyMine.kt` | the cursor follows its game into "On now" |
+| `SportCustomize.kt`, `DictT745.kt`, `Lang.kt` | name, explanation and preview |
+
+Behaviour: heading "Exciting now" and the same rows as every other part, in both views. No new request, setting or stored key: order and visibility use
+the keys that exist (`sections`, `sectionsOff`), which backup and reset cover already.
+
+Cursor: a game that leaves the part while the cursor is on it, and that goes on in "On now" right below, keeps the cursor there. When it ended, the next game takes
+it, at last the tab. When the part appears above, the cursor stays on its game.
+
+## Step 1: which competitions take part
+
+`SportTensionLogic.RECORDED` is the only list. The rules of all sports of the table are written and tested; a competition takes part only when it is in this list.
+
+| On | Off, and why |
+|---|---|
+| NBA, NHL, college football: final phase and breaks are recorded | NFL, men's college basketball: not recorded yet |
+| | WNBA: not recorded; its own path, so NBA does not switch it on |
+| | Soccer: final phase, stoppage time, extra time and penalties not recorded |
+| | MLB: out of season |
+| | All competitions of the extra sources (TheSportsDB, CFL): no clock |
+
+- **Overtime is off for every sport** (`OVERTIME_RECORDED` is empty): none is recorded. A period after the last regular one means "not exciting", so a game that
+  goes into overtime leaves the part when the overtime begins.
+- At the end of the regular time (recorded: `End of 4th` with `0.1`, `End of 3rd` with `0:00`) a game stays only when it is level; otherwise it is decided.
+- Clocks that are read: `4:46` and, below one minute, the form of the recorded `0.1`. Everything else means "not exciting".
+- To switch one on: one entry in `RECORDED` (the path, or `soccer` for all soccer), one test with its recorded texts.
+
+## Step 1: games in sight
+
+Counted by `SportOverviewLogic.inSight` (960x540, "Compact", only games shown in full, a game that stands twice counts once):
+
+- At most four games, but only two (one line) when four would push the number of different games below 14.
+- With three games of the user today and at least two more running games: 14 to 16.
+- **Fewer than 14** when the user has few or no games today, or only one more game runs: 10 to 13. The exciting games stand twice, which costs one heading and one line.
+  Without the part the limit of 14 holds as before.
+
+In the standard pictures (invented games): "New" 15 without the part, 17 with it; "Classic" 14 with it. So the standard pictures stay at 14 or more.
+
+## Step 1: decisions for the maintainer to confirm
+
+1. The limits of the table above, taken as they are.
+2. The place: below the featured game, above "On now".
+3. "Hide results" on: the part is not shown, because being in it says that the game is close.
+4. The games also stay in "On now". A game on the featured card, or shown in "Today for you", is not repeated in "Exciting now" (view "New"). So when the only close game is the
+   featured one, the part is not there.
+5. Two instead of four games when the page would get too short, and fewer than 14 different games on the days named above.
+6. "Classic" shows the part too, in its own rows, and there it can repeat the featured game, as its other parts do. Otherwise "Classic" looks as before, with one
+   addition: when the game under the cursor goes, a neighbour takes the cursor (before, this was so only with "On my channels" on).
+7. The explanation in "Customize Sports Hub" says "not for every sport yet"; the sports are named in FUNCTIONS.md only.
+
+## Step 1: key runs, audit, polish
+
+Key runs with Robolectric in both views (`SportFocusExcitingTest`): the cursor stays on its game when another one joins or leaves the part, follows a decided game into
+"On now", stays on its game when the part goes or appears above it, and when "Hide results" is switched on (run in "New" only). The run itself is never without a cursor.
+
+Audit by the session that built it: **16 of 20**. Accessibility 3, performance 3 (not measured on a device), theming 4, platform 3, adaptivity 3. No P0 or P1 open.
+
+| Level | What | State |
+|---|---|---|
+| P2 | four games pushed the number of different games below 14 | fixed: two games then |
+| P2 | when a game left the part but went on, another game would have taken the cursor | fixed: the cursor follows the game |
+| P3 | the gap above "On now" was larger than that of later parts | fixed |
+| P3 | phone held upright: the clock beside a long channel name is cut ("4:46…"), on every list of games | open, not new |
+| P3 | the time of a US game stands in small grey text, the badge says "LIVE" only | open, not new; worth a look, because the time matters most here |
+| P3 | fewer than 14 different games on days with few games of the user | open, see the decisions |
+
+Polish, checklist of DESIGN.md section 8: no new component, colour, radius, motion or setting. Seen in pictures: TV in both views with and without the part, with the cursor on a game, with
+"Hide results", the row in "Customize Sports Hub", phone upright, tablet. **Only read in the code, not seen:** the other two focus looks, the other styles, a weak device, large text,
+mirrored languages, phone sideways (all through the shared row and heading). The texts in the 14 languages besides German and English are not checked by native speakers.
+
+## Step 1: device steps (**not device tested**)
+
+On an evening with NBA, NHL or college football games, competitions switched on under Settings > Sports Hub:
+
+1. Fire TV, Overview: a game with 5 minutes or less in the last period and a close score appears in "Exciting now" within about 30 seconds after the hub shows that time, and also stays in "On now".
+2. It leaves the part when the gap gets too large, when it ends and when overtime begins. Rest the cursor on it meanwhile: the cursor goes to the same game in "On now", or to a neighbour, never to the menu.
+3. Half-time and quarter breaks: the game does not appear.
+4. Quick settings > "Hide results" on: the part goes at once; off: it is back.
+5. "Customize Sports Hub": move "Exciting now" below "On now", hide it, show it, "Reset". An order arranged before the update is unchanged.
+6. OK opens the game, Menu or long OK its menu, as in the other parts.
+7. "Classic": the part stands in the old rows; everything else looks as before.
+8. Phone upright and sideways, tablet: the part, the play key, the explanation in "Customize Sports Hub".
+
 ## Acceptance criteria
 
 1. A game that meets the rule appears within one refresh and leaves when it ends or is decided.
@@ -142,7 +234,9 @@ Every row was read from a live answer. No value is made up. Only the first examp
 
 Preparation only (31 December 2026): `testDebugUnitTest` 5,397 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean.
 Android Lint not run. The rules of this task are not implemented.
+Step 1, 2027-01-01: `testDebugUnitTest` 5,464 tests, 0 failed, 3 skipped; `assembleDebug`; the check scripts clean. Android Lint not run locally. **Not device tested.**
 
 ## Status
 
-planned
+Step 1: built on branch `feature/t-745-1-exciting-now` (on top of T-749 step 3), draft pull request into `dev`, **not device tested**; the decisions above wait for the
+maintainer. Step 2 (the alert): not started, after the device test of step 1.

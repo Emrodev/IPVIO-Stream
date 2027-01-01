@@ -47,6 +47,25 @@ abstract class SportShotBase : AppShotBase() {
         SportData.LEAGUES.forEach { l -> cache<String, Pair<Long, List<SportData.Game>>>(SportData)[l.path + "|" + SportData.ymd(0, General.zone())] = far to list.filter { it.league == l.name } }
     }
 
+    /** T-745: four close games in their final phase, in two competitions whose answers were recorded. Call after [seedSport]. */
+    @Suppress("UNCHECKED_CAST")
+    protected fun seedExciting() {
+        val leagues = SportData.LEAGUES as MutableList<SportData.League>
+        val games = cache<String, Pair<Long, List<SportData.Game>>>(SportData)
+        fun last(id: String, league: String, period: Int, clock: String, h: SportData.Team, a: SportData.Team) =
+            SportData.Game(id, league, "Basketball", now - 7200, 1, "$clock - " + (if (period == 4) "4th" else "3rd"), h, a, statusName = "STATUS_IN_PROGRESS", clock = clock, period = period)
+        val close = mapOf(
+            2 to listOf(last("3", "Hallenliga", 4, "4:46", t("BC Lindwarder", "LIN", "da3633", "101"), t("BG Möwensund", "MOE", "1f6feb", "104")), last("x3", "Hallenliga", 4, "1:12", t("BC Tating", "TAT", "da3633", "88"), t("BG Jever", "JEV", "1f6feb", "88"))),
+            3 to listOf(last("5", "Eisliga", 3, "4:50", t("EC Frosthagen", "FRO", "1f6feb", "3"), t("EV Eisbüttel", "EIS", "d29922", "4")), last("x5", "Eisliga", 3, "0:38", t("EC Hooge", "HOO", "1f6feb", "2"), t("EV Oldsum", "OLD", "d29922", "2")))
+        )
+        for ((i, path) in mapOf(2 to "basketball/nba", 3 to "hockey/nhl")) {
+            val old = leagues[i]
+            for (d in -9..15) SportData.ymd(d, General.zone()).let { day -> games[old.path + "|" + day]?.let { (at, l) -> games["$path|$day"] = at to if (d == 0) close.getValue(i) + l.filter { it.state != 1 } else l } }
+            leagues[i] = SportData.League(old.name, path, old.catName, old.sport)
+            for (o in listOf(SportStandings, SportLeaders, SportNews)) cache<String, Any>(o).let { c -> c[old.path]?.let { c[path] = it } }
+        }
+    }
+
     /** [today] = games of today; null = the service does not answer. */
     @Suppress("UNCHECKED_CAST")
     protected fun seedSport(c: android.content.Context, today: Boolean = true, fails: Boolean = false, favs: Boolean = true) {
@@ -472,4 +491,29 @@ class SportWeekGapTest : SportWeekShots() {
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
 class SportWeekEmptyTest : SportWeekShots() {
     @Test fun shot() = app(MenuLogic.SPORT, false, "wkempty" to listOf(F12, F12, F12, F12), items = channels) { week(it, SportWeekLogic.FAVORITES, day = 10) }
+}
+
+/** A moment without a key. */
+private const val WAIT = android.view.KeyEvent.KEYCODE_F12
+
+/** T-745: the overview with "Exciting now"; the cursor on its first game. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportExcTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "exc" to listOf(WAIT, WAIT, WAIT), "exc1" to listOf(R, D, D, WAIT, WAIT), items = channels) { seedSport(it); seedExciting() }
+}
+
+/** The same with "Hide results": the part is not there. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportExcHiddenTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "exchide" to listOf(WAIT, WAIT, WAIT), items = channels) { seedSport(it); seedExciting(); SportHubPrefs.setHideResults(it, true) }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w392dp-h850dp-port-xhdpi")
+class SportExcUprightTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, true, "excup" to listOf(WAIT, WAIT, WAIT), items = channels) { seedSport(it); seedExciting() }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w1280dp-h800dp-land-mdpi")
+class SportExcTabletTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, true, "exctab" to listOf(WAIT, WAIT, WAIT), items = channels) { seedSport(it); seedExciting() }
 }
