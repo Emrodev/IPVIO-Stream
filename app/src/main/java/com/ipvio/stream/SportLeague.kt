@@ -332,6 +332,8 @@ object SportHubFavs {
     val sports = androidx.compose.runtime.mutableStateListOf<String>()
     val teams = androidx.compose.runtime.mutableStateMapOf<String, TeamFav>()
     val players = androidx.compose.runtime.mutableStateListOf<PlayerFav>()
+    /** T-769 (#676): the channel given to a team for good (new key `links`, additive), by [SportTeamLinkLogic.teamKey]. */
+    val links = androidx.compose.runtime.mutableStateMapOf<String, SportTeamLinkLogic.Link>()
     private var inited = false
     private fun prefs(c: android.content.Context) = Profiles.sp(c, "ipvio_sporthub")
 
@@ -350,6 +352,7 @@ object SportHubFavs {
             val x = line.split("\t")
             if (x.size >= 4) players.add(PlayerFav(x[0], x[1], x[2], x[3].ifBlank { null }))
         }
+        links.putAll(SportTeamLinkLogic.decode(p.getString("links", "") ?: ""))
     }
 
     private fun clean(s: String?) = (s ?: "").replace("\t", " ").replace("\n", " ")
@@ -359,7 +362,15 @@ object SportHubFavs {
             .putString("l", leagues.joinToString("|")).putString("s", sports.joinToString("|"))
             .putString("t", teams.values.joinToString("\n") { listOf(it.key, it.name, it.short, it.logo, it.path, it.id).joinToString("\t") { s -> clean(s) } })
             .putString("p", players.joinToString("\n") { listOf(it.id, it.name, it.path, it.photo).joinToString("\t") { s -> clean(s) } })
+            .putString("links", SportTeamLinkLogic.encode(links))
             .apply()
+    }
+
+    /** Gives the channel to the team; null removes the link. */
+    fun setLink(c: android.content.Context, teamKey: String, link: SportTeamLinkLogic.Link?) {
+        init(c)
+        if (link == null) links.remove(teamKey) else links[teamKey] = link
+        save(c)
     }
 
     fun isTeam(t: SportData.Team) = SportFavs.has(t)
@@ -612,6 +623,8 @@ internal fun TeamCenterPage(l: SportData.League, t: SportData.Team, hub: HubCtx)
                     items(sg.stats.size) { k -> sg.stats[k].let { (n, v) -> FactRow(n, v) } }
                 }
                 else -> {
+                    // T-769: first on the overview, also while the details load or when the service has none
+                    item(key = "channel") { TeamChannelRow(l, t, hub) }
                     if (det == null) item(key = "x") {
                         if (done) HubEmpty(AIcon.Warning, "Keine Details verfügbar.", "ESPN hat für dieses Team gerade keine Daten geliefert.", "Erneut versuchen") {
                             // T-594: the button goes, so the cursor moves to the tabs first; then the page says that it is loading

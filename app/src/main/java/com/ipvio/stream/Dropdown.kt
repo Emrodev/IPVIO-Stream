@@ -171,7 +171,9 @@ internal suspend fun focusNowOrSoon(target: FocusRequester) {
 @Composable
 fun OptionPopup(options: List<String>, selected: Int, onDismiss: () -> Unit, icons: List<AIcon?>? = null, closeOnSide: Boolean = false, rest: Color = Color.Transparent, onMark: ((Int) -> Unit)? = null,
     /** T-633: long OK (touch: long press) on a row. [hint] below the list says what it does. */
-    onHold: ((Int) -> Unit)? = null, hint: String? = null, onPick: (Int) -> Unit) {
+    onHold: ((Int) -> Unit)? = null, hint: String? = null,
+    /** T-766: the rows are names (of channels, titles): shown as given, not translated. */
+    own: Boolean = false, onPick: (Int) -> Unit) {
     AppPopup(belowAnchor, onDismiss) {
         val fr = remember { FocusRequester() }
         val startRow = OptionMenuLogic.startRow(selected, options.size)
@@ -190,7 +192,7 @@ fun OptionPopup(options: List<String>, selected: Int, onDismiss: () -> Unit, ico
                     val start = if (i == startRow) Modifier.focusRequester(fr) else Modifier
                     // T-430: [onMark] hears which row the cursor is on (a preview of the value)
                     OptionRow(o, i == selected, if (onMark != null) start.onFocusChanged { if (it.isFocused) onMark(i) } else start, icons?.getOrNull(i), rest,
-                        onHold?.let { hold -> { hold(i) } }) { onPick(i) }
+                        onHold?.let { hold -> { hold(i) } }, own = own) { onPick(i) }
                 }
             }
             if (hint != null) Text(hint, color = Muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))

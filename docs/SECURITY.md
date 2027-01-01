@@ -14,6 +14,7 @@ It has no accounts and no backend of its own. It does open network connections i
 - **Local Wi-Fi:** the phone-remote pages and the Wi-Fi transfer. The TV app runs a small HTTP server on ports 8765–8775 (`PhoneImport.kt:195`).
 - **Playlist providers entered by the user:** Xtream Codes, M3U (URL or file) and Stalker/Ministra portals.
 - **Optional metadata services with user-supplied keys:** TMDB and OMDb. TheIntroDB needs no key.
+- **Optional AI services with a user-supplied key (T-760c):** Gemini, Claude or Groq. Used by "Ask Vio" only, one request per question (T-760d).
 - **GitHub Releases:** in-app update check and download.
 
 ## 2. Reporting
@@ -123,3 +124,24 @@ Task status is tracked in `docs/REFACTORING-PROGRESS.md` and `docs/tasks/WORK_ST
 ClearKey keys come from the playlist and are stored in plain text on the device, like the playlist itself (`IPTV.md`). They are not
 logged, not shown, and not part of backups or sync. A ClearKey license server named by a playlist gets a request with the key IDs and
 the headers the playlist gives for it; playlist input is untrusted, only `http` and `https` addresses are accepted.
+
+## AI services of "Ask Vio" (T-760c, T-760d)
+
+`AskAi.kt` (storage, sending), `AskAiLogic.kt` (rules), `AskUi.kt` (page), `AskAiKeys.kt` (settings). No live call and no device test so far.
+
+- Off until the user stores a key of their own. One key per service, encrypted with the Android keystore, in `ipvio_askai`. Without a keystore
+  nothing is stored. The file is not in the backup or the live sync.
+- One question sends one request to one of three fixed `https` addresses. Redirects are not followed: OkHttp would pass the header `x-api-key` on to another host.
+  The client is derived from `Net.base`, so the VPN kill switch and the own DNS apply.
+- Sent: the question, guide sections from the app, the name of the app language, fixed instructions, and app name and version as `User-Agent`. Without a matching section nothing is sent.
+- Addresses of every kind, mail addresses, portal MACs, `name=value` logins and API keys are removed from the question. **Limit:** a name or
+  password written as an ordinary word is not recognised.
+- The diagnostics log gets the service, the kind of error and the HTTP status; never the key, the question, the answer, or the text of an error.
+- The answer is foreign text: at most 4,000 characters, to be shown as plain text without links that open. A question can try to talk the service out of its
+  instructions; it has no tools and sees nothing else of the app, so the worst case is a wrong answer.
+- Before the first question to a service the page says what is sent and asks (`notice_<service>` in `ipvio_askai`); deleting the key brings the question back.
+- The phone page takes the keys behind the same code check as the others and never sends one back. They go to `AskAi.saveKeys` only: `PhoneImportLogic.mergeKeys`
+  knows the old names and drops them, so they cannot get into `ipvio_keys`, which travels in a sync. **Limit:** plain HTTP in the home network, like every phone page.
+- The settings page shows a stored key as text, like the other keys there (T-503): whoever uses the TV can read it.
+- `AskAiLogic.GEMINI_OFFERED` takes Gemini out of settings, phone page and answers. A key stored before stays encrypted on the device until "Remove keys".
+- What the services do with the data, and the terms of Gemini for the EEA, Switzerland and the UK: `docs/tasks/T-760-ask-ipvio.md`.

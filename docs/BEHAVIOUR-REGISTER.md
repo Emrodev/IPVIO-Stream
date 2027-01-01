@@ -1435,7 +1435,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Marker: `wrapContentWidth(Alignment.Start, unbounded = true)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `val target = Epg.current(entries) ?: entries.firstOrNull { it.end > nowSec }` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `GuideWindowLogic.leftGoesToChannel(e.start, winStart())` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
-- Marker: `private fun GuideDetailPanel(sel: EpgEntry?, ch: Item?, nowSec: Long, modifier: Modifier)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `private fun GuideDetailPanel(sel: EpgEntry?, ch: Item?, prog: Item?, nowSec: Long, modifier: Modifier)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `fun leftGoesToChannel(showStart: Long, winStart: Long)` in `app/src/main/java/com/ipvio/stream/GuideWindowLogic.kt`
 - Test steps: 1. Play a live channel, open the TV guide. Move Down and Up through ten channels: the time window and the now line stay put. 2. Find a show that started before the window (a film or a match): its block reaches the left edge and its title is readable. 3. Move onto that running show: the window stays at the current time. 4. On a channel name press Right: the running show gets the focus. 5. On the first show in the window press Left: the channel name gets the focus. On a later show Left goes to the show before it. 6. Pick a channel without guide data: the panel shows its name and "No guide data available". 7. Back closes the guide as before (channel, then category, then close). 8. Catch-up: past shows are still reachable with the seek keys (one day back).
 - Status: device tested by the contributor on two Android TV devices (1.5.5 and 1.5.6 builds), Dec 2026. Not tested on Fire TV, a phone or a tablet.
@@ -2132,7 +2132,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 
 ### B-238 Touch: archive page by tap, simple mode overlay, downloads Back, update dialog, donation links, layout editors (T-224l)
 
-- Expected: on a phone or tablet (not on TV) 1. Archive page: a tap on a channel selects it and its shows appear at once (before, a tap jumped to the shows of the old channel); a long press on a show shows its description, a tap plays it; rows are at least 48 real dp high. 2. Simple mode: the PIN overlay takes the taps next to the pad, so no tile below starts; in Settings the appearance chips use the whole width (no preview). 3. Downloads: Back closes an opened series first (before it left the tab). 4. The update dialog scrolls long release notes, the buttons stay on screen; the What's new dialog no longer shows the "Up / Down" key hint; the diagnostics report box is 300 dp high. 5. Settings > About: a tap on the PayPal or Ko-fi link opens the existing link in the browser (D8), the text next to the QR code no longer asks to scan it with the phone camera; if no app can open the link a message says so. 6. Menu editor and Home layout editor: hint names taps ("Tap: pick up or drop ...") and the miniature next to the rows is hidden. On TV and Fire TV all of this looks and works as before (OK / Back / key hints unchanged, links are plain text). No preference key, file name or route is touched.
+- Expected: on a phone or tablet (not on TV) 1. Archive page: a tap on a channel selects it and its shows appear at once (before, a tap jumped to the shows of the old channel); a long press on a show shows its description, a tap plays it; rows are at least 48 real dp high. 2. Simple mode: the PIN overlay takes the taps next to the pad, so no tile below starts; in Settings the appearance chips use the whole width (no preview). 3. Downloads: Back closes an opened series first (before it left the tab). 4. The update dialog scrolls long release notes, the buttons stay on screen; the What's new dialog no longer shows the "Up / Down" key hint; the diagnostics report box is 300 dp high. 5. Settings > Donate: a tap on the PayPal or Ko-fi link opens the existing link in the browser (D8), the text next to the QR code no longer asks to scan it with the phone camera; if no app can open the link a message says so. 6. Menu editor and Home layout editor: hint names taps ("Tap: pick up or drop ...") and the miniature next to the rows is hidden. On TV and Fire TV all of this looks and works as before (OK / Back / key hints unchanged, links are plain text). No preference key, file name or route is touched.
 - Marker: `fun archiveTapSelects(touch: Boolean): Boolean = touch` in `app/src/main/java/com/ipvio/stream/RestTouchLogic.kt`
 - Marker: `fun downloadsBackClosesSeries(touch: Boolean, seriesOpen: Boolean): Boolean = touch && seriesOpen` in `app/src/main/java/com/ipvio/stream/RestTouchLogic.kt`
 - Marker: `fun donateTapOpens(touch: Boolean, url: String): Boolean = touch && url.startsWith("https://")` in `app/src/main/java/com/ipvio/stream/RestTouchLogic.kt`
@@ -2146,7 +2146,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Marker: `RestTouchLogic.logBoxHeightDp(isTouch())` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `RestTouchLogic.whatsNewKeyHintShown(isTouch())` in `app/src/main/java/com/ipvio/stream/WhatsNew.kt`
 - Marker: `fun loadT224lTexts() {` in `app/src/main/java/com/ipvio/stream/DictT224l.kt`
-- Test steps (**not device tested**, phone in landscape, then Fire TV): 1. Settings > Menu: show "Archiv"; open it on a playlist with archive channels: tap the third channel: its days and shows appear; tap another channel: its shows replace them; long press a show: the description appears below; tap a show: it plays from the archive. 2. Simple mode: Settings > Simple mode, "Appearance": the chips fill the width, no preview. Start the mode, hold the title to open the PIN pad, tap next to the pad: no tile starts. 3. Downloads: open a series ("Folgen anzeigen"), press Back: the series closes and the list stays; Back again leaves. 4. Install an old build and let it offer an update with long notes (or open What's new): the notes scroll, the buttons stay visible; What's new shows no "Up/Down" hint. 5. Settings > About: tap "PayPal: ..." and "Ko-Fi: ...": the browser opens the same link as the QR code; the text above says to tap a link. 6. Settings > Menu and Home layout: the hint says "Tap: ...", no miniature, "Up" / "Down" pills move rows. 7. TV / Fire TV: archive page, simple mode, About links (plain text), both editors with the old hints and miniatures look and work as before; downloads Back now closes an open series on TV too (B-244).
+- Test steps (**not device tested**, phone in landscape, then Fire TV): 1. Settings > Menu: show "Archiv"; open it on a playlist with archive channels: tap the third channel: its days and shows appear; tap another channel: its shows replace them; long press a show: the description appears below; tap a show: it plays from the archive. 2. Simple mode: Settings > Simple mode, "Appearance": the chips fill the width, no preview. Start the mode, hold the title to open the PIN pad, tap next to the pad: no tile starts. 3. Downloads: open a series ("Folgen anzeigen"), press Back: the series closes and the list stays; Back again leaves. 4. Install an old build and let it offer an update with long notes (or open What's new): the notes scroll, the buttons stay visible; What's new shows no "Up/Down" hint. 5. Settings > Donate: tap "PayPal: ..." and "Ko-fi: ...": the browser opens the same link as the QR code; the text above says to tap a link. 6. Settings > Menu and Home layout: the hint says "Tap: ...", no miniature, "Up" / "Down" pills move rows. 7. TV / Fire TV: archive page, simple mode, donation links (plain text), both editors with the old hints and miniatures look and work as before; downloads Back now closes an open series on TV too (B-244).
 - Status: not device tested. JVM tests `RestTouchLogicTest` (7) and `DictT224lTest` (4) run with kotlinc 2.0.21. Four new texts in `DictT224l.kt` (16 languages, not yet checked by native speakers). Unverified: how a long press on an archive show is discovered (no hint text); the 160 dp cap of the update notes on a small phone.
 
 ### B-242 TMDB search without a bare end language code (T-227e)
@@ -4361,7 +4361,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 - Expected: the search field of the settings overview is as high as a button and stands beside the heading (below it on a phone held upright). The tiles of one row are equally high, name and description start on the same line, and every description is shown completely in all languages. Settings sub pages use lower rows, buttons, chips and fields than the rest of the app; the API keys stand with their explanation beside them. Phone and tablet keep tap targets of at least 48 dp. The studio and other places keep their sizes.
 - Marker: `CompositionLocalProvider(LocalDenseSettings provides true)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
-- Marker: `private fun KeyEntry(` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `internal fun KeyEntry(` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `fun tileRows(columns: List<List<Int>>)` in `app/src/main/java/com/ipvio/stream/SettingsDensityLogic.kt`
 - Test steps (**not device tested**, Fire TV and phone): 1. Settings: the overview is visible at once; move across all tiles and Up to the search field, also from the left columns; type "pin" and open the hit. 2. Open a page, Back: the same tile has the focus. 3. API keys: move through all fields, type a key, "Save and check"; "Enter on phone" shows address and code. 4. General, Player, Live TV & guide: Down through the whole page, the focused row stays visible. 5. "Font size" at the largest value: overview and API keys stay readable (the overview scrolls). 6. Phone: tap tiles, tabs, rows and fields.
 - Status: not device tested. JVM `SettingsDensityLogicTest`.
@@ -4492,7 +4492,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 - Expected: every input field (search, API keys, XMLTV address, playlist data) and the search keys in the header and on the category page have a fine line at rest, also on "OLED black" and in the style "Weak device". The focused field shows the white ring as before.
 - Marker: `val FieldEdge = Color.White.copy(alpha = FieldLogic.EDGE_ALPHA / 255f)` in `app/src/main/java/com/ipvio/stream/Ui.kt`
-- Marker: `.border(DS.Line, if (f) Color.White else DS.FieldEdge, shape)` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Marker: `.border(DS.Line, if (ring) Color.White else DS.FieldEdge, shape)` in `app/src/main/java/com/ipvio/stream/Ui.kt`
 - Test steps (**not device tested**): 1. Background "OLED black": Search, Settings > API keys, Settings > Live TV (XMLTV): every field is visible without the cursor on it. 2. The same with another background.
 - Status: pictures; not device tested. JVM `FieldLogicTest`.
 
@@ -4530,7 +4530,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-590 Rating filter of the title lists is a selection list (T-474)
 
 - Expected: the "Rating" tile opens a list under the tile with "All" and 5 to 9 and up, the cursor on the chosen value; OK takes it and closes the list, Back closes it. No window of its own. The year filter keeps its window (B-470).
-- Marker: `DropdownTile("Rating", RATING_LABELS[state.minRi]` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `DropdownTile("Rating", rl[state.minRi]` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Test steps (**not device tested**, Fire TV): 1. "All movies" > "Rating" > "≥ 7": the list closes, the count and the chip follow. 2. Open again: the cursor is on "≥ 7"; Back. 3. The same in a category list and for series.
 - Status: not device tested.
 
@@ -4571,7 +4571,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-596 API keys: one box per service (T-475)
 
 - Expected: each service (TMDB, OMDb, OpenSubtitles, SubDL, MDBList) has its own box with name, field, result of the check and where to get the key. The five boxes and "Save and check" are on one TV screen at the normal text size.
-- Marker: `private fun KeyEntry(title: String,` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `internal fun KeyEntry(title: String,` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps (**not device tested**): 1. Settings > API keys: the boxes are clearly apart. 2. Type a key, "Save and check": the result stands under its field. 3. "Enter on phone" still shows the QR code.
 - Status: pictures; not device tested.
 
@@ -5529,7 +5529,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 - Expected: the sort "Last modified" looks up each date once; a filter that is off reads nothing. The titles and their order are the same as before, equal dates keep the "Recently added" order. With "Last modified" as the global default sort, movie lists open with "Recently added"; series lists open with "Last modified".
 - Marker: `RecentSortLogic.newestFirst(items, added).map { it to modOf(it) }` in `app/src/main/java/com/ipvio/stream/SeriesModLogic.kt`
-- Marker: `BrowseFilterLogic.keep(RATING_VALUES[k.minRi]` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `BrowseFilterLogic.keep(if (p == null) RATING_VALUES[k.minRi] else 0.0` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `SeriesModLogic.sortFor(defaultSort(req.sort)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `priv && PrivateLogic.isPrivate(i, privKeys, privParental)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Test steps (**not device tested**, Fire TV first): 1. Large Xtream playlist, "All Series", sort "Last modified": series with new episodes are first; compare the first titles with the version before. 2. Set rating, years, genre, country and language one after the other and together: the number of titles is the same as before. 3. Set the default sort to "Last modified": "All Movies" opens with "Recently added", "All Series" with "Last modified". 4. Make a movie category private: its titles are not in "All Movies", but in the category itself.
@@ -7846,3 +7846,151 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `it.kind == SportData.KIND_TEAM && it.espn }.associateBy` in `app/src/main/java/com/ipvio/stream/SportSearch.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-755-search.md`.
 - Status: JVM `SportSearchLogicTest`, `DictT755Test`, `SportFrameLogicTest`; key runs and pictures with Robolectric (TV, phone, tablet); **not device tested**.
+
+### B-1179 Settings: short buttons under a field are reached with the remote; a left field keeps no ring (T-762, #675)
+
+- Expected: Settings > Live TV & guide > "TV guide": Down from the XMLTV address field and Up from the switch below lead to "Save & load", also while typing; Right goes on to "Reload". Down from that switch leads to "Choose country". A field the cursor has left with Up or Down while typing has no white ring. On a phone or tablet a tap anywhere on a field, also on its text line, opens it.
+- Marker: `val tapOnTop = isTouch() && !editing` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Marker: `fun Modifier.buttonLine(line: ButtonLine): Modifier` in `app/src/main/java/com/ipvio/stream/FocusPark.kt`
+- Marker: `Row(group.buttonLine(line), horizontalArrangement` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `fun Modifier.afterFirst(line: ButtonLine): Modifier` in `app/src/main/java/com/ipvio/stream/FocusPark.kt`
+- Marker: `Box(Modifier.buttonLine(line))` in `app/src/main/java/com/ipvio/stream/LiveSettingsUi.kt`
+- Marker: `val ring = f || hadFocus` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-762-settings-buttons-under-field.md`.
+- Status: key runs with Robolectric (TV); no JVM test (Compose focus only); **not device tested**.
+
+### B-1180 Live TV: the "TV guide" row keeps the shown category (T-763, #694)
+
+- Expected: after the "TV guide" row of the Live TV category column, Back from the player returns to the category that was shown. Opened from the start page or the search row, the category stored before is kept. Choosing a category inside the guide does not change the category Live TV returns to.
+- Marker: `if (liveRemembersForGuide(sel)) LiveMemory.setSel(ctx, sel)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `fun liveRemembersForGuide(sel: String)` in `app/src/main/java/com/ipvio/stream/LiveLogic.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-763-guide-return-category.md`.
+- Status: `LiveGuideReturnTest`, key runs with Robolectric; **not device tested**.
+
+### B-1181 TV guide: duplicate channels are one row, as in Live TV (T-764, #695)
+
+- Expected: with "Combine duplicate channels" on, every category of the TV guide shows the qualities of a channel as one row; favorites and own lists keep every entry, as in Live TV. The playing quality takes the place of its row. A row without archive still offers the past shows of a quality that has one. With the setting off every channel shows.
+- Marker: `GuideBundleLogic.rows(b, curId)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `fun rows(bundled: LiveBundleLogic.Result, curId: String` in `app/src/main/java/com/ipvio/stream/GuideBundleLogic.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-764-guide-combine-duplicates.md`.
+- Status: `GuideBundleLogicTest`, key runs with Robolectric; **not device tested**.
+
+### B-1182 Movies and Series: search inside an opened list (T-765, #696)
+
+- Expected: every opened title list of Movies or Series (a category, a genre, "All movies" and the like) has the tile "Search titles" in the filter row, second after "Sort". OK opens a window with the input of the Live TV search (the app keyboard; the device keyboard with that setting and on touch), the number of titles and "Reset" / "Done". The list behind follows the text. A title stays when every typed word is in its name; case, accents, punctuation and spaces do not matter. The order and the other filters stay. While a search is on, the tile shows the text and a chip stands under the filters; OK on the chip, "Reset" or "Reset filters" ends it. Back in the window closes it and keeps the text. Back from a detail page keeps the search; choosing another category in the "Category" filter or leaving the list ends it. With no hit: "No title in this list matches the search." Nothing is stored. "Sort" stays where Back, Menu and the first Up arrive.
+- Marker: `if (searching) BrowseSearchWindow(state.query, hits` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `val found = BrowseSearchLogic.matcher(k.query) ?: return filter` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `search = BrowseSearchLogic.matcher(k.query) != null` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `w.ignored || w.privateWhole || w.search` in `app/src/main/java/com/ipvio/stream/BrowseDbLogic.kt`
+- Marker: `internal fun BrowseSearchWindow(` in `app/src/main/java/com/ipvio/stream/BrowseSearch.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-765-browse-search.md`.
+- Status: `BrowseSearchLogicTest`, `DictT765Test`, key runs and pictures with Robolectric (TV); **not device tested**.
+
+### B-1184 "Exit app" button in the settings (T-767, #698)
+
+- Expected: Settings > General, tab with "Confirm exit": below "Device performance" (on a phone below the landscape switch), above "Reset", is the row "Exit app". OK or a tap closes the app at once, without a question. The settings search finds it. Back on the home screen quits as before.
+- Marker: `ListButton(Lang.tr(EXIT_APP)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `internal fun closeApp(ctx: Context)` in `app/src/main/java/com/ipvio/stream/ExitApp.kt`
+- Marker: `fun exitApp() = closeApp(ctx)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-767-exit-app-button.md`.
+- Status: `DictT767Test`, key run with Robolectric (TV); **not device tested**.
+
+### B-1185 Trailers in the chosen language (T-768, #693)
+
+- Expected: a TMDB trailer is taken in the language of "Trailer language" (Settings > General > Trailer; default: the app language), else English, else the original language, else any. For a series the videos of the show and of season 1 count. A trailer in another language asks YouTube for subtitles in the chosen one. Xtream trailers without a TMDB key are not affected.
+- Marker: `fun wanted(setting: String, app: String)` in `app/src/main/java/com/ipvio/stream/TrailerLangLogic.kt`
+- Marker: `TrailerLogic.pick(vids, trailerFor` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `"season/1/videos"` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `General.setTrailerLang(ctx` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-768-trailer-language.md`.
+- Status: `TrailerLangLogicTest`, key run with Robolectric; **not device tested**.
+
+### B-1188 Films and Series: sort and filter by the rating of one platform (T-771)
+
+- Expected: an open Movies or Series list has the tile "Rating from" ("Automatic" = as before). It lists only platforms whose API key is set (TMDB key: TMDB; OMDb or MDBList key: IMDb, Rotten Tomatoes; MDBList key: also RT Audience, Metacritic, Letterboxd, Trakt). Choosing one sorts best first, "Rating" filters on that platform's scale, titles without that rating are at the end (left out while a minimum is set) and the chip row says "N of M titles with a rating". MDBList is asked only after a platform was chosen, in batches, at most 300 requests a day. New ratings re-sort at once while the cursor is on the filters, else only on "New info · refresh".
+- Marker: `PlatformRatingLogic.offered(` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `PlatformRatings.fill(ctx, titles)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `if (inFilters) { state.ratingVer = PlatformRatings.version` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `PlatformRatings.clear(c)` in `app/src/main/java/com/ipvio/stream/MdbListApi.kt`
+- Marker: `const val DAILY_REQUESTS = 300` in `app/src/main/java/com/ipvio/stream/PlatformRatingLogic.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-771-platform-ratings.md`.
+- Status: JVM `PlatformRatingLogicTest`, key run on Robolectric (IMDb from stored values). No live MDBList call was made.
+
+### B-1183 Favorites: move an entry to any place in one step (T-766, #697)
+
+- Expected: the favorites menu (Menu key or long OK, long press on touch) in the Favorites page and in the Favorites category of Live TV has "Move to position …" from three entries on. It opens a list of all places, each with the number and the title that is there now; the cursor starts on the current place. Choosing a place inserts the entry there, the others shift; the cursor follows the moved entry, also when it went off screen. Back closes the list without a change. "Move up", "Move down" and "Move to top" are unchanged.
+- Marker: `if (ids.size > 2) out.add(Triple(FAV_PLACE` in `app/src/main/java/com/ipvio/stream/FavReorder.kt`
+- Marker: `fun FavPlaceMenu(` in `app/src/main/java/com/ipvio/stream/FavReorder.kt`
+- Marker: `FavPlaceMenu(item, favShown, onClose)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `if (sel == FAV_CAT) FollowMovedRow(list, chanState)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `fun deltaTo(` in `app/src/main/java/com/ipvio/stream/FavOrderLogic.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-766-favorite-move-to-position.md`.
+- Status: `FavOrderLogicTest`, `DictT766Test`, key runs with Robolectric (TV); **not device tested**.
+
+### B-1177 Ask Vio: questions about the app answered from the guides (T-760b)
+
+- Expected: the first entry of Settings > Help is "Ask Vio", above the QR code to all guides, which stays as it was. There is no entry in the main menu. Until the first question the page greets: "Hi, I'm Vio. What can I help you with?". The name Vio is the same in every language (constant `VIO`). The settings search finds the page ("Ask Vio", "Ask IPVIO", "question") and opens it directly. On TV the cursor starts on the field. "Done" on the keyboard, "Find answer" and a spoken question search; "Speak question" is there only where the device has speech input.
+- The best section is shown as plain text (title, name of the guide, text; no markup of the website) with the QR code to that guide, on touch the button "Open full guide". Up to two other sections stand below it, OK shows them instead. On TV the cursor goes to the answer and moves through a long text with Up and Down.
+- No match: "I found nothing about that.", a tip and the QR code to all guides. Without an AI key nothing is sent in any case and it works in flight mode; with one see B-1178.
+- In Bosnian, Croatian, Serbian, Chinese, Hebrew and Ukrainian the page says that the guides are in English and asks for an English question.
+- Back and the arrow at the top lead from "Ask Vio" to Help with the cursor on its entry, then to the overview.
+- The guides are read only while the page is open, never at app start.
+- Marker: `ListButton(ASK_TITLE, Modifier.fillMaxWidth().padding(horizontal = ASK_ZOOM_ROOM).focusRequester(entry)) { show(true) }` in `app/src/main/java/com/ipvio/stream/HelpUi.kt`
+- Marker: `BackHandler(AskNav.open) { show(false) }` in `app/src/main/java/com/ipvio/stream/HelpUi.kt`
+- Marker: `internal const val VIO` in `app/src/main/java/com/ipvio/stream/DictT760.kt`
+- Marker: `if (result == null) Text(ASK_HELLO,` in `app/src/main/java/com/ipvio/stream/AskUi.kt`
+- Marker: `SettingHit(ASK_TITLE, SettingsNav.HELP, ASK_WORDS, AskNav.ROW)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `r.hits.isEmpty() -> AskNothing(ctx, answer)` in `app/src/main/java/com/ipvio/stream/AskUi.kt`
+- Marker: `Hint(if (GuideLogic.langFor(app) == app) ASK_INTRO else if (service == null) ASK_ENGLISH else ASK_AI_ENGLISH)` in `app/src/main/java/com/ipvio/stream/AskUi.kt`
+- Test steps (**not device tested**): "Device steps T-760b" in `docs/tasks/T-760-ask-ipvio.md`.
+- Status: not device tested. JVM `GuideLogicTest`, `DictT760Test`.
+
+### B-1178 Ask Vio: answers of an AI service with the user's own key (T-760d)
+
+- Expected: Settings > API keys has the tab "Ask Vio": "AI service" (Gemini, Claude or Groq), then one box per service with key, model and what its terms say. An empty model field uses the model named in it. The first key chooses its service; further keys do not change the choice. "Save and check" stores what was typed and asks a short test question: on this tab to every service with a key, on the other tabs only to a service whose key or model was changed. The red X deletes one key after a question, "Remove keys" deletes all.
+- On a device without a keystore nothing is stored, and the tab, the box of "Enter on phone" and, with the phone remote, a short message say so.
+- The phone page "API keys" has a field per AI service behind the same code. AI keys go to `ipvio_askai` only, never to `ipvio_keys`, a backup or a sync.
+- "Ask Vio" with a key: the found section appears at once. Before the first question to a service a window says what is sent; "Do not send" sends nothing, and the window comes again with the next question. After "Send question" the box "Answer from ..." stands above the section, the cursor is on it and stays there when the answer arrives. One question is one request; the same question is not sent twice while it waits. No section found: nothing is sent.
+- The answer is plain text with the note that an AI wrote it and can be wrong. The section stays below it, the others under "The AI also read these sections:". Every failure says why, and the section stays.
+- Without a key, or with a chosen service that has none, the page is the one of B-1177.
+- The conditions of Gemini (EEA, Switzerland and UK: a Google project with billing; from 18 years on; the app cannot check it) stand in the warning colour at its key field on the TV and above its field on the phone page, before a key can be saved.
+- `AskAiLogic.GEMINI_OFFERED` = false hides Gemini in the settings, their search and on the phone page; a chosen Gemini then does not answer, and no other service takes its place.
+- Marker: `AskAiTexts.help(s), notice = AskAiTexts.notice(s),` in `app/src/main/java/com/ipvio/stream/AskAiKeys.kt`
+- Marker: `AskAiTexts.notice(it)?.let` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `const val GEMINI_OFFERED` in `app/src/main/java/com/ipvio/stream/AskAiLogic.kt`
+- Marker: `val service: AskAiLogic.Service? get() = AskAiLogic.active(chosen)` in `app/src/main/java/com/ipvio/stream/AskAi.kt`
+- Marker: `if (tab == 3) AskAiKeysTab(ctx, ai, { ask(it) }, fieldFocus)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `val ai = AskAiLogic.phoneKeys(got)` in `app/src/main/java/com/ipvio/stream/Config.kt`
+- Marker: `AskPageLogic.Step.NOTICE -> { land(answer); notice = s?.let { r to it } }` in `app/src/main/java/com/ipvio/stream/AskUi.kt`
+- Marker: `is AskAiLogic.Failed -> Hint(ASK_AI_BELOW)` in `app/src/main/java/com/ipvio/stream/AskUi.kt`
+- Test steps (**not device tested**): "Device steps T-760d" in `docs/tasks/T-760-ask-ipvio.md`.
+- Status: not device tested, no live call with a key. JVM `AskPageLogicTest`, `AskAiKeysTest`, `DictT760dTest`, `PhoneImportTest`; pictures with a stand-in for service and keystore (`AskAiShotTest`).
+
+### B-1187 Help: QR code for the AI help notebook (T-770, #699)
+
+- Expected: Settings > Help shows "Ask Vio" first, then the QR code of the help website and next to it the QR code of the NotebookLM notebook with its address as text and the note that answers can be wrong and that Google may ask for a sign-in. On a phone or tablet two buttons instead. The app sends nothing to Google.
+- Marker: `QrImage(HelpLinkLogic.NOTEBOOK` in `app/src/main/java/com/ipvio/stream/HelpUi.kt`
+- Marker: `openWebLink(ctx, HelpLinkLogic.NOTEBOOK)` in `app/src/main/java/com/ipvio/stream/HelpUi.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-770-help-notebook.md`.
+- Status: `DictT770Test`, pictures with Robolectric; **not device tested**.
+
+### B-1186 Sports Hub: a channel given to a team, with "Watch" on the team page (T-769, #676)
+
+- Expected: the overview of a team page begins with "Assign channel", also while the details load or when there are none. The window lists channels named like the team first, then the sports channels; a search finds every channel by name or category; OK takes one and closes. Then "Watch" (main button) and "Choose another channel" stand there with the channel name below; "Watch" needs no TV guide entry, and the player's list is the category of the channel. The link stays over restarts and playlist reloads (found again by id and name, by name, or by id and category); when the playlist has no such channel, a line says so with the stored name and "Watch" is not offered. "Remove assignment" in the window removes it. One link per team and sport, per profile, part of backup and sync; "Reset all settings" keeps it. No stream address is stored.
+- Cursor: Down from the tabs reaches the buttons; after the window closes it is on the assign button; when "Watch" goes away under the cursor, that button takes it.
+- Marker: `item(key = "channel") { TeamChannelRow(l, t, hub) }` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Marker: `links.putAll(SportTeamLinkLogic.decode(p.getString("links", "") ?: ""))` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Marker: `.putString("links", SportTeamLinkLogic.encode(links))` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Marker: `SportTeamLinkLogic.resolve(link, hub.live` in `app/src/main/java/com/ipvio/stream/SportTeamChannel.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-769-team-channel.md`.
+- Status: JVM `SportTeamLinkLogicTest`, `DictT769Test`; key runs and pictures with Robolectric (TV, phone width); **not device tested**.
+
+### B-1189 Settings > Donate: the donation text of the maintainer (T-772)
+
+- Expected: "Support the project", two paragraphs, the QR code of the PayPal link with its hint and the links "Ko-fi: ..." and "PayPal: ..." beside it (below it on a phone held upright), then the free/ad-free/open source paragraph and the thanks line. Links unchanged; a tap opens them on touch only (B-238). The whole text can be reached with a remote: on a TV it fits the screen, and only when it does not (large display and text size) the closing lines are a focus stop.
+- Marker: `Hint(SUPPORT_INTRO)` in `app/src/main/java/com/ipvio/stream/Donate.kt`
+- Marker: `RestTouchLogic.donateClosingFocus(touch,` in `app/src/main/java/com/ipvio/stream/Donate.kt`
+- Marker: `const val KOFI_URL = "https://ko-fi.com/ipviodev"` in `app/src/main/java/com/ipvio/stream/Donate.kt`
+- Marker: `const val URL = "https://www.paypal.com/ncp/payment/EUSU4WAGRJNXY"` in `app/src/main/java/com/ipvio/stream/Donate.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-772-donation-text.md`.
+- Status: JVM `DictT772Test`, `RestTouchLogicTest`; pictures and key run with Robolectric (TV, phone upright); **not device tested**.

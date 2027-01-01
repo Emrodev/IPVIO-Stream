@@ -11,7 +11,7 @@
 #   MSG   German error, status or return text outside Dict*.kt: needs a translation key or English text.
 #   CODE  any other German word in code outside Dict*.kt (often a false positive, e.g. a language code).
 #   TEXT  German in docs, CHANGELOG, README, release notes, commit messages: an error on GitHub.
-# Skipped: Dict*.kt (the German there is the translation key).
+# Skipped: Dict*.kt (the German there is the translation key), the packed guides and the German test questions of the in-app help (T-760).
 # Limits: word list only; words that are also English are left out; identifiers in camelCase are not split.
 
 set -u
@@ -48,6 +48,7 @@ while IFS=$'\t' read -r file line; do
   [ -z "${file:-}" ] && continue
   case "$file" in
     */Dict*.kt|Dict*.kt) continue ;;
+    app/src/main/assets/guide/*.md|app/src/test/resources/guide/*-de.txt) continue ;;
   esac
   case "$file" in
     *.md|CHANGELOG.md|README.md|*/docs/*|docs/*)

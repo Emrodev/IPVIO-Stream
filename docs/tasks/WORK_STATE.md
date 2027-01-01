@@ -1,3 +1,10 @@
+## UPDATE 2027-01-01 - issues #675 to #699, T-760, T-771, T-772 (branch claude/issues-675-699)
+
+- Done: T-762 to T-772 and T-760 ("Ask Vio"). State of each: its task file, section "Status". Whole unit test suite green.
+- Going into `dev` by one pull request (maintainer's go-ahead 2027-01-01). **Not device tested.** No version change, nothing published.
+- #694: the reported TV steps could not be reproduced (T-763). #701 (T-773): plan only, waits for the maintainer's decisions.
+- Next: device test with a test build of `dev`, then close the issues that pass.
+
 ## UPDATE 2027-01-01 - T-745 step 1, more sports for "Exciting now" (branch feature/t-745-1-more-sports)
 
 - On in addition: soccer (minute 75 to the end of stoppage time, every competition with results of ESPN), NFL with overtime, men's college basketball. Draft pull request into `dev`, **not device tested**.
@@ -6,6 +13,37 @@
 - Test results, games in sight on a soccer day and device steps: `docs/tasks/T-745-exciting-now.md`; B-1157, TESTING T745.
 - The entries of the Sports Hub plan below now say "merged" (pull request #692).
 - Next: review and device steps of the maintainer, best on a Saturday afternoon with soccer.
+
+## UPDATE 2027-01-01 - T-760d AI answers in "Ask IPVIO" (branch claude/t-760d-ask-ai-page)
+
+- Implemented, no pull request yet; the branch holds T-760b and T-760c as well. `docs/tasks/T-760-ask-ipvio.md` ("T-760d as built", device steps, results), B-1178, TESTING T760d.
+- New: `AskAiKeys.kt`, `AskPageLogic.kt`, `DictT760d.kt`, `docs/redesign/tools/AskAiShotTest.kt.txt`, tests. Changed: `AskUi.kt`, `AskAi.kt`, `AskAiLogic.kt`, `SettingsHub.kt`, `PhoneImport.kt`, `Config.kt`, `ApiKeyLogic.kt`, `SettingsTabLogic.kt`, `Lang.kt`.
+- The helper is called "Vio" on screen (constant `VIO`, trademark check open).
+- Open: Gemini is offered with a notice (decision 2027-01-01, `AskAiLogic.GEMINI_OFFERED` switches it off), Google's terms leave the case of users' own keys open; live calls with a key; device steps; translations not checked by native speakers.
+- Next: review, device steps, pull request into `dev` after the go-ahead.
+
+## UPDATE 2027-01-01 - T-760b Ask IPVIO, search in the guides (branch claude/t-760b-ask-guide-search)
+
+- Implemented, no pull request yet: `docs/tasks/T-760-ask-ipvio.md` ("T-760b as built", device steps, measured hit rate), B-1177, TESTING T760.
+- New: `GuideLogic.kt`, `GuideWords.kt`, `AskGuide.kt`, `AskUi.kt`, `DictT760.kt`, `assets/guide/`, `.claude/scripts/guide-sync.py`. Changed: `HelpUi.kt`, `SettingsHub.kt`, `Ui.kt` (`ListButton` with `raw`), `Lang.kt`.
+- The German test questions and the German guide may be in the repository (maintainer decision, 2027-01-01).
+- Open: the guides are copied from T-760a at `4129d559`, run `guide-sync.py` again when they change; translations not checked by native speakers; **not device tested**.
+- Seen, not changed: an input field keeps its white ring when Up or Down leaves it while typing (`Field` in `Ui.kt`, all pages).
+- Next: review, device steps, then T-760d.
+
+## UPDATE 2027-01-01 - T-760c AI services of "Ask IPVIO", no UI (branch claude/t-760c-ask-ai-services)
+
+- Built: `AskAiLogic.kt`, `AskAi.kt` (new), tests `AskAiLogicTest.kt`, `AskAiSendTest.kt`, line in `SettingsFilesBackupTest.kt`. New file `ipvio_askai`. No pull request yet.
+- Findings on the three services, functions for T-760d and test results: `docs/tasks/T-760-ask-ipvio.md`.
+- Decided by the maintainer: Gemini is offered with a notice at the key field (billing in the EEA, Switzerland and the UK, from 18 years on); T-760d builds it.
+- Open: live calls with a key and the keystore are not tested.
+- Next: T-760d after T-760b.
+
+## UPDATE 2027-01-01 - T-760 Ask IPVIO, plan only (branch claude/ecstatic-galileo-swzdfv)
+
+- Plan written: `docs/tasks/T-760-ask-ipvio.md` (search in the guides inside the app, then AI answers with the user's own key). No code.
+- Approved 2027-01-01, services Gemini, Claude and Groq. Their limits and terms must be read on their own pages.
+- Next: T-760a, T-760b and T-760c in parallel sessions, then T-760d. Next free: T-761, B-1179.
 
 ## UPDATE 2026-12-31 - T-751, option "FFmpeg decoder for H.264 video" (branch feature/t-751-ffmpeg-h264-decoder)
 

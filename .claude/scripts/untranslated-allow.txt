@@ -29,3 +29,4 @@ männer	word list of SportShowGroupLogic (T-473), matched against guide titles, 
 refresh_minute	preference key of the update plan, not text
 mar march märz marz mars marzo maart março mart	T-700: month words matched against channel names, not shown text
 sep sept september septembre septiembre settembre setembro eylül	T-700: month words matched against channel names, not shown text
+lari leri lar ler iyorum uyorum iyor uyor yor acak ecek dan den tan ten nin nun mak mek abil ebil yi yu ya ye da de ta te si su im um in un ir ur ar er di du ti tu ma me m i u a e	T-760: Turkish word endings for the search in the guides, not shown text

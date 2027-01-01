@@ -528,7 +528,7 @@ private fun DiscoverResults(
 private suspend fun askTrailer(ctx: android.content.Context, item: Item) {
     val ses = DiscoverSession
     if (!V.needsLookup(ses.trailers[item.id])) return
-    val m = runCatching { MetaRepo.extended(ctx, item) }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it else null }
+    val m = runCatching { MetaRepo.extended(ctx, item, needTrailer = true) }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it else null }
     ses.trailers[item.id] = V.Trailer(m?.trailerKey?.takeIf { TrailerLogic.validKey(it) }, m?.trailerLang, m?.extended == true)
 }
 

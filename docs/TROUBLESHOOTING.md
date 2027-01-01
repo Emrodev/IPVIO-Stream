@@ -414,6 +414,21 @@ Open the game and choose **Assign channel**. ESPN has no streams: the app compar
 | **The list was not found.** | The list is private or deleted |
 | **At most 10 lists.** | Remove one first |
 
+### Messages of "Ask Vio" with an AI key
+
+"…" is the name of the service. The section of the guide stays on the page in every case.
+
+| Message | What to do |
+|---|---|
+| **… rejected the key.** | Enter the key again under **Settings > API keys > Ask Vio**, without spaces, or create a new one |
+| **The limit at … is reached.** | Wait a minute or until the next day, or choose another service |
+| **Your account at … needs attention** | Check credit, billing and spending limit in the account on the page of the service |
+| **… does not know the model.** | Empty the model field, then **Save and check** |
+| **… cannot be reached.** | Check the internet connection. With the VPN kill switch on, connect the VPN |
+| **… reports an error.** / **… sent no usable answer.** | Try again later |
+| **The key for … is missing or can no longer be read.** | Enter it again |
+| **This device cannot store the key securely. It was not saved.** | The device has no secure storage. AI answers cannot be used on it |
+
 ### Update messages
 
 | Message | What to do |

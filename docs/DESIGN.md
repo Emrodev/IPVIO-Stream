@@ -207,6 +207,8 @@ A switched-on button (in My list, favorite, watched, reminder set) keeps its col
 
 **Trailer view (T-401).** While a trailer is on the screen only two buttons are left, at the bottom start: "Play" (main) and "Stop trailer" (title): `TrailerControls` (`TrailerView.kt`), keys in `TrailerViewLogic`. Trailers are played by `TrailerPreview` under the page only; a WebView inside Compose or in a window stays black on TV devices.
 
+**A line of short buttons between wide elements (T-762).** From a field or a switch row, which are as wide as the page, Compose jumps over short buttons at the left to the next wide row. Put `Modifier.buttonLine(line)` on their container and `Modifier.afterFirst(line)` on every button but the first (`ButtonLine`, `FocusPark.kt`); Up and Down then land on the first button, Left and Right move along the line. Check with the remote: Down and Up across the line.
+
 **The three focus looks (T-397, `look_focus`, `FocusLogic`).** White is the default; "Accent colour" is the deep accent fill with light text; "Outline only" keeps the surface and draws a 3 dp white ring. A new focusable element needs three things:
 
 1. fill: `focusFill(focused, rest)` (never a colour of its own), then `focusOutline(focused, shape)`;
@@ -414,6 +416,7 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 | Episode row | `EpisodeRow` (private: extend it there) | `DetailScreen.kt` |
 | Row heading | `SectionHeader` | `Components.kt` |
 | Input field | `Field` | `Ui.kt` |
+| Key of a service with conditions to know before saving (Gemini, T-760d) | `KeyEntry(notice = …)`: the conditions in `DS.Warning` above the help, upright on a phone between name and field | `SettingsHub.kt` |
 | Setting: switch, selection, chip | `ToggleRow`, `SelectRow`, `ChoiceChip` | `SettingsHub.kt` |
 | Box for a control with its text; group surface | `SettingBox`, `Modifier.settingsPanel` | `SettingBox.kt`, `SettingsTabs.kt` |
 | Setting that changes the look (studio page) | `StudioChoice`, `StudioSwitch`, `StudioLink`, `StudioPick` (list one level deeper; with `picture` for the app icons, T-740) | `StudioRows.kt`, `StudioPages.kt`, `AppearanceStudio.kt` |
@@ -434,6 +437,7 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 | Tool of a Sports Hub tab (search, day, choice) | `HubTabTools`, inside it `HubDropdown`, `HubChip`, `HubDayTools`; a key that can go away under the cursor stands in `Modifier.handsOverToTab` | `SportFrame.kt`, `SportBar.kt` |
 | Simple mode button | `BoomerButton` | `Boomer.kt` |
 | Help on the phone (T-481): QR code beside an error; "Help" button in an error box | `HelpQr`, `HelpButton`, `openHelp` | `HelpUi.kt` |
+| Long text to read on a page (T-760) | `ReadingText` (private: extend it there): pieces of about 420 letters the cursor can stand on, so the arrow keys scroll; white ring of an input field, no fill, because OK does nothing; plain text on touch. A text that is still being waited for (`AskAiBox`, T-760d) has its place and the cursor from the start, with `LoadingCircle` beside it; the cursor stays when the text arrives | `AskUi.kt` |
 | Number pad, keys | `PinPad`, `NumberKeys`, `InputKey` | `KeyPad.kt` |
 | Setup page | `Modifier.setupPage`, `aboveKeyboard`, `WayRow`, `CheckTile` | `AddPlaylistParts.kt`, `LoadingOverlay.kt` |
 

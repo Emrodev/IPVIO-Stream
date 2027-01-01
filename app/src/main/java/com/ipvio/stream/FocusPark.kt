@@ -1,9 +1,13 @@
 package com.ipvio.stream
 
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
@@ -110,6 +114,20 @@ fun Modifier.enterRemembered(choice: FocusChoice): Modifier =
             if (t != null && FocusSwapLogic.rowEntersRemembered(dir) && runCatching { t.requestFocus() }.getOrDefault(false)) cancelFocusChange()
         }
     }.focusGroup()
+
+/**
+ * T-762: a line of short buttons that stands between full-width elements (field, switch rows). Compose weighs how far a
+ * target is off the centre, so from a wide element it jumps over such a line to the next wide row. [buttonLine] on the
+ * container makes the line a focus group as wide as the page, so Up and Down see one full-width target. Every button except
+ * the first gets [afterFirst]: from outside the cursor can only land on the first one. Nothing changes on screen.
+ * No enter rule here: a cancelled enter inside a running focus search drops the whole group from the search.
+ */
+@Stable
+class ButtonLine { var inside by mutableStateOf(false) }
+
+fun Modifier.buttonLine(line: ButtonLine): Modifier = fillMaxWidth().onFocusChanged { line.inside = it.hasFocus }.focusGroup()
+
+fun Modifier.afterFirst(line: ButtonLine): Modifier = focusProperties { canFocus = line.inside }
 
 /**
  * A pill whose row remembers the last focused pill: it gets [req] and becomes `choice.target` when it has the focus. Pass

@@ -96,6 +96,7 @@ Order, visibility and position: **Settings > Menu**. At the top right: quick set
 | Jump to episode | Long series | – | – |
 | Cast, director, their titles in your playlist | Page of the title | – | TMDB key |
 | Trailer in the app or on YouTube | **Trailer** | – | TMDB or provider data |
+| Language of trailers | **Settings > General** | app language | TMDB key |
 | Trailers start by themselves | **Settings > General** | on | TMDB key, not on phones |
 | Similar titles | Bottom of the page | – | TMDB key |
 | New episodes notice | Bell | – | – |
@@ -220,6 +221,7 @@ Scores, schedules, tables, teams and players come from ESPN, an unofficial sourc
 | TMDB | Posters, descriptions, cast, trailers, genres | free key |
 | OMDb | IMDb and Rotten Tomatoes ratings | free key |
 | MDBList | More ratings, up to 10 lists as categories | free key, not in backups |
+| Gemini, Claude, Groq | AI answers in "Ask Vio", one of them at a time | own key, not in backups; terms and costs of the service |
 | Trakt | Watched marks, history, watchlist. The app only reads | account |
 | Letterboxd, MyAnimeList | Import of an export file | file |
 | TheIntroDB | Times of intros and credits | none |
@@ -252,6 +254,7 @@ Everything is optional. Without keys the app shows what your provider sends.
 | Start page | same page | **Home** | – |
 | Play last channel on start, resume last title | same page | off | – |
 | Confirm exit | same page | on | – |
+| Exit app (button that closes the app) | same page | – | – |
 | Keep the screen awake while browsing | same page | on | – |
 | Device performance | same page | **Automatic** | Plain look by itself on devices with about 1.5 GB memory or less |
 | DNS server | same page | **System default** | Not for the video stream |
@@ -262,6 +265,8 @@ Everything is optional. Without keys the app shows what your provider sends.
 | Update check | **Settings > Updates** | once a day | – |
 | Diagnostics and report | **Settings > Diagnostics** | – | Contains no logins |
 | Help by QR code | **Settings > Help**, and at errors | – | Phone with internet |
+| Ask Vio: a question about the app, answered from the guides | **Settings > Help > Ask Vio** | – | Works without internet. No guides yet in Bosnian, Croatian, Serbian, Chinese, Hebrew and Ukrainian: English there. Speech input only where the device offers it (not on Fire TV) |
+| Ask Vio: answers written by an AI | **Settings > API keys > Ask Vio** | off | Own key for Gemini, Claude or Groq. Needs internet; can be wrong, the section of the guide stays below the answer |
 
 ## Phone, backup and sync
 

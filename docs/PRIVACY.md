@@ -23,7 +23,7 @@ Connecting Trakt is optional and off until you do it in *Settings > Import & Tra
 
 ## Other services
 
-Metadata services (TMDB, OMDb, subtitle services) are only used with keys you enter yourself, and receive the titles you look up. If you switch on *Smart categories* and agree, the app also asks TMDB for general lists of titles (for example all heist movies; with the *Anime hub* switched on also lists of anime), about once a month; your playlist is compared with them on the device and not sent. With the *Kids hub* switched on and agreed to, the app additionally asks TMDB for the age rating of every title of your playlist with the genre Kids, Family or Animation, by its TMDB number (again after six months, unrated ones after one month). Your playlist provider receives the requests needed to play and list content. The app checks GitHub for updates.
+Metadata services (TMDB, OMDb, subtitle services) are only used with keys you enter yourself, and receive the titles you look up. If you switch on *Smart categories* and agree, the app also asks TMDB for general lists of titles (for example all heist movies; with the *Anime hub* switched on also lists of anime), about once a month; your playlist is compared with them on the device and not sent. With the *Kids hub* switched on and agreed to, the app additionally asks TMDB for the age rating of every title of your playlist with the genre Kids, Family or Animation, by its TMDB number (again after six months, unrated ones after one month). Your playlist provider receives the requests needed to play and list content. The app checks GitHub for updates. With an MDBList key, MDBList receives the TMDB or IMDb numbers of the titles whose ratings the app looks up: of a title you open, and of the titles of a list once you sort or filter it by an MDBList platform (*Rating from*).
 
 ## Channel logos (optional)
 
@@ -45,9 +45,29 @@ Only when you sign in (*Settings > Playlists > Own servers*). The app talks to t
 
 Only when you set it up (*Settings > Live TV > Network folder (WebDAV)*). The app sends your recordings, their file names and your login to the server you enter. The password is stored encrypted and is in no backup. With `http` the transfer is not encrypted.
 
+## Ask Vio
+
+*Settings > Help > Ask Vio* searches the guides that are part of the app. Without an AI key your question is not sent anywhere, not stored and not logged. If you use speech input, the speech service of your device turns your voice into text; what it does with the recording is up to its provider, as with the voice search.
+
+### Answers from an AI service (optional)
+
+Off until you enter your own key for **Gemini** (Google), **Claude** (Anthropic) or **Groq** under *Settings > API keys > Ask Vio*. Before the first question to a service the app says what is sent and asks.
+
+- **What is sent, only when you ask:** your question, the sections the app found in its guides, the app language, fixed instructions, your key, and the name and version of the app. The service also sees your device's IP address. If the guides hold nothing about your question, nothing is sent. "Save and check" sends a short fixed test question.
+- **What is not sent:** playlists, logins, channel names from the app, history, device model.
+- **Your question:** the app removes addresses, mail addresses, portal MACs and API keys from it. It cannot recognise a name or a password written as an ordinary word, so do not type private data.
+- **What is stored:** the key, encrypted with the Android keystore, the chosen service and the model, on this device only. Without a keystore nothing is stored. The keys are in no backup and no sync. Questions and answers are neither stored nor logged.
+- **Typing the key on the phone:** the phone page sends it to the TV over your home network without encryption (`http`), like every key typed there.
+- **What the services do with it** (read on their pages on 2027-01-01, can change): Google uses questions on the free plan to improve its products, and people may read them; not so on the paid plan, and not for people in the European Economic Area, Switzerland and the United Kingdom. Anthropic does not train on content of customers. Groq does not keep content by default, up to 30 days for faults or abuse. Their own terms apply.
+- **Turning it off:** delete the key with the red X behind its field.
+
 ## Help on your phone
 
 The help QR codes and buttons open the project's help website on GitHub Pages (`https://emrodev.github.io/IPVIO-Stream/`). The TV itself sends nothing. The link contains the topic, the error code, the app language, the app version and the device model, never playlist addresses, logins or channel names. The website sets no cookies and has no tracking; GitHub, as the host, sees the request like for any website.
+
+## AI help notebook (optional)
+
+*Settings > Help* also shows a QR code and the address of a help notebook on **NotebookLM**, a Google service (on a phone or tablet: a button). The app sends nothing: the address is the same for everyone and carries no data. If you open it, you use Google's service in your browser, it may ask you to sign in with a Google account, and what you type there goes to Google under Google's terms. Answers can be wrong.
 
 ## Contact
 

@@ -26,6 +26,15 @@ object FavOrderLogic {
         return out
     }
 
+    /** T-766: rows of the "Move to position" list: place (from 1) and the name that sits there now. */
+    fun placeRows(names: List<String>): List<String> = names.mapIndexed { i, n -> "${i + 1}  ·  $n" }
+
+    /** T-766: the [delta] for [move] that puts [id] at [place] (from 0) of [shown]; 0 = nothing to do. */
+    fun deltaTo(shown: List<String>, id: String, place: Int): Int {
+        val i = shown.indexOf(id)
+        return if (i < 0 || place !in shown.indices) 0 else place - i
+    }
+
     /** Moves [id] to the first place inside [shown]. */
     fun toTop(all: List<String>, shown: List<String>, id: String): List<String> = move(all, shown, id, -shown.size)
 }

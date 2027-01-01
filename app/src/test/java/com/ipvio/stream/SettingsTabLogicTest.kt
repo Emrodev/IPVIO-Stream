@@ -24,9 +24,9 @@ class SettingsTabLogicTest {
             .forEach { assertTrue(it.label, it.row != null) }
     }
 
-    @Test fun bothTrailerSwitchesAreOnTheTrailerTab() {
+    @Test fun everyTrailerSettingIsOnTheTrailerTab() {
         val hits = SETTING_HITS.filter { it.label.startsWith("Trailer") }
-        assertEquals(2, hits.size)
+        assertEquals(3, hits.size)   // the two switches and, since T-768, the trailer language
         hits.forEach { assertEquals(SettingsTabLogic.TRAILER, it.row) }
     }
 
