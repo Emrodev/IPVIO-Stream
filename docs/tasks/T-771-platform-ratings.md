@@ -36,4 +36,4 @@ request for free accounts: **unverified**, handled by falling back to 10.
 `MdbListApi.kt`, `Lang.kt`.
 
 ## Status
-Plan written. Next: build, tests, key run, documents.
+Code built, its tests pass. Next: key run with pictures, documents.
