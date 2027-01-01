@@ -7567,6 +7567,17 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Test steps (**not device tested**): see `docs/tasks/T-743-only-my-channels-filter.md`.
 - Status: JVM `SportOnlyMineLogicTest`, `DictT743Test`; **not device tested**.
 
+### B-1169 Sports Hub: filter "In my languages" (T-753)
+
+- Expected: the list of the filter button has "In my languages" below "On my channels", with the names of the languages in a second line (audio language, second audio language, app language; Croatian, Serbian and Bosnian as "Ex-YU / Balkan"). Off by default, kept after a restart, per profile. On, it also ticks "On my channels" and the button names it; switching "On my channels" off switches both off. On the pages of B-1155 only games are left with a channel tagged with one of the languages or a channel chosen by hand; a channel without a known language does not count. A game stays while it is searched and when it starts more than 48 hours ahead. A finished game needs an archive show on a channel in one of the languages, once the archive was searched. Changing the audio language changes the list without a restart. When only this filter empties a list, the page says why and offers "Reset filters". Same in the new view and in "Classic".
+- Marker: `item(key = "lang") { OptionRow(Lang.tr(MINE_LANG), filter.lang` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- Marker: `val mine: Boolean get() = onMine || lang` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- Marker: `own || langs.any { SportChannelLangLogic.matches(it, preferred) } -> true` in `app/src/main/java/com/ipvio/stream/SportOnlyMineLogic.kt`
+- Marker: `archive.any { SportChannelLangLogic.matches(it.channel.lang, langs) }` in `app/src/main/java/com/ipvio/stream/SportOnlyMine.kt`
+- Marker: `mineLang = p.getBoolean("mineLang", false)` in `app/src/main/java/com/ipvio/stream/SportHubPrefs.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-753-language-filter.md`.
+- Status: JVM `SportMineLangTest`, `DictT753Test`; **not device tested**.
+
 ### B-1161 Sports Hub: one frame for all tabs, and the view "Classic" (T-749)
 
 - Expected: "Sports Hub view" ("New" by default, also after an update, and "Classic") is in Settings > Sports Hub, as the first row of "Customize Sports Hub" and in the settings search. It works at once, is stored per profile, is part of the backup and goes back to "New" with "Reset all settings" and with "Reset" in "Customize Sports Hub". Changing it keeps the open tab, the filter, favorites, reminders and assigned channels.

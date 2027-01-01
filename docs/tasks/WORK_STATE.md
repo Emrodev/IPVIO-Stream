@@ -12,11 +12,13 @@
 - Open: Lip sync on a repaired channel is approximate; subtitles when the video is moved, Fire TV and phones not device tested.
 - Next: the maintainer's approval (player core).
 ## UPDATE 2026-12-31 - T-757 channels of a game by language (branch feature/t-751-channel-language)
+## UPDATE 2026-12-31 - T-753 filter "In my languages" (branch feature/t-753-language-filter, session 6 of 12)
 
-- Session 2 of the Sports Hub plan. Four decisions are **not yet confirmed by the maintainer** (task file). `docs/tasks/T-757-channel-language.md`, B-1175, TESTING T757, draft pull request into `dev`. Session 6 builds on this branch.
-- New `SportChannelLangLogic.kt`; order in `SportWatch.resolve` and `channelOrder`; language on the page "Channels for this game".
-- Tests and check scripts run in the cloud session (numbers in the pull request). Android Lint not run. **Not device tested.**
-- Found: `shots.sh` does not compile on `dev` (`AppShotTest.kt.txt` names `MainActivity::class`).
+- Implemented, draft pull request into `dev`: `docs/tasks/T-753-language-filter.md` (six decisions, **not confirmed by the maintainer**), B-1169, TESTING T753.
+- Holds the branches of T-749 step 1 and T-757; merge those two first.
+- For session 9 (saved filters): the whole choice is in `HubFilter` (`sports`, `favOnly`, `mine`, `lang`); set it through `pick`, `pickMine`, `pickLang`. `mine` is also true
+  while `lang` is on; the stored switch alone is `SportHubPrefs.onMine`.
+- Checks run in the cloud session (numbers in the pull request). Android Lint not run, speed not measured. **Not device tested.**
 - Next: the maintainer confirms the decisions; review, device steps of the task file.
 ## UPDATE 2026-12-31 - T-758 reminders of the Sports Hub (branch feature/t-752-reminders)
 
@@ -24,6 +26,7 @@
 - Run here: `testDebugUnitTest` 5,410 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested**; whether Fire TV shows the notification is unverified.
 - Open: `docs/redesign/tools/AppShotTest.kt.txt` still names `MainActivity` (now `AppActivity`), so `shots.sh` does not compile.
 - Next: device steps of the task file.
+
 ## UPDATE 2026-12-31 - T-749 step 1, frame of the Sports Hub and "Classic" (branch feature/t-749-1-frame, session 1 of 12)
 
 - Decided by the maintainer: navigation **on top only** (no side navigation, no `navPos`), the new view is the default for everyone, "Classic" keeps the
@@ -40,6 +43,14 @@
 - So far: breaks and final phase of NBA, NHL, NFL, college football and men's college basketball; overtime of the NFL. Missing: soccer, other overtimes. Baseball is out of season.
 - Open for the maintainer: may the trimmed answers be in the public repository (terms of use not checked)? One file is already pushed (commit 09ebf44a).
 - Run here: `testDebugUnitTest` 5,397 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run.
+
+## UPDATE 2026-12-31 - T-757 channels of a game by language (branch feature/t-751-channel-language)
+
+- Session 2 of the Sports Hub plan. Four decisions are **not yet confirmed by the maintainer** (task file). `docs/tasks/T-757-channel-language.md`, B-1175, TESTING T757, draft pull request into `dev`. Session 6 builds on this branch.
+- New `SportChannelLangLogic.kt`; order in `SportWatch.resolve` and `channelOrder`; language on the page "Channels for this game".
+- Tests and check scripts run in the cloud session (numbers in the pull request). Android Lint not run. **Not device tested.**
+- Found: `shots.sh` does not compile on `dev` (`AppShotTest.kt.txt` names `MainActivity::class`).
+- Next: the maintainer confirms the decisions; review, device steps of the task file.
 
 ## UPDATE 2026-12-31 - Sports Hub tasks merged into dev (T-742, T-743, T-746, T-747, T-748)
 

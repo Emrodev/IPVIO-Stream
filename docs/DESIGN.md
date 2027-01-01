@@ -392,7 +392,7 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 | Tabs | `TopTab` (header), `SettingsTabBar` (inside settings) | `TopTab.kt`, `SettingsTabs.kt` |
 | Switch in the header (Anime hub: all, movies, series) | `HeaderTab` with `selected`: the chosen key has the accent outline and accent text, and its label stays in a narrow header | `Header.kt` |
 | Filters | `FilterPill`, `FilterTile`, `DropdownTile`, `ActiveChip`; Sports Hub `HubFilterButton` | `Dropdown.kt`, `SportBar.kt` |
-| List of choices (menu); a second action on a row is long OK / long press (`onHold`), named by the line below the list (`hint`) | `OptionPopup`, `OptionRow` | `Dropdown.kt` |
+| List of choices (menu); a second action on a row is long OK / long press (`onHold`), named by the line below the list (`hint`); a second line in a row that says what the choice means just now (`OptionRow(note = …)`, 13 sp, up to two lines, T-753) | `OptionPopup`, `OptionRow` | `Dropdown.kt` |
 | Window | `AppDialog` with `WindowCard`, `WindowTitle`, `WindowText`, `WindowButtons`, `rememberStartFocus` | `AppWindow.kt` |
 | Window hosted by a page or the player that brings its own scrim (phone search, TV guide choice, list name) | `PageWindow` (T-601): on TV an `AppDialog` without extra dimming or animation, so the cursor cannot leave it; on touch the content stays in the page | `LiveTab.kt` |
 | Yes / no question | `AskDialog`; when "no" is an action of its own, `onDismiss` says what Back does (T-737: Back never chooses it) | `AppWindow.kt` |

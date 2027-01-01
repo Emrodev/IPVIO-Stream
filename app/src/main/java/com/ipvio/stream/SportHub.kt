@@ -195,7 +195,7 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
         if (wasPreview && !preview) tab = SportHubLogic.resolve(tab, layout.hidden, layout.tabOrder)
         wasPreview = preview
     }
-    val filter = remember { HubFilter(SportHubPrefs.sports, HubMemory.favOnly, SportHubPrefs.mine, { SportHubPrefs.setMine(ctx, it) }) { s, f -> SportHubPrefs.pickSports(ctx, s); HubMemory.favOnly = f } }
+    val filter = remember { HubFilter(SportHubPrefs.sports, HubMemory.favOnly, SportHubPrefs.onMine, { SportHubPrefs.setMine(ctx, it) }, SportHubPrefs.mineLang, { SportHubPrefs.setMineLang(ctx, it) }) { s, f -> SportHubPrefs.pickSports(ctx, s); HubMemory.favOnly = f } }
     var quickOpen by remember { mutableStateOf(false) }   // T-262h: quick settings panel
     var retry by remember { mutableIntStateOf(0) }
     val nav = remember { HubNav().also { n -> if (!preview) { HubMemory.keep.forEach { n.open(it) }; HubMemory.keep = emptyList() } } }

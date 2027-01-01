@@ -51,9 +51,16 @@ object SportHubPrefs {
     /** T-403: chosen sports of the hub (new key `sports`, additive); empty = all. */
     var sports by mutableStateOf<Set<String>>(emptySet())
         private set
-    /** T-743: "On my channels" in the filter of the hub (new key `mine`, additive, off by default). */
-    var mine by mutableStateOf(false)
+    /** T-743: "On my channels" in the filter of the hub as the user chose it (new key `mine`, additive, off by default). */
+    var onMine by mutableStateOf(false)
         private set
+    /** T-753: "In my languages" (new key `mineLang`, additive, off by default). */
+    var mineLang by mutableStateOf(false)
+        private set
+    /** Only games with a channel: chosen itself, or included in [mineLang]. */
+    var mine: Boolean
+        get() = onMine || mineLang
+        private set(v) { onMine = v }
     private var inited = false
     private fun prefs(c: Context) = Profiles.sp(c, "ipvio_sportset")
 
@@ -65,6 +72,7 @@ object SportHubPrefs {
         hideResults = p.getBoolean("hideResults", false)
         showField = p.getBoolean("field", true)
         mine = p.getBoolean("mine", false)
+        mineLang = p.getBoolean("mineLang", false)
         startTab = p.getInt("start", 0).coerceIn(0, SportHubLogic.TAB_COUNT - 1)
         hiddenTabs.clear(); hiddenTabs.addAll(SportHubLogic.decode(p.getString("hidden", "")))
         sports = SportHubLogic.decodeSports(p.getString("sports", ""), SPORT_KEYS)
@@ -112,6 +120,7 @@ object SportHubPrefs {
 
     fun setHideResults(c: Context, v: Boolean) { init(c); hideResults = v; prefs(c).edit().putBoolean("hideResults", v).apply() }
     fun setMine(c: Context, v: Boolean) { init(c); mine = v; prefs(c).edit().putBoolean("mine", v).apply() }
+    fun setMineLang(c: Context, v: Boolean) { init(c); mineLang = v; prefs(c).edit().putBoolean("mineLang", v).apply() }
     fun setShowField(c: Context, v: Boolean) { init(c); showField = v; prefs(c).edit().putBoolean("field", v).apply() }
     fun setJump(c: Context, v: Boolean) { init(c); jumpOnAlert = v; prefs(c).edit().putBoolean("jump", v).apply() }
     fun setLook(c: Context, id: Int) { init(c); look = SportHubLogic.lookOf(id).id; prefs(c).edit().putInt("look", look).apply() }

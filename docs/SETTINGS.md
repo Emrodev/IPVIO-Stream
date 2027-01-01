@@ -94,6 +94,10 @@ On by default, key `field` in `ipvio_sportset`. Settings > Sports Hub, player me
 
 Off by default, key `mine` in `ipvio_sportset`. Set in the filter button of the Sports Hub; "Reset filters" and "Reset all settings" switch it off.
 
+## Sports Hub: In my languages
+
+Off by default, key `mineLang` in `ipvio_sportset`, per profile. Set in the filter button of the Sports Hub; includes "On my channels". Languages: audio language, second audio language, app language. "Reset filters", "Reset all settings" and switching "On my channels" off switch it off.
+
 ## Running games in the player
 
 The panel "Running games" of the Live TV player is in the player menu. Settings > Live TV > the player buttons add the button "Games" (id `games`, off by default, stored in `ipvio_playerbtns` as the other buttons). The color keys can carry "Running games". It uses the competitions, favorite teams and "Live results" of Settings > Sports Hub.
