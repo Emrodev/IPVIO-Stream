@@ -406,3 +406,17 @@ class SportFocusPaneTest : SportFocusBase() {
         }
     }
 }
+
+/** T-749 (step 3): in the whole hub the chosen tab takes the cursor when nothing is left on the page. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportFocusLastTest : SportFocusBase() {
+    private var n = 0
+    /** Another list of leagues makes the hub ask again at once; its own timer runs in real time. */
+    private fun answer(games: List<SportData.Game>) { day(0, 0, games); SportLeagues.off.add("x" + n++); pump(80) }
+    @Test fun last() = run({ SportHubPrefs.apply(it, SportHubLogic.Layout(look = LOOK)); day(0, 0, (1..3).map { i -> game(i, 1) }) }, { SportHub(live, {}, { _, _ -> }) }) {
+        pump(60); ContentFocus.req.requestFocus(); pump(10); key(D, D); say("overview, on a game"); answer(emptyList()); say("overview, no game left")
+        answer((1..3).map { game(it, 1) })
+        ContentFocus.req.requestFocus(); pump(10); key(R, OK, n = 25); key(D); say("live, on a game"); answer(emptyList()); say("live, no game left")
+        key(D); say("live, on the key of the empty page"); answer((1..3).map { game(it, 1) }); say("live, games come")
+    }
+}

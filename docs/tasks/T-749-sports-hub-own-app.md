@@ -522,7 +522,10 @@ SETTINGS.md, WEBSITE.md.
 
 ## Test results
 
-TESTRESULT3
+Step 3, 2027-01-01: `testDebugUnitTest` 5,443 tests, 0 failed, 3 skipped; `assembleDebug`; the check scripts clean.
+Pictures and key runs: `shots.sh` in both views. "Classic" against the code before the change: Live and Leagues pixel-identical, the other tabs differ only in the dates and
+times of the invented games; `SportFocusLiveTest`, `SportFocusEndedTest` and `SportFocusFrameTest` with the same paths.
+**Not run:** Android Lint, a real device, real answers of the results services, speed on a weak device, TalkBack.
 
 Step 2, 2026-12-31: `testDebugUnitTest` 5,432 tests, 0 failed, 3 skipped; `assembleDebug`; the check scripts clean.
 Pictures and key runs: `shots.sh` in both views; the key runs of "Classic" also on the code before the change, with the same paths.
