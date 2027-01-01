@@ -4492,7 +4492,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 - Expected: every input field (search, API keys, XMLTV address, playlist data) and the search keys in the header and on the category page have a fine line at rest, also on "OLED black" and in the style "Weak device". The focused field shows the white ring as before.
 - Marker: `val FieldEdge = Color.White.copy(alpha = FieldLogic.EDGE_ALPHA / 255f)` in `app/src/main/java/com/ipvio/stream/Ui.kt`
-- Marker: `.border(DS.Line, if (f) Color.White else DS.FieldEdge, shape)` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Marker: `.border(DS.Line, if (ring) Color.White else DS.FieldEdge, shape)` in `app/src/main/java/com/ipvio/stream/Ui.kt`
 - Test steps (**not device tested**): 1. Background "OLED black": Search, Settings > API keys, Settings > Live TV (XMLTV): every field is visible without the cursor on it. 2. The same with another background.
 - Status: pictures; not device tested. JVM `FieldLogicTest`.
 
@@ -7842,3 +7842,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `it.kind == SportData.KIND_TEAM && it.espn }.associateBy` in `app/src/main/java/com/ipvio/stream/SportSearch.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-755-search.md`.
 - Status: JVM `SportSearchLogicTest`, `DictT755Test`, `SportFrameLogicTest`; key runs and pictures with Robolectric (TV, phone, tablet); **not device tested**.
+
+### B-1179 Settings: short buttons under a field are reached with the remote; a left field keeps no ring (T-762, #675)
+
+- Expected: Settings > Live TV & guide > "TV guide": Down from the XMLTV address field and Up from the switch below lead to "Save & load", also while typing; Right goes on to "Reload". Down from that switch leads to "Choose country". A field the cursor has left with Up or Down while typing has no white ring.
+- Marker: `fun Modifier.buttonLine(line: ButtonLine): Modifier` in `app/src/main/java/com/ipvio/stream/FocusPark.kt`
+- Marker: `Row(group.buttonLine(line), horizontalArrangement` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `fun Modifier.afterFirst(line: ButtonLine): Modifier` in `app/src/main/java/com/ipvio/stream/FocusPark.kt`
+- Marker: `Box(Modifier.buttonLine(line))` in `app/src/main/java/com/ipvio/stream/LiveSettingsUi.kt`
+- Marker: `val ring = f || hadFocus` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-762-settings-buttons-under-field.md`.
+- Status: key runs with Robolectric (TV); no JVM test (Compose focus only); **not device tested**.

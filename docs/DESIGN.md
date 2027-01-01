@@ -207,6 +207,8 @@ A switched-on button (in My list, favorite, watched, reminder set) keeps its col
 
 **Trailer view (T-401).** While a trailer is on the screen only two buttons are left, at the bottom start: "Play" (main) and "Stop trailer" (title): `TrailerControls` (`TrailerView.kt`), keys in `TrailerViewLogic`. Trailers are played by `TrailerPreview` under the page only; a WebView inside Compose or in a window stays black on TV devices.
 
+**A line of short buttons between wide elements (T-762).** From a field or a switch row, which are as wide as the page, Compose jumps over short buttons at the left to the next wide row. Put `Modifier.buttonLine(line)` on their container and `Modifier.afterFirst(line)` on every button but the first (`ButtonLine`, `FocusPark.kt`); Up and Down then land on the first button, Left and Right move along the line. Check with the remote: Down and Up across the line.
+
 **The three focus looks (T-397, `look_focus`, `FocusLogic`).** White is the default; "Accent colour" is the deep accent fill with light text; "Outline only" keeps the surface and draws a 3 dp white ring. A new focusable element needs three things:
 
 1. fill: `focusFill(focused, rest)` (never a colour of its own), then `focusOutline(focused, shape)`;

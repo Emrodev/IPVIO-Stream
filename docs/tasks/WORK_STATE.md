@@ -1,3 +1,9 @@
+## UPDATE 2027-01-01 - T-762, buttons under the XMLTV field (#675, branch claude/issues-675-699)
+
+- Fixed and pushed: `docs/tasks/T-762-settings-buttons-under-field.md`, B-1179. Cause: Compose skips short buttons between full-width elements; `ButtonLine` in `FocusPark.kt`.
+- Checks: see the task file. **Not device tested.**
+- Next: device steps of the task file; the coordinating session runs the whole test suite.
+
 ## UPDATE 2026-12-31 - T-751, option "FFmpeg decoder for H.264 video" (branch feature/t-751-ffmpeg-h264-decoder)
 
 - Implemented. Pull request into `dev` opened.

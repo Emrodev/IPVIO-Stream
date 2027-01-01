@@ -1692,13 +1692,14 @@ private fun LivePage(ctx: Context) {
         Field(url, { url = it }, "https://…/xmltv.php?username=…&password=…")
         Hint("Mehrere eigene XMLTV-Adressen: mit Leerzeichen trennen.")
         KeyGroup { group ->
-            Row(group, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            val line = remember { ButtonLine() }
+            Row(group.buttonLine(line), horizontalArrangement = Arrangement.spacedBy(12.dp)) {   // T-762: reached from the field
                 PillButton("Speichern & laden", light = true) {
                     Xmltv.setCustom(ctx, url)
                     Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true)
                 }
                 // T-093: a reload by hand always downloads the guide again (the stored copy is skipped)
-                PillButton("Neu laden") { Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true) }
+                PillButton("Neu laden", Modifier.afterFirst(line)) { Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true) }
             }
         }
     }

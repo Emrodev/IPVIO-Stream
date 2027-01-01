@@ -125,7 +125,8 @@ internal fun PublicGuideSection(ctx: Context) {
             "Die Sammlung sieht dabei die IP-Adresse deines Geräts. Sie kann jederzeit verschwinden."
     )
     val chosen = PublicGuides.countries
-    androidx.compose.foundation.layout.Box {
+    val line = remember { ButtonLine() }
+    androidx.compose.foundation.layout.Box(Modifier.buttonLine(line)) {   // T-762: Down does not jump over it
         PillRow {
             SmallPill("Land wählen") {
                 if (!loading) {
@@ -138,7 +139,7 @@ internal fun PublicGuideSection(ctx: Context) {
                     }
                 }
             }
-            if (chosen.isNotEmpty()) SmallPill("Ausschalten") { PublicGuides.clear(ctx); reload() }
+            if (chosen.isNotEmpty()) SmallPill("Ausschalten", Modifier.afterFirst(line)) { PublicGuides.clear(ctx); reload() }
         }
         listing?.let { found ->
             val codes = found.keys.sortedBy { name(it) }

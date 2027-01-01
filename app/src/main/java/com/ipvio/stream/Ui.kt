@@ -418,6 +418,8 @@ fun Field(
     var editing by remember { mutableStateOf(autoOpen) }
     var hadFocus by remember { mutableStateOf(false) }
     var returnToBox by remember { mutableStateOf(false) }
+    // T-762: the ring follows the cursor, on the box or in the text; leaving the text with Up or Down takes it away
+    val ring = f || hadFocus
     val boxReq = remember { FocusRequester() }
     val textReq = remember { FocusRequester() }
     val fm = LocalFocusManager.current
@@ -437,7 +439,7 @@ fun Field(
     SideEffect { if (shown.selection != typed.selection || shown.composition != typed.composition) typed = shown }
     var lastText by remember(value) { mutableStateOf(value) }
     PhoneField(
-        phone, number, password, focused = f || editing, hint = hint, value = value,
+        phone, number, password, focused = ring || editing, hint = hint, value = value,
         write = { typed = TextFieldValue(it, TextRange(it.length)); onChange(it) },
         done = {
             onDone?.invoke()
@@ -446,7 +448,7 @@ fun Field(
     )
     var widthDp by remember { mutableStateOf(0f) }
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val phoneHint = PhoneKeyboardLogic.showHint(isTouch(), f, value.isEmpty(), trailing != null, widthDp, RemoteHub.phoneNear())
+    val phoneHint = PhoneKeyboardLogic.showHint(isTouch(), ring, value.isEmpty(), trailing != null, widthDp, RemoteHub.phoneNear())
     // T-113 (docs/DESIGN.md 4.1): line only at rest; on focus a white ring with a small gap, drawn outside the field so
     // the layout does not move. Before: surface, 16 dp, frame in the highlight colour.
     // T-391, key look: sunken and darker than the page; in a window, which is almost black itself, a solid surface.
@@ -457,9 +459,9 @@ fun Field(
         modifier
             .fillMaxWidth().height(h)
             .onSizeChanged { widthDp = with(density) { it.width.toDp().value } }
-            .focusRing(f, radius)
+            .focusRing(ring, radius)
             .clip(shape).background(if (LocalInWindow.current) Surf else KeyWell)
-            .border(DS.Line, if (f) Color.White else DS.FieldEdge, shape)
+            .border(DS.Line, if (ring) Color.White else DS.FieldEdge, shape)
             .padding(start = padStart, end = 20.dp),
         contentAlignment = Alignment.CenterStart
     ) {
@@ -489,7 +491,7 @@ fun Field(
             modifier = Modifier.fillMaxWidth().padding(start = if (leading != null) LEADING_SPACE else 0.dp, end = if (trailing != null) 48.dp else 0.dp)
                 .focusRequester(textReq)
                 .onFocusChanged {
-                    if (it.isFocused) { hadFocus = true; f = true }
+                    if (it.isFocused) hadFocus = true
                     else if (hadFocus) { hadFocus = false; if (editing) editing = false }
                 }
                 .onPreviewKeyEvent { e ->
