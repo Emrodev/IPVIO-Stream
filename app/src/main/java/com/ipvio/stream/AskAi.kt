@@ -27,12 +27,17 @@ object AskAi {
     private const val SERVICE = "service"
     private const val KEY = "key_"
     private const val MODEL = "model_"
+    /** T-760d: the user agreed to what is sent to this service ([agreed]). */
+    private const val NOTICE = "notice_"
 
-    /** The service that answers; null = none chosen, so the AI is off. */
-    var service by mutableStateOf<AskAiLogic.Service?>(null)
-        private set
-    /** Services with a stored key. */
+    private var chosen by mutableStateOf<AskAiLogic.Service?>(null)
+    /** The service that answers; null = none chosen (or it is not offered any more), so the AI is off. */
+    val service: AskAiLogic.Service? get() = AskAiLogic.active(chosen)
+    /** Services with a stored key, also those the app does not offer any more. */
     var withKey by mutableStateOf<Set<AskAiLogic.Service>>(emptySet())
+        private set
+    /** T-760d: services whose last key could not be stored, because the device cannot encrypt it. */
+    var unsaved by mutableStateOf<Set<AskAiLogic.Service>>(emptySet())
         private set
     /** True when a question can be sent. */
     val ready: Boolean get() = service?.let { it in withKey } == true
@@ -44,39 +49,65 @@ object AskAi {
     /** Reads the choice and which keys exist (no decryption). Cheap after the first call. */
     fun init(c: Context) {
         if (inited) return
-        inited = true
-        val p = prefs(c)
-        service = AskAiLogic.Service.of(p.getString(SERVICE, null))
-        withKey = AskAiLogic.Service.entries.filter { !p.getString(KEY + it.id, null).isNullOrEmpty() }.toSet()
+        synchronized(this) {   // keys from the phone are stored on their own thread
+            if (inited) return
+            val p = prefs(c)
+            chosen = AskAiLogic.Service.of(p.getString(SERVICE, null))
+            withKey = AskAiLogic.Service.entries.filter { !p.getString(KEY + it.id, null).isNullOrEmpty() }.toSet()
+            inited = true
+        }
     }
 
+    @Synchronized
     fun choose(c: Context, s: AskAiLogic.Service) {
         init(c)
         prefs(c).edit().putString(SERVICE, s.id).apply()
-        service = s
+        chosen = s
     }
 
     /**
      * Stores the key of [s] encrypted. Returns false when the device cannot encrypt it (then nothing is stored). An empty key
-     * removes it. The first key also chooses its service.
+     * removes it. The first key also chooses its service ([AskAiLogic.keyChooses]).
      */
+    @Synchronized
     fun saveKey(c: Context, s: AskAiLogic.Service, raw: String): Boolean {
         init(c)
         val k = AskAiLogic.cleanKey(raw)
         if (k.isEmpty()) { clearKey(c, s); return true }
-        val enc = Secrets.encrypt(k) ?: return false
-        if (!prefs(c).edit().putString(KEY + s.id, enc).commit()) return false
+        val enc = Secrets.encrypt(k)
+        if (enc == null || !prefs(c).edit().putString(KEY + s.id, enc).commit()) { unsaved = unsaved + s; return false }
+        val choose = AskAiLogic.keyChooses(service, withKey)
         withKey = withKey + s
-        if (service == null) choose(c, s)
+        unsaved = unsaved - s
+        if (choose) choose(c, s)
         return true
     }
 
-    /** Removes the key of [s] only. */
+    /** Stores several keys; returns the services whose key could not be stored ([unsaved]). */
+    @Synchronized
+    fun saveKeys(c: Context, keys: Map<AskAiLogic.Service, String>): Set<AskAiLogic.Service> {
+        init(c)
+        return AskAiLogic.saveOrder(keys.keys, service).filterNot { saveKey(c, it, keys.getValue(it)) }.toSet()
+    }
+
+    /** Removes the key of [s] only; with a new key the app asks again before the first question ([agreed]). */
+    @Synchronized
     fun clearKey(c: Context, s: AskAiLogic.Service) {
         init(c)
-        prefs(c).edit().remove(KEY + s.id).commit()
+        prefs(c).edit().remove(KEY + s.id).remove(NOTICE + s.id).commit()
         withKey = withKey - s
+        unsaved = unsaved - s
     }
+
+    /** Removes every key, also of a service that is not offered any more. */
+    fun clearKeys(c: Context) { init(c); AskAiLogic.Service.entries.filter { it in withKey || it in unsaved }.forEach { clearKey(c, it) } }
+
+    /** The key in plain text for its input field ("" = none or not readable). Uses the keystore: call on IO. Never logged. */
+    internal fun currentKey(c: Context, s: AskAiLogic.Service): String { init(c); return if (s in withKey) key(c, s) else "" }
+
+    /** Whether the user agreed to what a question sends to [s]. */
+    fun agreed(c: Context, s: AskAiLogic.Service): Boolean = prefs(c).getBoolean(NOTICE + s.id, false)
+    fun agree(c: Context, s: AskAiLogic.Service) = prefs(c).edit().putBoolean(NOTICE + s.id, true).apply()
 
     /** The model that is used for [s]: the typed one or the default. */
     fun model(c: Context, s: AskAiLogic.Service): String = AskAiLogic.model(s, prefs(c).getString(MODEL + s.id, null))

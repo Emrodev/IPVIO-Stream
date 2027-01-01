@@ -83,7 +83,7 @@ class AskAiSendTest {
     @Test fun keysAreStoredEncryptedOnly_andStayOutOfTheBackup() {
         val dir = listOf("src/main/java/com/ipvio/stream", "app/src/main/java/com/ipvio/stream").map(::File).first { it.isDirectory }
         val source = File(dir, "AskAi.kt").readText()
-        assertTrue(source.contains("val enc = Secrets.encrypt(k) ?: return false"))
+        assertTrue(source.contains("val enc = Secrets.encrypt(k)\n        if (enc == null || "))
         assertEquals("one place writes a key", 1, Regex("""putString\(KEY""").findAll(source).count())
         assertTrue(source.contains("putString(KEY + s.id, enc)"))
         assertFalse(File(dir, "Backup.kt").readText().contains("ipvio_askai"))

@@ -25,6 +25,37 @@ object AskAiLogic {
         }
     }
 
+    // ---- Which services the app offers (T-760d) ----
+
+    /**
+     * Whether Gemini is offered at all. Its terms have open questions (docs/tasks/T-760-ask-ipvio.md, "What the Gemini terms say"); the
+     * maintainer decides before the release. false hides it on the settings page, on the phone page and as the active service. A key
+     * that was stored before then stays unused until "Remove keys".
+     */
+    const val GEMINI_OFFERED = true
+
+    fun offered(gemini: Boolean = GEMINI_OFFERED): List<Service> = Service.entries.filter { gemini || it != Service.GEMINI }
+
+    /** The service that answers: the chosen one while it is offered. Never another one instead: the question goes only where the user sends it. */
+    fun active(chosen: Service?, offered: List<Service> = offered()): Service? = chosen?.takeIf { it in offered }
+
+    /** Whether a new key also chooses its service: only while no service with a key is chosen. [withKey] = before the new key. */
+    fun keyChooses(active: Service?, withKey: Set<Service>): Boolean = active == null || active !in withKey
+
+    /** Several keys at once: the active service first, so that [keyChooses] keeps it. */
+    fun saveOrder(services: Set<Service>, active: Service?): List<Service> = Service.entries.filter { it in services }.sortedBy { it != active }
+
+    /**
+     * The services "Save and check" tests, each with one real question: the [changed] ones, with [all] every one in [withKey]. Not those
+     * whose new key could not be stored ([failed]).
+     */
+    fun toTest(offered: List<Service>, withKey: Set<Service>, changed: Set<Service>, failed: Set<Service>, all: Boolean): List<Service> =
+        offered.filter { it in withKey && it !in failed && (all || it in changed) }
+
+    /** The AI keys among the keys typed on the phone, cleaned; the field names are the [Service.id]. Empty fields and services that are not offered are left out. */
+    fun phoneKeys(fields: Map<String, String>, offered: List<Service> = offered()): Map<Service, String> =
+        offered.associateWith { cleanKey(fields[it.id].orEmpty()) }.filterValues { it.isNotEmpty() }
+
     /** One part of the guides that fits the question. The caller orders them, best first. */
     data class Section(val title: String, val text: String)
 

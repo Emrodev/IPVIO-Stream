@@ -247,6 +247,7 @@ Under *Settings > API keys > MDBList lists* you can add up to 10 public MDBList 
 
 - **API keys** are stored only on the device. The MDBList key is encrypted on the device and is not part of backups.
 - **MDBList** (optional): with a key, the app sends title IDs and list addresses to api.mdblist.com to get ratings and list items. Without a key nothing is sent.
+- **AI answers in "Ask IPVIO"** (optional): only with your own key for Gemini, Claude or Groq. The app then sends your question and the matching sections of its guides to that service. Without a key nothing is sent. Details: [docs/PRIVACY.md](docs/PRIVACY.md#answers-from-an-ai-service-optional).
 - **Xtream backup servers** receive the login of their playlist. Add only addresses you trust.
 - **Phone remote** pages use plain HTTP on your local network and are protected only by a 4-digit code shown on the TV. Use them only on your own, trusted Wi-Fi.
 - **Cleartext traffic** is allowed in the app, because many IPTV providers serve their streams over plain HTTP.

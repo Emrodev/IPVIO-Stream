@@ -239,7 +239,55 @@ All five recommendations were accepted on 2027-01-01. Services: Gemini, Claude a
 13. Settings search "ask": "Ask IPVIO" opens the page directly.
 14. Weak stick: the answer comes without a noticeable wait; the start of the app is as fast as before.
 
+## T-760d as built (2027-01-01)
+
+- Settings > API keys has a fourth tab "Ask IPVIO": choice of the service, then a box per service with key, model and notice. The common button "Save and
+  check" is the test button, as for the other services. A test is a real request, so the other tabs test only an AI service that was changed.
+- The chosen service is the only one that answers. If its key is deleted, the page is without AI until another service is chosen; a key that is stored
+  while the chosen service has none chooses its own service.
+- New names in `ipvio_askai`: `notice_<service>` = the user agreed to what is sent. It goes with the key.
+- "Ask IPVIO": section at once, then the window before the first question, then the box of the answer above the section. All found sections (up to three) are
+  sent, each with the name of its guide.
+- Gemini: one constant, `AskAiLogic.GEMINI_OFFERED` (now `true`). `false` hides it in settings, settings search and phone page and stops it as the active service.
+- New files: `AskAiKeys.kt`, `AskPageLogic.kt`, `DictT760d.kt`, tests, `docs/redesign/tools/AskAiShotTest.kt.txt`. Changed beside the plan: `Config.kt` (keys from
+  the phone remote), `SettingsTabLogic.kt`, `Lang.kt`, `AskAi.kt`, `AskAiLogic.kt`.
+- "Claude needs credit" in the notice follows from its prices; that there is no free plan at all stays **unverified**.
+
+### Device steps T-760d
+
+Use a key of your own account and never post it anywhere.
+
+1. No key stored: Settings > Help > Ask IPVIO looks and works as in "Device steps T-760b"; no window, no mention of AI.
+2. Settings > API keys > "Ask IPVIO": the notices can be read. Type a key for one service, "Save and check": "Key valid" below it, and "AI service" names it.
+3. Change one letter of the key, "Save and check": "... rejected the key". Enter the right key again.
+4. Type a model that does not exist, "Save and check": "... does not know the model". Empty the field, check again: valid.
+5. Steps 2 to 4 with each of the three services. Choose each one under "AI service" and ask a question.
+6. First question to a service: the section is there at once, then the window "Send question to ...?" with the cursor on "Do not send". Choose it: only the section.
+   Ask again, "Send question": "... is answering" with the cursor on it, then the answer in the app language. Ask again: no window.
+7. Down through answer, section and the buttons below; OK on one shows that section, the answer stays.
+8. Network unplugged: "... cannot be reached" and the section. The same with the VPN kill switch on and the VPN off.
+9. Ask for "pizza": "Nothing found about that.", no answer box.
+10. Phone page > Setup > API keys (code): send a key for an AI service; it is on the TV page. "Enter on phone" on the TV page does the same. An empty field keeps the key.
+11. Red X: question with the cursor on "Cancel"; after "Delete" the field is empty and the cursor on it. "Remove keys" removes all.
+12. Create a backup and open the file: neither the key nor "askai" is in it. Restore it: the keys on the device are unchanged. Diagnostics report: no key, no question.
+13. A box without secure storage, if there is one: "This device cannot store the key securely", and after a restart no key is there.
+14. Phone and tablet, upright and across; text size at the largest; Arabic or Hebrew; focus looks "Accent colour" and "Outline only".
+15. Hebrew or Ukrainian: an English question gets an answer in the app language.
+16. Leave the page while "... is answering": no crash, and no answer appears later.
+
 ## Test results
+
+### T-760d (2027-01-01)
+
+- `testDebugUnitTest`: 5,679 tests, 0 failed, 3 skipped; `assembleDebug` built. The tests of this task also ran with `GEMINI_OFFERED = false`: 0 failed.
+- `behaviour-check.sh` 2,770 markers, 0 missing; `ui-check.sh` nothing over the baseline; `focus-check.py` and `untranslated-check.py` no finding;
+  `protected-check.sh origin/dev` only the new name `ipvio_askai`; `english-check.sh` against T-760b: nothing in texts or comments, 2 code lines with existing keys.
+- Pictures and key runs of the real app code (`AskAiShotTest`, service and keystore are stand-ins): TV with waiting, answer, way down, notice with both answers,
+  rejected key, keys page with test and delete question, no keystore on a weak device, largest text size; phone upright (Hebrew, English) and across. They also
+  checked that one question is one request, that nothing is sent before the notice, and that the stored key is encrypted and not in `ipvio_keys`.
+- Not run: Android Lint, a release build, a device, a live call with a key, the phone page in a real browser, focus looks "Accent colour" and "Outline only", a tablet.
+- Seen, not changed, **unverified**: in the phone picture a tap on the exact middle of the input field did not open it, a tap nearer to its edge did
+  (`Field` in `Ui.kt`, all pages). To be tried on a phone.
 
 ### T-760c (2027-01-01)
 
@@ -288,7 +336,8 @@ T-760b is implemented on `claude/t-760b-ask-guide-search`, not device tested. Ap
 
 Reserved: B-1177 for T-760b, B-1178 for T-760d. T-760a, T-760b and T-760c run in parallel sessions; T-760d follows.
 
-- T-760c: implemented on `claude/t-760c-ask-ai-services`, no pull request yet. Nothing calls it until T-760d, so nothing changes for users. Open: what
-  the Gemini terms mean for the release (maintainer).
+- T-760c: implemented on `claude/t-760c-ask-ai-services`, part of T-760d.
+- T-760d: implemented on `claude/t-760d-ask-ai-page` (holds T-760b and T-760c), no pull request yet, not device tested. Open: whether Gemini is offered in
+  the release (maintainer, `GEMINI_OFFERED`), live calls with a key, device steps, translations by native speakers.
 
 in progress

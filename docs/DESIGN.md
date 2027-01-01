@@ -434,7 +434,7 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 | Tool of a Sports Hub tab (search, day, choice) | `HubTabTools`, inside it `HubDropdown`, `HubChip`, `HubDayTools`; a key that can go away under the cursor stands in `Modifier.handsOverToTab` | `SportFrame.kt`, `SportBar.kt` |
 | Simple mode button | `BoomerButton` | `Boomer.kt` |
 | Help on the phone (T-481): QR code beside an error; "Help" button in an error box | `HelpQr`, `HelpButton`, `openHelp` | `HelpUi.kt` |
-| Long text to read on a page (T-760) | `ReadingText` (private: extend it there): pieces of about 420 letters the cursor can stand on, so the arrow keys scroll; white ring of an input field, no fill, because OK does nothing; plain text on touch | `AskUi.kt` |
+| Long text to read on a page (T-760) | `ReadingText` (private: extend it there): pieces of about 420 letters the cursor can stand on, so the arrow keys scroll; white ring of an input field, no fill, because OK does nothing; plain text on touch. A text that is still being waited for (`AskAiBox`, T-760d) has its place and the cursor from the start, with `LoadingCircle` beside it; the cursor stays when the text arrives | `AskUi.kt` |
 | Number pad, keys | `PinPad`, `NumberKeys`, `InputKey` | `KeyPad.kt` |
 | Setup page | `Modifier.setupPage`, `aboveKeyboard`, `WayRow`, `CheckTile` | `AddPlaylistParts.kt`, `LoadingOverlay.kt` |
 
