@@ -190,7 +190,9 @@ object GuideLogic {
     internal fun stem(w: String, lang: String): String {
         if (lang != "tr") return w
         var s = w
-        while (true) s = s.dropLast(ENDINGS_TR.firstOrNull { s.length - it.length >= 3 && s.endsWith(it) }?.length ?: return s)
+        while (true) s = s.dropLast(ENDINGS_TR.firstOrNull { s.length - it.length >= 3 && s.endsWith(it) }?.length ?: break)
+        // The last letter gets soft before an ending (kaydet, kaydeder; kitap, kitaba)
+        return when (s.last()) { 'd' -> s.dropLast(1) + 't'; 'b' -> s.dropLast(1) + 'p'; 'g' -> s.dropLast(1) + 'k'; else -> s }
     }
 
     private const val ENDINGS = "lari leri lar ler iyorum uyorum iyor uyor yor acak ecek dan den tan ten nin nun mak mek abil ebil yi yu ya ye da de ta te si su im um in un ir ur ar er di du ti tu ma me m i u a e"
@@ -223,8 +225,8 @@ object GuideLogic {
         val pages = page.distinct().size
         val vocabulary = (heading + title + keys + text).flatMapTo(LinkedHashSet()) { it }.associateWith { stem(it, lang) }
 
-        /** The words of the guides that [q] stands for, each with its quality. */
-        fun fits(q: String): Map<String, Double> {
+        /** The words of the guides that [q] stands for, each with its quality. [whole] = the same verb in one word ([joined]). */
+        fun fits(q: String, whole: List<String>): Map<String, Double> {
             val out = HashMap<String, Double>()
             fun add(word: String, share: Double) {
                 val stem = stem(word, lang)
@@ -234,12 +236,17 @@ object GuideLogic {
                 }
             }
             add(q, 1.0)
+            whole.forEach { add(it, 1.0) }
             if (q.length == 3 && q[0] == '5' && q.all(Char::isDigit)) out["5xx"] = 0.8   // the guides write 5xx for 500 to 599
-            same.filter { g -> g.any { fit(q, it) >= 0.7 || stem(q, lang) == stem(it, lang) || (it.length >= 5 && it in q) } }
+            same.filter { g -> g.any { fit(q, it) >= 0.7 || whole.any { w -> fit(w, it) >= 0.7 } || stem(q, lang) == stem(it, lang) || (it.length >= 5 && it in q) } }
                 .forEach { g -> g.forEach { add(it, SAME) } }
             return out
         }
     }
+
+    /** German and Dutch split verbs ("nehme ... auf"): [word] with the parts of the question that can stand before it. */
+    private fun joined(word: String, all: List<String>, lang: String): List<String> =
+        GuideWords.verbParts(lang).filter { it in all && it != word }.map { it + word }
 
     private fun best(words: Set<String>, fits: Map<String, Double>): Double {
         var v = 0.0
@@ -252,14 +259,15 @@ object GuideLogic {
     fun find(guide: Guide, question: String, max: Int = MAX_HITS): List<GuideSection> {
         val ix = guide.index
         val n = ix.entries.size
-        val asked = words(question).distinct().filter { it !in ix.stop }
+        val all = words(question).distinct()
+        val asked = all.filter { it !in ix.stop }
         if (asked.isEmpty()) return emptyList()
         val score = DoubleArray(n)
         val matched = DoubleArray(n)   // weight of the words found in the section
         val strong = BooleanArray(n)   // one of them is in a heading or among the search words
         var total = 0.0
         asked.forEach { q ->
-            val fits = ix.fits(q)
+            val fits = ix.fits(q, joined(q, all, guide.lang))
             val heading = DoubleArray(n) { best(ix.heading[it], fits) }
             val text = DoubleArray(n) { best(ix.text[it], fits) }
             val title = DoubleArray(n) { best(ix.title[it], fits) }

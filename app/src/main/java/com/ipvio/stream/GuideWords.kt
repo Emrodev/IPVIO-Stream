@@ -13,9 +13,9 @@ internal object GuideWords {
             "done have has had can could will would should may might must i me my mine we us our you your he she it its they them their this that " +
             "these those there here what which who whom when where why how not no any some all every each very too just also only than then get " +
             "gets got want wants like please always still isn aren don doesn didn won can cannot ve ll re",
-        "tr" to "yeni uygulama uygulamayı uygulamada uygulamanın uygulamaya ipvio bir bu şu o ve veya ya da de ki mi mı mu mü ne nasıl neden niye niçin nerede nereye nereden hangi kim ben benim bana beni sen " +
+        "tr" to "görüyorum görmek geliyor gelmiyor oluyor olmuyor istemiyorum yeni uygulama uygulamayı uygulamada uygulamanın uygulamaya ipvio bir bu şu o ve veya ya da de ki mi mı mu mü ne nasıl neden niye niçin nerede nereye nereden hangi kim ben benim bana beni sen " +
             "biz bizim siz onlar için ile ama fakat çok az daha en gibi kadar her hiç var yok olarak sonra önce ise istiyorum miyim mıyım lütfen değil şey",
-        "de" to "neu neue neuer neuen neues app ipvio der die das den dem des ein eine einen einem einer eines und oder aber wenn dass so von im in an am auf zu zum zur für aus mit bei " +
+        "de" to "sehe sehen siehe geht gehen kommt kommen komme paar ganzen ab los weg ein neu neue neuer neuen neues app ipvio der die das den dem des ein eine einen einem einer eines und oder aber wenn dass so von im in an am auf zu zum zur für aus mit bei " +
             "als ist sind war waren sein bin hat habe haben hatte kann kannst können könnte soll sollen will wollen muss müssen darf wird werden ich " +
             "mich mir mein meine meinen meinem meiner du dich dir dein deine wir uns unser er sie es ihr sich man dies diese dieser dieses da dort " +
             "hier was welche welcher wer wann wo wohin woher warum wieso wie nicht kein keine keinen nur auch noch schon sehr mehr mal immer bitte damit",
@@ -30,10 +30,17 @@ internal object GuideWords {
             "tenho ter posso pode quero eu me meu minha meus minhas tu você seu sua nós isso isto este esta esse essa que quê quem qual quando onde como por porque não mais muito também já",
         "pl" to "nowy nowa nowe aplikacja aplikację aplikacji ipvio i a ale lub albo czy jeśli w we z ze na do od po za o u dla przez jest są był być mam ma mieć mogę można chcę ja mnie mi mój moja moje " +
             "ty ci twój my nas on ona ono oni się to ten ta te tego tym co kto który która kiedy gdzie jak dlaczego czemu nie tak bardzo też już tylko",
-        "nl" to "nieuw nieuwe app ipvio de het een en of maar als dat van in op aan te ten voor uit met bij is zijn was waren ben heb hebt heeft hebben kan kunnen wil moet " +
+        "nl" to "zie zien gaat gaan komt komen werkt nieuw nieuwe app ipvio de het een en of maar als dat van in op aan te ten voor uit met bij is zijn was waren ben heb hebt heeft hebben kan kunnen wil moet " +
             "zou wordt worden ik me mij mijn je jij jouw u uw wij we ons hij zij ze er zich dit deze die wat welke wie wanneer waar waarom hoe niet geen ook nog al heel meer",
         "ar" to "جديد جديدة تطبيق ipvio في من إلى على عن مع أو ثم لكن إذا أن إن كان هو هي هم أنا أنت نحن هذا هذه ذلك التي الذي ما ماذا من متى أين كيف لماذا هل لا لم لن ليس كل أي بعض جدا أيضا فقط قد يمكنني أريد لدي"
     )
+
+    /** Parts a verb can lose to the end of the sentence. */
+    fun verbParts(lang: String): List<String> = when (lang) {
+        "de" -> listOf("ab", "an", "auf", "aus", "ein", "los", "mit", "um", "zu")
+        "nl" -> listOf("aan", "af", "in", "mee", "op", "over", "uit")
+        else -> emptyList()
+    }
 
     /** Groups of words with the same meaning here. */
     fun same(lang: String): List<List<String>> = SAME[lang].orEmpty().split('|').map { GuideLogic.words(it) }.filter { it.size > 1 }

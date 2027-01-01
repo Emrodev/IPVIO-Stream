@@ -142,7 +142,7 @@ All five recommendations were accepted on 2027-01-01. Services: Gemini, Claude a
 - The page shows the best section and offers the other two as buttons. The QR code leads to the guide the section is from.
 - New file beside the plan: `GuideWords.kt`. Changed beside the plan: `ListButton` in `Ui.kt` got `raw` (text that is not translated), `Lang.kt`
   registers the dictionary, `untranslated-allow.txt` has one line for the Turkish endings.
-- Size: 517 KB, about 180 KB packed (zip of the ten files; not measured on a release APK).
+- Size: 860 KB, about 280 KB packed (zip of the ten files; not measured on a release APK).
 
 ### Device steps T-760b
 
@@ -165,34 +165,36 @@ All five recommendations were accepted on 2027-01-01. Services: Gemini, Claude a
 
 ### T-760b (2027-01-01)
 
-**Hit rate** (right section among the first three, against the guides of `gh-pages` at `6e474c5b`):
+**Hit rate** (right section among the first three). Guides: old = `gh-pages` at `6e474c5b`, new = T-760a at `4129d559` (the copy in the app).
 
-| List | English | Turkish | German |
-|---|---|---|---|
-| First list, first run of the search, nothing adjusted | 37 of 45 | 18 of 32 | 28 of 35 |
-| First list, now | 42 of 45 | 29 of 32 | 33 of 35 |
-| Control list, now | 26 of 28 | 20 of 20 | 20 of 20 |
+| List | Old guides, first run | Old guides, adjusted search | New guides, same search | New guides, final search |
+|---|---|---|---|---|
+| First list (English 45, Turkish 32, German 35) | 83 of 112 | 104 of 112 | 96 of 112 | 100 of 112 |
+| Control list (28, 20, 20) | 59 of 68 | 66 of 68 | 64 of 68 | 64 of 68 |
+| Both | 142 of 180 (79 %) | 170 of 180 (94 %) | 160 of 180 (89 %) | 164 of 180 (91 %) |
+| Second control list (16, 15, 16), **measured once, nothing adjusted to it** | – | – | – | 40 of 47 (85 %) |
 
-Together now 170 of 180 (94 %); the first section alone is right in 150 of 180 (83 %).
+Final search by language, both lists: English 67 of 73 (92 %), Turkish 46 of 52 (88 %), German 51 of 55 (93 %).
 
 How to read this:
 
-- The first list was written before the search. Afterwards the search was improved with a look at its misses (word weights, Turkish endings, words
-  with the same meaning), so its number now is better than for unknown questions. No question was changed.
-- The control list was written after that. Its first run gave 59 of 68 (87 %), with a stricter limit for "nothing found". That limit was taken back
-  because of the first list, and the words for "new" were left out because of a question without an answer; then it gave 66 of 68.
-- All questions are made up by the assistant in the wording of users; the issues hold mostly error reports and wishes, hardly questions the guides
-  answer. Only questions with an answer in the guides are in the lists. Real questions will do worse.
-- Spanish, French, Italian, Portuguese, Polish, Dutch and Arabic were not measured.
+- **Expect about 85 % for new questions, not 91 %.** The search was improved with a look at the misses of the first two lists: word weights,
+  Turkish endings, split German verbs, words with the same meaning, filler words. The second control list was written before the last change.
+- With the new guides the rate fell, because there are more sections (five new pages) that share words with a question.
+- No question and no expected section was changed because of the new guides. In one case that is strict: "Remind me when a show starts" now finds
+  "Automatic reminders", which is a right answer, but counts as a miss.
+- All questions are made up by the assistant in the wording of users; the issues hold mostly error reports and wishes. Only questions with an
+  answer in the guides are in the lists. Spanish, French, Italian, Portuguese, Polish, Dutch and Arabic were not measured.
+- Words that are missing in the search words of the guides, seen in the misses: team (German), record tonight, two channels at once, stop (recording),
+  turn off trailers (Turkish). They belong into the search words on the website, not into the copy.
 - **The German questions are not in the repository** (CLAUDE.md section 4); they were run from a copy outside it. The maintainer decides where they go.
-  A file `questions-de.txt` in `app/src/test/resources/guide/` is picked up by the test without a change.
+  Files such as `questions-de.txt` in `app/src/test/resources/guide/` are picked up by the test without a change; the limits are met with them.
 
 Known limits: some sections only point to another guide ("Go to The picture stutters or stops"); the page then shows that sentence first and the
-guide itself among the other two. The guides still say "Boomer Mode" (open row T-493 of `docs/WEBSITE.md`), so the page shows the old name until
-T-760a is copied.
+guide itself among the other two.
 
-**Checks:** debug compile and all unit tests with Gradle and the Android SDK: 5618 tests, 3 skipped, 0 failed. `behaviour-check.sh`, `protected-check.sh origin/dev`, `ui-check.sh`, `focus-check.py` and
-`untranslated-check.py`: no findings. `english-check.sh origin/dev`: 521 lines in the copied guides (456 in `de.md`, the rest words of other
+**Checks:** debug compile and all unit tests with Gradle and the Android SDK: 5620 tests, 3 skipped, 0 failed. `behaviour-check.sh`, `protected-check.sh origin/dev`, `ui-check.sh`, `focus-check.py` and
+`untranslated-check.py`: no findings. `english-check.sh origin/dev`: 787 lines in the copied guides (688 in `de.md`, the rest words of other
 languages) and 10 in code (nine lines of the word lists in `GuideWords.kt`, one existing key); nothing in documents or comments.
 Pictures with `docs/redesign/tools/shots.sh`: TV (English, German, Hebrew on a weak device), phone across (English) and upright (Arabic), with the
 cursor driven by keys. Not run: Android Lint, release build, a device, speech input, typing from the phone, the largest text size, the focus

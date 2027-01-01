@@ -2,7 +2,7 @@
 
 - Implemented, no pull request yet: `docs/tasks/T-760-ask-ipvio.md` ("T-760b as built", device steps, measured hit rate), B-1177, TESTING T760.
 - New: `GuideLogic.kt`, `GuideWords.kt`, `AskGuide.kt`, `AskUi.kt`, `DictT760.kt`, `assets/guide/`, `.claude/scripts/guide-sync.py`. Changed: `HelpUi.kt`, `SettingsHub.kt`, `Ui.kt` (`ListButton` with `raw`), `Lang.kt`.
-- Open: where the German test questions go (CLAUDE.md section 4); run `guide-sync.py` again after T-760a and adjust renamed headings in the lists of questions; translations not checked by native speakers; **not device tested**.
+- Open: where the German test questions go (CLAUDE.md section 4); the guides are copied from T-760a at `4129d559`, run `guide-sync.py` again when they change; translations not checked by native speakers; **not device tested**.
 - Seen, not changed: an input field keeps its white ring when Up or Down leaves it while typing (`Field` in `Ui.kt`, all pages).
 - Next: review, device steps, then T-760d.
 

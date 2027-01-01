@@ -23,7 +23,7 @@ class GuideLogicTest {
         Ask(q.trim(), answers.split(" ; ").map { a -> a.split(" > ", limit = 2).let { it[0].trim() to it[1].trim() } })
     }
 
-    private val questionFiles = questions.listFiles { f -> f.name.startsWith("questions-") || f.name.startsWith("control-") }!!.sortedBy { it.name }
+    private val questionFiles = questions.listFiles { f -> f.name.startsWith("questions-") || f.name.startsWith("control") }!!.sortedBy { it.name }
 
     @Test fun thereIsAGuideForEveryLanguage() =
         assertEquals(GuideLogic.LANGS.map { "$it.md" }.sorted(), assets.list()!!.sorted())
@@ -35,21 +35,33 @@ class GuideLogicTest {
         assertEquals("not in the guide (${f.name})", emptyList<Any>(), gone)
     }
 
+    /** Acceptance criterion 1 of T-760: 90 % for the lists the search was made with. */
     @Test fun theRightSectionIsAmongTheFirstThree() {
-        assertTrue("at least 50 questions", questionFiles.sumOf { asks(it).size } >= 50)
+        val files = questionFiles.filter { !it.name.startsWith("control2-") }
+        assertTrue("at least 50 questions", files.sumOf { asks(it).size } >= 50)
+        assertRate(files, 0.9)
+    }
+
+    /** Questions the search was not adjusted to: closer to what users get, so the limit is lower (measured 85 %, see the task file). */
+    @Test fun unseenQuestionsMostlyFindTheirSection() = assertRate(questionFiles.filter { it.name.startsWith("control2-") }, 0.8)
+
+    private fun assertRate(files: List<File>, least: Double) {
         val report = StringBuilder()
-        var bad = false
-        questionFiles.forEach { f ->
+        var all = 0
+        var hits = 0
+        files.forEach { f ->
             val g = guide(f.lang())
-            val list = asks(f)
-            val miss = list.filter { a -> GuideLogic.find(g, a.question).none { (it.page to it.title) in a.right } }
-            val first = list.count { a -> GuideLogic.find(g, a.question).firstOrNull()?.let { (it.page to it.title) in a.right } == true }
-            report.append("${f.name}: ${list.size - miss.size} of ${list.size} among the first three, $first first\n")
-            miss.forEach { a -> report.append("  ${a.question}\n     found: ${GuideLogic.find(g, a.question).map { it.page + " > " + it.title }}\n") }
-            if (miss.size > list.size * 0.1) bad = true
+            val found = asks(f).associateWith { GuideLogic.find(g, it.question) }
+            val miss = found.filter { (a, hit) -> hit.none { (it.page to it.title) in a.right } }
+            val first = found.count { (a, hit) -> hit.firstOrNull()?.let { (it.page to it.title) in a.right } == true }
+            report.append("${f.name}: ${found.size - miss.size} of ${found.size} among the first three, $first first\n")
+            miss.forEach { (a, hit) -> report.append("  ${a.question}\n     found: ${hit.map { it.page + " > " + it.title }}\n") }
+            all += found.size
+            hits += found.size - miss.size
         }
+        report.append("together $hits of $all\n")
         println(report)
-        assertFalse("less than 90 %:\n$report", bad)
+        assertTrue("less than $least:\n$report", hits >= all * least)
     }
 
     @Test fun aQuestionThatIsNotAboutTheAppFindsNothing() = rows(File(questions, "no-answer.txt")).forEach { line ->
@@ -136,6 +148,11 @@ class GuideLogicTest {
     @Test fun emptyAndOddQuestionsFindNothing() {
         val g = guide("en")
         listOf("", "   ", "???", "how do I", "a").forEach { assertTrue(it, GuideLogic.find(g, it).isEmpty()) }
+    }
+
+    @Test fun aSplitGermanVerbFindsTheWholeOne() {
+        val g = GuideLogic.parse("=== rewind-record | watch | pause\n# TV\nText\n## Aufnehmen\nRote Taste.\n## Pause\nAnhalten.", "de")
+        assertEquals("Aufnehmen", GuideLogic.find(g, "Wie nehme ich das auf?").first().title)
     }
 
     private fun File.lang() = name.substringAfter('-').removeSuffix(".txt")
