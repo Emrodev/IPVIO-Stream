@@ -7869,7 +7869,10 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - "Ask Vio" with a key: the found section appears at once. Before the first question to a service a window says what is sent; "Do not send" sends nothing, and the window comes again with the next question. After "Send question" the box "Answer from ..." stands above the section, the cursor is on it and stays there when the answer arrives. One question is one request; the same question is not sent twice while it waits. No section found: nothing is sent.
 - The answer is plain text with the note that an AI wrote it and can be wrong. The section stays below it, the others under "The AI also read these sections:". Every failure says why, and the section stays.
 - Without a key, or with a chosen service that has none, the page is the one of B-1177.
+- The conditions of Gemini (EEA, Switzerland and UK: a Google project with billing; from 18 years on; the app cannot check it) stand in the warning colour at its key field on the TV and above its field on the phone page, before a key can be saved.
 - `AskAiLogic.GEMINI_OFFERED` = false hides Gemini in the settings, their search and on the phone page; a chosen Gemini then does not answer, and no other service takes its place.
+- Marker: `AskAiTexts.help(s), notice = AskAiTexts.notice(s),` in `app/src/main/java/com/ipvio/stream/AskAiKeys.kt`
+- Marker: `AskAiTexts.notice(it)?.let` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
 - Marker: `const val GEMINI_OFFERED` in `app/src/main/java/com/ipvio/stream/AskAiLogic.kt`
 - Marker: `val service: AskAiLogic.Service? get() = AskAiLogic.active(chosen)` in `app/src/main/java/com/ipvio/stream/AskAi.kt`
 - Marker: `if (tab == 3) AskAiKeysTab(ctx, ai, { ask(it) }, fieldFocus)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`

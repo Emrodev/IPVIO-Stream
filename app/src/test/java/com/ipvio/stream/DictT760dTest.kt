@@ -23,7 +23,7 @@ class DictT760dTest {
             ASK_AI_FAILED, ASK_AI_BELOW, ASK_AI_USED
         )
         val settings = listOf(AI_TITLE, AI_SERVICE, AI_NO_SERVICE, AI_SERVICE_HELP, AI_NO_KEY, AI_KEY, AI_MODEL, AI_STORED, AI_TERMS, AI_TEST, AI_WORDS, AI_WORDS_GEMINI)
-        val expected = page + AskAiLogic.Error.entries.map { AskAiTexts.error(it) } + settings + AskAiLogic.Service.entries.map { AskAiTexts.help(it) }
+        val expected = page + AskAiLogic.Error.entries.map { AskAiTexts.error(it) } + settings + AskAiLogic.Service.entries.flatMap { listOfNotNull(AskAiTexts.help(it), AskAiTexts.notice(it)) }
         assertEquals(expected.toSet(), rows.map { it[0] }.toSet())
         assertEquals("no row twice", rows.size, rows.map { it[0] }.toSet().size)
     }

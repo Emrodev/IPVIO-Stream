@@ -44,7 +44,7 @@ Step-by-step instructions for the free TMDB and OMDb keys are in the [README](..
 | Key | One per service, stored encrypted on this device only and in no backup. A device without secure storage does not store it and says so |
 | Model | Empty = the model named in the field. Enter another model of the service if it is switched off or you prefer one |
 
-**Save and check** sends each service with a key a short test question, which counts against your limit. The services describe their interfaces as not meant for consumers; read their terms. Gemini and Groq are for people from 18 years on. Gemini in the European Economic Area, Switzerland and the United Kingdom: only with a key of a project with billing switched on. This is not legal advice. What is sent: [PRIVACY.md](PRIVACY.md#answers-from-an-ai-service-optional).
+**Save and check** sends each service with a key a short test question, which counts against your limit. The services describe their interfaces as not meant for consumers; read their terms. Gemini and Groq are for people from 18 years on. Gemini in the European Economic Area, Switzerland and the United Kingdom: only with a key of a Google project with billing switched on; the app cannot check this. This is not legal advice. What is sent: [PRIVACY.md](PRIVACY.md#answers-from-an-ai-service-optional).
 
 ## Device performance
 *Settings > General > Device performance* (T-070). **Automatic** (default) uses the plain version by itself on devices with

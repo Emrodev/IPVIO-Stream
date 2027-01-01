@@ -99,7 +99,7 @@ internal fun AskAiKeysTab(ctx: Context, ai: AskAiKeys, onDelete: (String) -> (()
                     height = keyFieldHeight(), inner = Modifier.focusRequester(focus.getValue(s.id))
                 )
             },
-            AskAiTexts.help(s),
+            AskAiTexts.help(s), notice = AskAiTexts.notice(s),
         ) {
             Field(
                 ai.models[s].orEmpty(), { ai.models[s] = it; ai.status.remove(s) }, Lang.tr(AI_MODEL).replace("{0}", s.defaultModel),

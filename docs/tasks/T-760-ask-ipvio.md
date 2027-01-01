@@ -191,6 +191,15 @@ Passed on by the session that coordinates T-760: the helper is called **"Vio"**.
 - The AI is told its name and that it must never claim to be a person.
 - No picture of a character: that needs a design decision of its own.
 
+### Gemini in the release (2027-01-01)
+
+Passed on by the session that coordinates T-760: **Gemini is offered in the release, with a notice.** `AskAiLogic.GEMINI_OFFERED` stays `true`; constant and tests for
+both states stay, so that it can be switched off quickly. The notice stands out before a Gemini key is saved, on the TV and on the phone page: in the EEA,
+Switzerland and the UK only with a key of a Google project with billing switched on, from 18 years on. It says that the app cannot check this.
+
+**Still open:** Google's terms do not name the case of an app in which users bring their own key, and they exclude apps that are likely to be used by people
+under 18. The notice does not settle either point.
+
 ## Acceptance criteria
 
 1. A list of at least 50 real questions (from issues and task files, in at least English, German and Turkish, with everyday wording) is a
@@ -289,8 +298,8 @@ Use a key of your own account and never post it anywhere.
 
 ### T-760d (2027-01-01)
 
-- `testDebugUnitTest`: 5,679 tests, 0 failed, 3 skipped; `assembleDebug` built. The tests of this task also ran with `GEMINI_OFFERED = false`: 0 failed.
-- `behaviour-check.sh` 2,770 markers, 0 missing; `ui-check.sh` nothing over the baseline; `focus-check.py` and `untranslated-check.py` no finding;
+- `testDebugUnitTest` (with the name Vio and the Gemini notice): 5,681 tests, 0 failed, 3 skipped; `assembleDebug` built. The tests of this task also ran with `GEMINI_OFFERED = false`: 0 failed.
+- `behaviour-check.sh` 2,774 markers, 0 missing; `ui-check.sh` nothing over the baseline; `focus-check.py` and `untranslated-check.py` no finding;
   `protected-check.sh origin/dev` only the new name `ipvio_askai`; `english-check.sh` against T-760b: nothing in texts or comments, 2 code lines with existing keys.
 - Pictures and key runs of the real app code (`AskAiShotTest`, service and keystore are stand-ins): TV with waiting, answer, way down, notice with both answers,
   rejected key, keys page with test and delete question, no keystore on a weak device, largest text size; phone upright (Hebrew, English) and across. They also
@@ -347,7 +356,6 @@ T-760b is implemented on `claude/t-760b-ask-guide-search`, not device tested. Ap
 Reserved: B-1177 for T-760b, B-1178 for T-760d. T-760a, T-760b and T-760c run in parallel sessions; T-760d follows.
 
 - T-760c: implemented on `claude/t-760c-ask-ai-services`, part of T-760d.
-- T-760d: implemented on `claude/t-760d-ask-ai-page` (holds T-760b and T-760c), no pull request yet, not device tested. Open: whether Gemini is offered in
-  the release (maintainer, `GEMINI_OFFERED`), live calls with a key, device steps, translations by native speakers.
+- T-760d: implemented on `claude/t-760d-ask-ai-page` (holds T-760b and T-760c), no pull request yet, not device tested. Open: live calls with a key, device steps, translations by native speakers.
 
 in progress

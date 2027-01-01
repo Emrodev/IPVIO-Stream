@@ -28,8 +28,8 @@ object AskAiLogic {
     // ---- Which services the app offers (T-760d) ----
 
     /**
-     * Whether Gemini is offered at all. Its terms have open questions (docs/tasks/T-760-ask-ipvio.md, "What the Gemini terms say"); the
-     * maintainer decides before the release. false hides it on the settings page, on the phone page and as the active service. A key
+     * Whether Gemini is offered at all. Offered with a notice at the key field (maintainer, 2027-01-01); its terms have open questions
+     * (docs/tasks/T-760-ask-ipvio.md), so it can be switched off here. false hides it on the settings page, on the phone page and as the active service. A key
      * that was stored before then stays unused until "Remove keys".
      */
     const val GEMINI_OFFERED = true
