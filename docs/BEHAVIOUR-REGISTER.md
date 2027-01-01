@@ -7862,3 +7862,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `fun liveRemembersForGuide(sel: String)` in `app/src/main/java/com/ipvio/stream/LiveLogic.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-763-guide-return-category.md`.
 - Status: `LiveGuideReturnTest`, key runs with Robolectric; **not device tested**.
+
+### B-1183 Favorites: move an entry to any place in one step (T-766, #697)
+
+- Expected: the favorites menu (Menu key or long OK, long press on touch) in the Favorites page and in the Favorites category of Live TV has "Move to position …" from three entries on. It opens a list of all places, each with the number and the title that is there now; the cursor starts on the current place. Choosing a place inserts the entry there, the others shift; the cursor follows the moved entry, also when it went off screen. Back closes the list without a change. "Move up", "Move down" and "Move to top" are unchanged.
+- Marker: `if (ids.size > 2) out.add(Triple(FAV_PLACE` in `app/src/main/java/com/ipvio/stream/FavReorder.kt`
+- Marker: `fun FavPlaceMenu(` in `app/src/main/java/com/ipvio/stream/FavReorder.kt`
+- Marker: `FavPlaceMenu(item, favShown, onClose)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `if (sel == FAV_CAT) FollowMovedRow(list, chanState)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `fun deltaTo(` in `app/src/main/java/com/ipvio/stream/FavOrderLogic.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-766-favorite-move-to-position.md`.
+- Status: `FavOrderLogicTest`, `DictT766Test`, key runs with Robolectric (TV); **not device tested**.

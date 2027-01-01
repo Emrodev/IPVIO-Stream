@@ -111,7 +111,7 @@ Say the title instead of typing it with the remote.
 
 ### Your favourites in your order
 
-Sort your favourite channels, movies and series by hand: press the menu key (or hold OK) and choose *Move up*, *Move down* or *Move to top*. The order also decides the zapping order in Live TV.
+Sort your favourite channels, movies and series by hand: press the menu key (or hold OK) and choose *Move up*, *Move down*, *Move to top* or *Move to position …* (a list of all places). The order also decides the zapping order in Live TV.
 
 ### Automatic genres
 
@@ -149,7 +149,7 @@ Ukrainian is almost complete: a few texts still show English. Some newer texts a
 ### Lists and cards
 
 - **Long OK** (hold about 0.35 s) or the **menu key** on a card opens a menu. A short OK still opens the title or channel.
-- On **favourites**, the menu holds Move up, Move down and Move to top. In the Favourites tab it also holds *Remove from favourites*. Fire TV remotes have no menu key: use long OK there.
+- On **favourites**, the menu holds Move up, Move down, Move to top and Move to position. In the Favourites tab it also holds *Remove from favourites*. Fire TV remotes have no menu key: use long OK there.
 - Long OK on a series page marks an episode as seen.
 
 ### Movies and series (playing a title)

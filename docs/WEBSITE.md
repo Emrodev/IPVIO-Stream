@@ -150,3 +150,4 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-749, step 4 | pages about the Sports Hub, and pictures of "Customize Sports Hub" | "Customize Sports Hub" has four pages: "Arrangements" ("Everything", "Live first", "My teams", "TV guide"), "Layout", "Overview", "Games". New: tab labels, columns, games per section, groups, game row, and the sections "Watch again", "Sports channels now" and "Table", off at first. The size and the start tab are on "Layout", what a game row shows is on "Games" |
 
 The list was started on 2026-12-23 from the CHANGELOG since 1.5.8. The page texts were searched for these topics, not read line by line. Only the English source was searched.
+| T-766 | pages about favorites, if they name the move entries | New entry "Move to position …" in the favorites menu: a list of all places, pick one |
