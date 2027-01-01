@@ -88,7 +88,21 @@ On by default, key `field` in `ipvio_sportset`. Settings > Sports Hub, player me
 
 ## Sports Hub view
 
-"New" (default) or "Classic", key `look` in `ipvio_sportset` (0 = new, 1 = classic; missing or unknown = new), per profile. Settings > Sports Hub, first row of "Customize Sports Hub", settings search. "Classic" is the hub as it was before T-749. "Reset" in "Customize Sports Hub" and "Reset all settings" set "New". The order of the tabs (key `taborder`) is only stored once the user arranged one; without it each view has its own default order.
+"New" (default) or "Classic", key `look` in `ipvio_sportset` (0 = new, 1 = classic; missing or unknown = new), per profile. Settings > Sports Hub, first row of "Customize Sports Hub" > "Layout", settings search. "Classic" is the hub as it was before T-749. "Reset" in "Customize Sports Hub" and "Reset all settings" set "New". The order of the tabs (key `taborder`) is only stored once the user arranged one; without it each view has its own default order.
+
+## Customize Sports Hub: values of the view "New"
+
+All in `ipvio_sportset`, per profile, in the backup, set back by "Reset" in "Customize Sports Hub" and by "Reset all settings". A missing or unknown number is 0 = the hub as it comes. "Classic" keeps and ignores them (T-749, step 4).
+
+| Key | Values | Where |
+|---|---|---|
+| `navLabel` | 0 icon and text, 1 text, 2 icons | "Layout" > "Tab labels" |
+| `cols` | 0 automatic, 1, 2 | "Layout" > "Columns" |
+| `sectionCount` | 0 automatic, 3, 5, 8 | "Overview" > "Games per section" |
+| `group` | 0 competition, 1 time, 2 sport | "Games" > "Group games by" |
+| `rowStyle` | 0 scoreboard, 1 one line | "Games" > "Game row" |
+
+The optional sections `again`, `channels` and `table` have no key of their own: one is on when `sections` (the order) names it and `sectionsOff` does not. Versions before them never wrote their names, so they are off with every older value or backup. "Arrangements" write these values and nothing else.
 
 ## Sports Hub: On my channels
 

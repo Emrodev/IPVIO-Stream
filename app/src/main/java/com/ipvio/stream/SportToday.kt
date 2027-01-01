@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -150,17 +152,32 @@ internal fun HubToday(feed: SportFeed.State, hub: HubCtx, filter: HubFilter, onS
     val board = hubBoard()
     val hide = SportHubPrefs.hideResults
     val base = hubLayout()
-    val parts = remember(m, layout, board, hide, base.per) { m?.parts(layout, board, hide, base.per) }
-    val lay = remember(parts, base.per, base.board, SportHubPrefs.rowLeague) { parts?.let { base.fitting(it, layout.sections) } ?: base }
+    // T-749 (step 4): the optional parts ask and read nothing while they are off
+    val again = if (SportHubLogic.Section.AGAIN in layout.sections && m != null) rememberAgain(m.finals, feed.games, hub) else emptyList()
+    val onTv = if (SportHubLogic.Section.CHANNELS in layout.sections) rememberSportShows(filter) else null
+    val tables = if (SportHubLogic.Section.TABLE in layout.sections) overviewTables(filter.sports) else emptyList()
+    val extra = OverviewExtra(onTv, tables)
+    val parts = remember(m, layout, board, hide, base.per, again) { m?.parts(layout, board, hide, base.per, again) }
+    val lay = remember(parts, base.per, base.board, base.group, SportHubPrefs.rowLeague) { parts?.let { base.fitting(it, layout.sections) } ?: base }
     // T-749: in the new view a part can end at any time (its games stand elsewhere then), so the cursor is always looked after
     // T-745: a close game can end or be decided at any time, so with "Exciting now" this also holds for "Classic"
     val keep = filter.mine || board || SportHubLogic.Section.EXCITING in layout.sections
-    val cells = if (keep && state == SportStateLogic.Today.GAMES) parts?.cells(layout, lay).orEmpty() else emptyList()
+    val cells = if (keep && state == SportStateLogic.Today.GAMES) parts?.cells(layout, lay, extra).orEmpty() else emptyList()
     // T-745: a game that leaves "Exciting now" mostly goes on in "On now" right below: the cursor stays on it there
     val twins = layout.sections.let { s -> s.indexOf(SportHubLogic.Section.EXCITING).let { i -> i >= 0 && s.getOrNull(i + 1) == SportHubLogic.Section.LIVE } }
-    val heir = rememberCellHeir(keep, cells, { if (twins && it.startsWith("x")) "l" + it.drop(1) else null }) { hub.stay(SportHubLogic.Tab.OVERVIEW) }
+    // T-749: a result that is found in an archive goes on in "To watch again"
+    val heir = rememberCellHeir(keep, cells, { if (twins && it.startsWith("x")) "l" + it.drop(1) else if (it.startsWith("f")) "a" + it.drop(1) else null }) { hub.stay(SportHubLogic.Tab.OVERVIEW) }
+    // T-749: an optional part is found a moment later than the games. When it is the first one, a page that stands at its top stays there instead of
+    // keeping the games in place and the new part out of sight above them
+    val list = rememberLazyListState()
+    val head = if (m != null && parts != null && state == SportStateLogic.Today.GAMES) layout.sections.firstOrNull { if (it == SportHubLogic.Section.CHANNELS) extra.tiles(layout).isNotEmpty() else m.has(it, parts, extra) } else null
+    val headWas = remember { arrayOf(head) }
+    SideEffect {
+        if (head != headWas[0] && head?.optional == true && list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0) list.requestScrollToItem(0)
+        headWas[0] = head
+    }
     Column(Modifier.fillMaxSize()) {   // T-743: room for the line under the list (not indented on purpose)
-    LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(top = hubTop(2.dp), bottom = 20.dp)) {
+    LazyColumn(Modifier.weight(1f).fillMaxWidth(), list, contentPadding = PaddingValues(top = hubTop(2.dp), bottom = 20.dp)) {
         if (state == SportStateLogic.Today.GAMES && service == SportStateLogic.Feed.STALE) item(key = "stale") { Box(pad.padding(bottom = 9.dp)) { HubStaleNotice(leagues) { onRetry() } } }
         // T-404: every part switched off: say so and lead to the studio
         if (layout.sections.isEmpty()) {
@@ -171,8 +188,8 @@ internal fun HubToday(feed: SportFeed.State, hub: HubCtx, filter: HubFilter, onS
             SportStateLogic.Today.GAMES -> {
                 val games = m ?: return@LazyColumn
                 val shown = parts ?: return@LazyColumn
-                if (layout.sections.none { games.has(it, shown) }) item(key = "custom") { Box(pad) { HubNoParts() } }
-                else todayGames(shown, games.newsLeagues, hub, pad, lay, layout, heir::modifier)
+                if (layout.sections.none { games.has(it, shown, extra) }) item(key = "custom") { Box(pad) { HubNoParts() } }
+                else todayGames(shown, games.newsLeagues, hub, pad, lay, layout, extra, heir::modifier)
             }
             SportStateLogic.Today.LOADING -> item(key = "load") { Box(pad) { HubLoading("Lade Spiele …") } }
             SportStateLogic.Today.RESULTS_OFF -> item(key = "off") { Box(pad) { HubResultsOff(ctx) } }
@@ -202,10 +219,11 @@ internal fun HubToday(feed: SportFeed.State, hub: HubCtx, filter: HubFilter, onS
 /**
  * The games of the overview as its parts show them. [once] = every game in one part only (T-749, new view); "Classic" repeats them.
  * [hide] = "Hide results": "Exciting now" is empty then, because being in it says that the game is close (T-745).
+ * [again] = the finished games that are in an archive, for the optional part (T-749, step 4).
  */
-internal fun TodayModel.parts(layout: SportHubLogic.Layout, once: Boolean, hide: Boolean, columns: Int): OverviewGames {
+internal fun TodayModel.parts(layout: SportHubLogic.Layout, once: Boolean, hide: Boolean, columns: Int, again: List<SportData.Game> = emptyList()): OverviewGames {
     val close = if (hide || SportHubLogic.Section.EXCITING !in layout.sections) emptyList() else exciting
-    return if (once) SportOverviewLogic.once(layout.sections, top, layout.yours, yours, live, upcoming, finals, close, columns) { it.key }
+    return if (once) SportOverviewLogic.once(layout.sections, top, layout.yours, yours, live, upcoming, finals, close, columns, again, layout.sectionCount) { it.key }
     else SportOverviewLogic.Parts(
         top, yours.take(SportOverviewLogic.YOURS).takeIf { layout.yours }, live.take(SportOverviewLogic.LIVE), upcoming.take(SportOverviewLogic.NEXT),
         finals.take(SportOverviewLogic.NEXT), live.size, live.size > SportOverviewLogic.LIVE,
@@ -216,7 +234,7 @@ internal fun TodayModel.parts(layout: SportHubLogic.Layout, once: Boolean, hide:
 internal typealias OverviewGames = SportOverviewLogic.Parts<SportData.Game>
 
 /** T-743: ids of the cells of the overview in the order of the page ([todayGames]); in the new view also the links of the headings, which go with their part. */
-private fun OverviewGames.cells(layout: SportHubLogic.Layout, lay: HubLayout): List<String> = layout.sections.flatMap { s ->
+private fun OverviewGames.cells(layout: SportHubLogic.Layout, lay: HubLayout, extra: OverviewExtra): List<String> = layout.sections.flatMap { s ->
     fun link(id: String, shown: Boolean) = if (lay.board && shown) listOf(id) else emptyList()
     when (s) {
         // The featured card keeps its id when its game changes: the cursor stays on it
@@ -225,17 +243,53 @@ private fun OverviewGames.cells(layout: SportHubLogic.Layout, lay: HubLayout): L
         SportHubLogic.Section.LIVE -> link("la", moreLive) + lay.order(live).map { "l" + it.key }
         SportHubLogic.Section.UPCOMING -> link("ua", upcoming.isNotEmpty()) + lay.order(upcoming).map { "u" + it.key }
         SportHubLogic.Section.FINALS -> link("fa", finals.isNotEmpty()) + lay.order(finals).map { "f" + it.key }
-        SportHubLogic.Section.NEWS -> emptyList()
+        SportHubLogic.Section.AGAIN -> link("aa", again.isNotEmpty()) + lay.order(again).map { "a" + it.key }
+        SportHubLogic.Section.CHANNELS -> extra.tiles(layout).let { t -> link("ca", t.isNotEmpty()) + t.map { tileId(it) } }
+        SportHubLogic.Section.TABLE, SportHubLogic.Section.NEWS -> emptyList()
     }
 }
 
+/** Rows of the table and tiles of the channels on the overview when the user chose no number of games. */
+private const val TABLE_ROWS = 5
+private const val TILES = 5
+
+/**
+ * T-749 (step 4): what the optional parts of the overview show besides games: the sports shows of the TV guide ([shows]) and the competitions whose table
+ * can be chosen ([tables]). [sample] and [archive] = the table and the archive channel of the studio preview, which asks nobody.
+ */
+internal class OverviewExtra(val shows: SportShows? = null, val tables: List<SportData.League> = emptyList(), val sample: SportStandings.Group? = null, val archive: String? = null) {
+    fun tiles(layout: SportHubLogic.Layout): List<SportLogic.Slot> = shows?.now.orEmpty().take(if (layout.sectionCount > 0) layout.sectionCount else TILES)
+}
+
+private fun tileId(s: SportLogic.Slot): String = "c:" + s.ch.id + "|" + s.prog.start
+
+/**
+ * T-749 (step 4): the finished games of [finals] that the user can watch from the start. The search is the one of the Archive tab ([rememberArchiveSearch]: the
+ * guides of the channels with an archive, four at a time, ten minutes in memory) over the finished games of [today], and it runs only while the part is on.
+ */
+@Composable
+private fun rememberAgain(finals: List<SportData.Game>, today: List<SportData.Game>, hub: HubCtx): List<SportData.Game> {
+    rememberArchiveSearch(hub, rememberArchivePool(hub), 0, today, true)
+    val hits = SportArchiveMemory.hits
+    return remember(finals, hits) { finals.filter { !hits[it.key].isNullOrEmpty() } }
+}
+
+/** Competitions for the table of the overview: of the first favorite team, then the favorite ones, without favorites the popular ones; the head of the table offers the others. */
+private fun overviewTables(sports: Set<String>): List<SportData.League> {
+    val team = SportHubFavs.teamList().mapNotNull { f -> SportData.LEAGUES.firstOrNull { it.path == f.path } }.filter { SportFilterLogic.matchesSport(sports, it.sport) }.take(1)
+    return (team + favoriteLeagues(sports).take(8)).distinctBy { it.path }
+}
+
 /** Has [s] something to show? */
-private fun TodayModel.has(s: SportHubLogic.Section, parts: OverviewGames): Boolean = when (s) {
+private fun TodayModel.has(s: SportHubLogic.Section, parts: OverviewGames, extra: OverviewExtra): Boolean = when (s) {
     SportHubLogic.Section.FEATURED -> top != null
     SportHubLogic.Section.EXCITING -> parts.exciting.isNotEmpty()
     SportHubLogic.Section.LIVE -> live.isNotEmpty()
     SportHubLogic.Section.UPCOMING -> upcoming.isNotEmpty()
     SportHubLogic.Section.FINALS -> finals.isNotEmpty()
+    SportHubLogic.Section.AGAIN -> parts.again.isNotEmpty()
+    SportHubLogic.Section.CHANNELS -> extra.shows.let { it != null && (it.all == null || it.now.isNotEmpty()) }   // while the TV guide is read the page is not "empty"
+    SportHubLogic.Section.TABLE -> extra.tables.isNotEmpty()
     SportHubLogic.Section.NEWS -> newsLeagues.isNotEmpty()
 }
 
@@ -245,6 +299,7 @@ private fun marked(s: SportHubLogic.Section): Modifier = Modifier.studioMark(Vie
 /** The parts of the overview, in the user's order. [news] draws the news row (the studio preview has its own, without a request). */
 internal fun LazyListScope.todayGames(
     m: OverviewGames, newsLeagues: List<SportData.League>, hub: HubCtx, pad: Modifier, lay: HubLayout, layout: SportHubLogic.Layout,
+    extra: OverviewExtra = OverviewExtra(),
     cell: (String, Modifier) -> Modifier = { _, mod -> mod },
     news: @Composable (List<SportData.League>, Modifier) -> Unit = { l, p -> HubNewsRow(l, p) }
 ) {
@@ -279,6 +334,22 @@ internal fun LazyListScope.todayGames(
         SportHubLogic.Section.FINALS -> if (m.finals.isNotEmpty()) {
             item(key = section.id) { HubHead("Ergebnisse von heute", cell("fa", marked(section).then(pad)), top = 4.dp, action = "Im Archiv ansehen") { hub.schedule(archive = true) } }
             hubCells(m.finals, lay, { "f" + it.key }, pad) { g, mod -> GameCell(g, hub, cell("f" + g.key, mod)) }
+        }
+        SportHubLogic.Section.AGAIN -> if (m.again.isNotEmpty()) {
+            item(key = section.id) { HubHead(SPORT_AGAIN, cell("aa", marked(section).then(pad)), top = 4.dp, action = "Archiv") { hub.schedule(archive = true) } }
+            hubCells(m.again, lay, { "a" + it.key }, pad) { g, mod ->
+                val found = SportArchiveMemory.hits[g.key].orEmpty()
+                HubGameCell(g, null, { hub.menu(g) }, cell("a" + g.key, mod), archive = found.firstOrNull()?.channel?.title ?: extra.archive) { hub.playArchive(found) }
+            }
+        }
+        SportHubLogic.Section.CHANNELS -> extra.tiles(layout).let { tiles ->
+            if (tiles.isNotEmpty()) {
+                item(key = section.id) { HubHead(SPORT_CHANNELS_NOW, cell("ca", marked(section).then(pad)), top = 4.dp, action = "Alle anzeigen") { hub.go(SportHubLogic.Tab.CHANNELS) } }
+                item(key = "tiles") { Box(pad.padding(bottom = 4.dp)) { SportTiles(tiles, hub, extra.shows?.now.orEmpty(), extra.shows?.nowSec ?: 0L) { s, mod -> cell(tileId(s), mod) } } }
+            }
+        }
+        SportHubLogic.Section.TABLE -> if (extra.tables.isNotEmpty()) item(key = section.id) {
+            Box(marked(section).then(pad).padding(top = 6.dp, bottom = 4.dp)) { LeagueTable(extra.tables, if (layout.sectionCount > 0) layout.sectionCount else TABLE_ROWS, hub, Modifier.fillMaxWidth(), wide = true, sample = extra.sample) }
         }
         SportHubLogic.Section.NEWS -> if (newsLeagues.isNotEmpty()) item(key = section.id) { Box(marked(section)) { news(newsLeagues, pad) } }
     }

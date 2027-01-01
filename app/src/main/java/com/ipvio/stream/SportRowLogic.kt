@@ -11,6 +11,14 @@ object SportRowLogic {
     const val ROW = 39
     const val HEAD = 16
     const val GAP = 4
+    /** T-749 (step 4): height of a game in one line, with its thin line. */
+    const val ROW_LINE = 31
+
+    /** Columns of a list: what the user [chose] (0 = automatic: two, and one when a game needs the whole width, [wide]); a [narrow] screen has room for one only. */
+    fun columns(chose: Int, narrow: Boolean, wide: Boolean): Int = if (narrow) 1 else if (chose > 0) chose else if (wide) 1 else 2
+
+    /** T-749 (step 4), grouped by time: by kick-off; a list of finished games only keeps the newest first. */
+    fun <T> byTime(items: List<T>, ended: (T) -> Boolean, start: (T) -> Long): List<T> = if (items.all(ended)) items else items.sortedBy(start)
 
     /** How many of the next competitions are looked at for the place beside one. */
     const val AHEAD = 3

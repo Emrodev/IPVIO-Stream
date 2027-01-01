@@ -512,7 +512,140 @@ Fire TV, view "New":
 
 Phone: sideways the list with the pane (first tap chooses, second opens), upright the tiles. Tablet: list with pane, a game opened from it.
 
+## Step 4: critique before the plan (2027-01-01)
+
+Method: design review only (native platform, no detector), visual authority `docs/DESIGN.md`, mode Operate. Pictures of the branch of step 3 drawn by
+`shots.sh`: the rail on a TV at rest, with a picked-up tab, at its last rows, in Ukrainian, on a phone held sideways and with a hidden overview. Focus and
+scrolling were read in the code, not seen on a device.
+
+**Score: 29 of 40.** Status 3, real world 3, control 4, consistency 3, error prevention 3, recognition 2, efficiency 2, minimalist 3, error recovery 3,
+help 3.
+
+| ID | Level | What | Step 4 |
+|---|---|---|---|
+| C1 | P1 | one rail of about 23 rows: view, 8 tabs, 6 parts, density, start tab, 3 switches; the size is about 18 presses away | `distill`: four pages of 3 to 12 rows |
+| C2 | P1 | the preview has too few games and only one competition: "League", groups and a number per part would hardly show | larger sample for the new view |
+| C3 | P2 | nothing ready-made: whoever wants "live games first" moves and hides six rows one by one | arrangements |
+| C4 | P2 | the list of tabs stands before the rows that change more (size, parts) | the order inside each page |
+| C5 | P2 | "Reset" does not say that it covers everything, also the view | `clarify`: title and line |
+| C6 | P3 | phone held sideways: the rail shows three of its 23 rows at a time | `adapt`: short pages |
+
+Working well: every change shows at once, undo per step, the picked-up row keeps the cursor, the last tab cannot be hidden.
+
+## Step 4: brief and short plan
+
+- **Job:** make the hub fit one's habits from the sofa and see the effect before leaving. First an arrangement, then single values.
+- **Rail:** "Arrangements", "Layout", "Overview", "Games" as rows with an arrow (`StudioLink`), each opens its page; Back returns to the row it came from.
+  The row "Arrangements" names what is set: an arrangement, "Default" or "Your own choice".
+- **Classic:** the rail has three rows, without "Arrangements". Its pages offer what worked there before: view, size, start tab and tabs; "Today for you"
+  and its six parts; the three switches of the line. The stored values of the new view are kept and ignored.
+
+**Files**
+
+| File | Change |
+|---|---|
+| `SportHubLogic.kt` | the new values with their defaults, optional parts, `offWith`, `moveSection`, `Arrangement`, `arrange`, `arrangementOf` |
+| `SportHubPrefs.kt` | reads, previews and writes five new keys; unknown numbers are the default |
+| `BackupCheckLogic.kt` | type of the five keys; `SettingsReset.kt` needs no change: it applies the default layout, which now includes them |
+| `SportCustomize.kt`, `AppearanceStudio.kt`, `StudioPages.kt`, `StudioRows.kt` | the four pages, the larger sample |
+| `SportOverviewLogic.kt`, `SportRowLogic.kt` | number of games, "Watch again", columns, order by time |
+| `SportUi.kt`, `SportRows.kt`, `SportFrame.kt`, `QuickPanel.kt` | columns, groups, one line, labels of the tabs; `HangingName` becomes a shared component |
+| `SportToday.kt`, `SportMine.kt`, `SportChannels.kt`, `SportSchedule.kt` | the optional parts from elements the hub has already |
+| `DictT749.kt` | new texts in all app languages |
+
+**Stored:** new keys `navLabel`, `cols`, `group`, `rowStyle`, `sectionCount` (numbers, 0 = as before) in `ipvio_sportset`. An optional part has no key of its
+own: it is on only when `sections` names it and `sectionsOff` does not. Earlier versions never wrote its name, so it is off with every stored order, every
+hidden list and every old backup.
+
+**Requests, only while the part is on**
+
+| Part | Source |
+|---|---|
+| "Sports channels now" | the TV guide data the hub reads anyway: no request |
+| "Table" | one request for the standings of one league, the same as on "Favorites", kept for five minutes |
+| "Watch again" | the search of the "Archive" tab over the finished games of today: guide reads from the user's own provider, at most 120 channels, four at a time, kept for ten minutes |
+
+**Focus:** the optional parts are rows of the page like the others: Up and Down step through them, each has one way in and one way out. A tile, a row of the
+table and a game keep the cursor while the data is refreshed; when a game leaves the results for "Watch again", the cursor follows it. With icons the name of the
+marked tab hangs below the line and moves nothing. In the rail Left and Right change a value, Back leaves the page.
+
+## Step 4: decisions for the maintainer to confirm
+
+Step 4 was built on the request of the contributor who runs these sessions. The maintainer has **not** approved the short plan or these answers yet.
+
+1. **Arrangements** set the parts, their order, "Today for you", columns, groups, game row and games per section. They leave the tabs, the start tab, the size, the
+   labels of the tabs and the content of the line alone. They are not offered in "Classic". The way back to the default is "Undo" or "Reset".
+2. **Columns "Automatic" with "One line" means one column:** in two columns two names and a score do not fit next to each other on a TV.
+   On a narrow screen (phone held upright, tablet with a page beside the list) the scoreboard stays: one line cut the names to a letter there.
+3. **"Watch again" searches the archive** of the user's provider when the overview opens, only while the part is on (see the table above). "Everything" and "TV guide"
+   switch it on, "Live first" and "My teams" do not.
+4. **The table** shows the league of the first favorite team, then favorite competitions, without favorites the popular ones. Another league is chosen in the head of
+   the table; that choice is not stored.
+5. **Group** counts for the tabs and parts that group by competition today. Its row shows the "Schedule" tab in the preview.
+6. **Icons only:** the chosen tab keeps its name next to the icon, so the page still says where you are.
+7. **Reset** covers all four pages, also the view.
+
+## Step 4: built (2027-01-01)
+
+As planned, with these differences and additions:
+
+- **The plan said "first the customize page, the rest later if too large": not split.** All of step 4 is in one pull request.
+- `SettingsReset.kt` is unchanged: it applies the default layout, and the new values are part of it.
+- "Watch again", "Sports channels now" and the table arrive later than the games. When such a part is the first one, a page that stands at its top stays at its top
+  (found in the pictures of "TV guide": the channels were above the visible part).
+- A finished game that is found in an archive moves from the results to "Watch again"; the cursor on it goes along.
+- The league chosen in the head of the table stays chosen when the table is scrolled out of sight (also on "Favorites"; before, it was forgotten there).
+- On a narrow screen "One line" falls back to the scoreboard, and the studio says so there.
+- "Games per section" also counts the channels and the places of the table. With a number chosen "Exciting now" shows at most four games and the rule of 14 games does not apply.
+
+**Compared with the pictures before the change** (default values, fixed clock): see "Test results".
+
+## Step 4: critique after, audit and polish (2027-01-01)
+
+Judged by the session that built it, from the pictures and the code; no second person looked at it.
+
+**Critique after: 31 of 40** (before 29). Status 3, real world 3, control 4, consistency 3, error prevention 3, recognition 3, efficiency 3, minimalist 3, error
+recovery 3, help 3. C1 to C6 are fixed.
+
+**Audit: 16 of 20.** Accessibility 3, performance 3 (not measured on a device), theming 4, platform 3, adaptivity 3. No P0 or P1 open.
+
+| Level | What | State |
+|---|---|---|
+| P1 | "TV guide": the channels, first on the page, were above the visible part when they arrived | fixed |
+| P1 | phone upright: "One line" cut the team names to a letter | fixed, the scoreboard stays there |
+| P2 | the preview of "Group games by" showed no headings, so "Competition" and "Time" looked the same | fixed |
+| P2 | the league chosen in the table was forgotten when the table left the screen | fixed |
+| P3 | "Everything" looks like the default in the preview, because its new parts stand further down | open, its text names them |
+| P3 | two columns with "One line", both chosen by hand, cut long team names on a TV | open, the automatic value is one column |
+| P3 | on a narrow screen "Columns" and "Game row" can be changed without an effect there | open, their texts say so |
+| P3 | upright phone: "Undo" and "Reset" in the head of the studio break inside the word (all studios, not part of this step) | open, listed |
+| P3 | with the tab Overview hidden, the preview of most rows still shows the overview under another tab | open, as before |
+
+Polish, checklist of DESIGN.md section 8: seen in pictures on TV were the rail, all four pages, every new value, the three optional parts, the four arrangements in the preview
+and in the hub, a picked-up and a hidden tab; the texts in German, French and Ukrainian; the hub with an arrangement on an upright phone and a tablet; the studio on a phone in
+both directions and on a tablet. **Only read in the code, not seen:** the other two focus looks on a tab with an icon only, the new values on a weak device, with larger text or right-to-left.
+
+## Step 4: device steps (**not device tested**)
+
+Fire TV:
+
+1. Update over the last release with a changed order, a hidden tab and a hidden part: the hub looks as before, nothing new is on.
+2. "Customize Sports Hub": OK on each of the four rows, Back returns to the same row, Back again leaves the studio.
+3. "Arrangements": move over all four, the preview follows; OK sets one; "Undo" once brings the earlier hub back. Close, restart the app: still set.
+4. "Layout": "Tab labels" > "Icons only", close, walk over the tabs: the name hangs below the marked one, the chosen one keeps its name.
+5. "Layout": one and two columns. "Games": time, sport, one line; look at Overview, Live, Schedule and Favorites each time.
+6. "Overview": 3, 5 and 8 games. Switch on "Watch again" with a provider that has an archive: finished games of today appear there, OK plays from the start, none of them stands in the results too.
+7. "Sports channels now" and "Table" on: OK on a tile plays the channel; choose another league in the head of the table, scroll away and back.
+8. "TV guide", then leave and open the hub several times: it begins with the channels. Stay on a game further down while the parts arrive: the cursor stays on it.
+9. "Classic": three pages, the hub as before; back to "New": the values are still there.
+10. Create a backup, "Reset", restore it. Restore a backup of the last release: nothing new is on. "Reset all settings".
+11. A weak stick: time until the overview stands with "Everything" against the default.
+
+Phone upright and sideways, tablet: steps 2, 3 and 6 with taps; upright one column and the scoreboard with every value.
+
 ## Documentation
+
+Step 4: CHANGELOG, B-1174 (and B-490; markers of B-358, B-480, B-1171 and B-1157), TESTING T749d, DESIGN.md (customize, name of an icon, one line), FUNCTIONS.md, SETTINGS.md, WEBSITE.md.
 
 Step 3: CHANGELOG, B-1171 (and B-351, B-352, B-354, B-355, B-367, B-369, B-371, B-372, B-482, B-1161, B-1168), TESTING T749c, DESIGN.md (content of the tabs), FUNCTIONS.md,
 WEBSITE.md.
@@ -521,6 +654,13 @@ Steps 1 and 2: CHANGELOG, B-1161 (and B-133, B-249, B-350, B-378, B-480, B-482, 
 SETTINGS.md, WEBSITE.md.
 
 ## Test results
+
+Step 4, 2027-01-01: `testDebugUnitTest` 5,481 tests, 0 failed, 3 skipped; `assembleDebug`; the check scripts clean.
+Pictures with a fixed clock, before and after: without a new value chosen the hub is **pixel-identical** in all 24 pictures of the view "New" and all 25 of "Classic" (every tab, phone
+in both directions, tablet, Ukrainian, long names, a weak device, an own order, an empty overview; right-to-left is not among them). Counted in them, 960x540, "Compact": 15 games
+on the overview (limit 14), 22 on the schedule (limit 16). Only the pages of "Customize Sports Hub" differ, in
+"Classic" only the rail and its text, not the preview. Key runs: `SportFocusAgainTest` (new), `SportFocusExcitingTest`, `SportFocusOnceTest`.
+**Not run:** Android Lint, a real device, a real archive, real standings, speed on a weak device, TalkBack.
 
 Step 3, 2027-01-01: `testDebugUnitTest` 5,443 tests, 0 failed, 3 skipped; `assembleDebug`; the check scripts clean.
 Pictures and key runs: `shots.sh` in both views. "Classic" against the code before the change: Live and Leagues pixel-identical, the other tabs differ only in the dates and
@@ -542,4 +682,6 @@ Step 1: built on branch `feature/t-749-1-frame`, draft pull request into `dev`, 
 Step 2: built on branch `feature/t-749-2-game-row` (on top of step 1), draft pull request into `dev`, **not device tested**; four decisions wait for the maintainer's
 confirmation.
 Step 3: built on branch `feature/t-749-3-tab-content` (on top of step 2), draft pull request into `dev`, **not device tested**; six decisions wait for the maintainer's
-confirmation. Step 4: decided, not started.
+confirmation.
+Step 4: built on branch `feature/t-749-4-customize` (on top of T-745 step 1), draft pull request into `dev`, **not device tested**; seven decisions wait for the maintainer's
+confirmation.

@@ -66,9 +66,9 @@ abstract class SportShotBase : AppShotBase() {
         }
     }
 
-    /** [today] = games of today; null = the service does not answer. */
+    /** [today] = games of today; null = the service does not answer. [again] = the first channels showed the finished games of today and have an archive ("Watch again"). */
     @Suppress("UNCHECKED_CAST")
-    protected fun seedSport(c: android.content.Context, today: Boolean = true, fails: Boolean = false, favs: Boolean = true) {
+    protected fun seedSport(c: android.content.Context, today: Boolean = true, fails: Boolean = false, favs: Boolean = true, again: Boolean = false) {
         val leagues = listOf(SportData.League("Nordliga", "soccer/x.1", "Fußball"), SportData.League("Inselpokal", "soccer/x.2", "Fußball"), SportData.League("Hallenliga", "basketball/x", "Basketball", "basketball"), SportData.League("Eisliga", "hockey/x", "Eishockey", "nhl"))
         (SportData.LEAGUES as MutableList<SportData.League>).apply { clear(); addAll(leagues) }
         (SportData.POPULAR as MutableList<String>).let { p -> p.indices.forEach { i -> p[i] = leagues.getOrNull(i)?.name ?: "-" } }
@@ -118,8 +118,10 @@ abstract class SportShotBase : AppShotBase() {
         val shows = channelNames.take(8).mapIndexed { i, n ->
             val a = list[i % 5]; val b = list[5 + i % 3]
             n to listOf(EpgEntry("Fußball live: " + a.home.name + " gegen " + a.away.name, "", now - h, now + h), EpgEntry("Fußball: " + b.home.name + " gegen " + b.away.name, "", b.start, b.start + 2 * h)) +
-                (i until 11 step 4).map { list[it] }.map { y -> EpgEntry("Fußball: " + y.home.name + " gegen " + y.away.name, "", y.start - 86400, y.start - 86400 + 2 * h) }.sortedBy { it.start }   // yesterday, for the archive
+                (i until 11 step 4).map { list[it] }.map { y -> EpgEntry("Fußball: " + y.home.name + " gegen " + y.away.name, "", y.start - 86400, y.start - 86400 + 2 * h) }.sortedBy { it.start } +   // yesterday, for the archive
+                if (again && i < 2) listOf(list[9 + i].let { y -> EpgEntry("Sport: " + y.home.name + " gegen " + y.away.name, "", y.start, y.start + 2 * h) }) else emptyList()
         }.toMap()
+        if (again) seedCatchup()
         Xmltv.javaClass.declaredMethods.first { it.name == "publish" }.apply { isAccessible = true }
             .invoke(Xmltv, kotlinx.coroutines.Job(), EpgCacheLogic.Data(0L, 0L, System.currentTimeMillis(), shows, emptyMap(), channels.associate { it.id to it.title }, false), null)
     }

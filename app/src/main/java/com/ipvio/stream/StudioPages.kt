@@ -32,7 +32,7 @@ internal object StudioPages {
         StudioLogic.DESIGN -> StudioSub.STYLE.title
         StudioLogic.MENU -> "Position"
         StudioLogic.BOOMER -> BoomerLogic.TV
-        StudioLogic.SPORT_HUB -> SPORT_FIRST_ROW
+        StudioLogic.SPORT_HUB -> sportFirstRow()
         else -> "Startseite"
     }
 
@@ -45,12 +45,16 @@ internal object StudioPages {
             StudioSub.CUSTOM -> CustomColours(st)
             StudioSub.BACKGROUND -> BackgroundPicks(st)
             StudioSub.ICON -> IconPicks(st)
+            StudioSub.SPORT_SETS -> SportSetPicks(st)
+            StudioSub.SPORT_FRAME -> SportFramePage(st)
+            StudioSub.SPORT_OVERVIEW -> SportOverviewPage(st)
+            StudioSub.SPORT_GAMES -> SportGamesPage(st)
             null -> when (page) {
                 StudioLogic.VIEW -> ViewRail(st)
                 StudioLogic.DESIGN -> DesignRail(st)
                 StudioLogic.MENU -> MenuRail(st)
                 StudioLogic.BOOMER -> BoomerRail(st)
-                StudioLogic.SPORT_HUB -> SportHubRail(st)
+                StudioLogic.SPORT_HUB -> SportHubRail()
                 else -> HomeRail(st)
             }
         }

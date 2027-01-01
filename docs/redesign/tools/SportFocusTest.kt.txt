@@ -638,3 +638,24 @@ class SportFocusExcitingTest : SportFocusBase() {
         }
     }
 }
+
+/** T-749 (step 4): the cursor on a result that is found in an archive and goes on in "Watch again"; the way through the optional parts; that part goes. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportFocusAgainTest : SportFocusBase() {
+    private val at = System.currentTimeMillis() / 1000
+    private fun done(i: Int) = game(i, 2, at - 7200 - i * 60)
+    @Test fun goesOn() {
+        val U = KeyEvent.KEYCODE_DPAD_UP
+        val feed by mutableStateOf(SportFeed.State(listOf(game(1, 1)) + (2..7).map { done(it) }, 1, 1))
+        val filter = HubFilter(emptySet(), false) { _, _ -> }
+        run({ c -> SportHubPrefs.apply(c, SportHubLogic.Layout(sectionsOff = setOf("channels", "news"))) }, { HubToday(feed, hub(), filter, {}, {}) }) {
+            pump(60); note("again, off: heading shown " + exact("Watch again")); key(R); say("again, first")
+            key(D); say("again, Down"); key(D); say("again, Down"); key(D); say("again, Down")
+            hit(done(4)); pump(60); say("again, game 4 is found"); note("again, heading shown " + exact("Watch again"))
+            hit(done(7), done(5)); pump(60); say("again, game 7 under the cursor and game 5 are found")
+            repeat(8) { key(D); say("again, Down") }
+            repeat(10) { key(U); say("again, Up") }
+            SportHubPrefs.apply(RuntimeEnvironment.getApplication(), SportHubLogic.Layout()); pump(60); say("again, the part is switched off"); note("again, heading shown " + exact("Watch again"))
+        }
+    }
+}

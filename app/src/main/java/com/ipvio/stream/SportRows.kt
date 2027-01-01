@@ -48,22 +48,34 @@ import androidx.compose.ui.unit.sp
 internal fun hubBoard(): Boolean = LocalHubFrame.current != null
 
 /** How the open view lays out a list of games: [per] columns, [board] = panels, [heads] = the competitions as headings, [gap] = space the list itself puts between its items,
- * [names] = no headings, so each row names its competition. */
-internal class HubLayout(val per: Int, val board: Boolean, private val heads: Boolean, val gap: Dp, val names: Boolean = false) {
-    private fun groups(games: List<SportData.Game>) = SportRowLogic.groups(games, heads) { it.groupName }
+ * [names] = no heading names the competition, so each row does. [group] (T-749, step 4) = the headings are sports, or there are none and the games stand by kick-off time. */
+internal class HubLayout(
+    val per: Int, val board: Boolean, private val heads: Boolean, val gap: Dp, val names: Boolean = false, val group: SportHubLogic.Group = SportHubLogic.Group.COMPETITION
+) {
+    private fun sorted(games: List<SportData.Game>) = if (group == SportHubLogic.Group.TIME) SportRowLogic.byTime(games, { it.state == 2 }, { it.start }) else games
+    private fun title(g: SportData.Game) = if (group == SportHubLogic.Group.SPORT) sportName(g) else g.groupName
+    private fun groups(games: List<SportData.Game>) = SportRowLogic.groups(sorted(games), heads) { title(it) }
     fun lines(games: List<SportData.Game>) = SportRowLogic.lines(SportRowLogic.arrange(groups(games), per), per)
     /** [games] in the order in which they stand on the screen, for the cursor rules ([rememberCellHeir]). [hubCells] gets the list as it is and arranges it itself. */
-    fun order(games: List<SportData.Game>): List<SportData.Game> = if (board && heads) SportRowLogic.arrange(groups(games), per).flatMap { it.items } else games
-    /** The overview: without headings when they would push too many games out of sight ([SportOverviewLogic.headingsFit]). One column has no such limit. */
+    fun order(games: List<SportData.Game>): List<SportData.Game> = if (board && heads) SportRowLogic.arrange(groups(games), per).flatMap { it.items } else if (board) sorted(games) else games
+    /** The overview: without headings when they would push too many games out of sight ([SportOverviewLogic.headingsFit]). One column has no such limit, and a grouping the user chose stays. */
     fun fitting(parts: OverviewGames, order: List<SportHubLogic.Section>): HubLayout =
-        if (!board || !heads || per < 2 || SportOverviewLogic.headingsFit(parts.lists(order), parts.beside) { it.groupName }) this else HubLayout(per, board, false, gap, true)
+        if (!board || !heads || per < 2 || group != SportHubLogic.Group.COMPETITION || SportOverviewLogic.headingsFit(parts.lists(order), parts.beside) { it.groupName }) this else HubLayout(per, board, false, gap, true)
     /** Number of list items [hubCells] makes of [games]. */
     fun rows(games: List<SportData.Game>): Int = if (board) lines(games).size else SportFilterLogic.rows(games, per).size
 }
 
-/** [comp] false = all games are of one competition that the page names already. "League" off in "Customize Sports Hub" also means no headings. */
+/** [comp] false = all games are of one competition that the page names already. "League" off in "Customize Sports Hub" also means no competitions as headings. */
 @Composable
-internal fun hubLayout(comp: Boolean = true, gap: Dp = 0.dp): HubLayout = HubLayout(hubColumns(), hubBoard(), comp && SportHubPrefs.rowLeague, gap)
+internal fun hubLayout(comp: Boolean = true, gap: Dp = 0.dp): HubLayout {
+    val board = hubBoard()
+    val group = if (board && comp) SportHubLogic.groupOf(SportHubPrefs.group) else SportHubLogic.Group.COMPETITION
+    val heads = when (group) { SportHubLogic.Group.COMPETITION -> comp && SportHubPrefs.rowLeague; SportHubLogic.Group.TIME -> false; SportHubLogic.Group.SPORT -> true }
+    return HubLayout(hubColumns(), board, heads, gap, names = group != SportHubLogic.Group.COMPETITION, group)
+}
+
+/** Sport of a game in the language of the app, as the heading of its group. */
+private fun sportName(g: SportData.Game): String = Lang.tr(SportData.sportLabel(SportData.sportOf(g)).ifBlank { g.catName })
 
 /** True inside a panel whose heading names the competition, so the row does not. */
 private val LocalPanel = staticCompositionLocalOf { false }
@@ -173,6 +185,7 @@ private val PAD = 8.dp
  * Scoreboard line of a game, for [HubGameCell] in the new view: time, live mark or status with [day] below | both teams, one below the other,
  * with the scores in one column | star and bell | channel or archive channel. A game without a channel leaves that column empty. On a narrow screen
  * and on a phone the channel stands below the teams. On touch the place of the play or bell key stays, so the scores of all rows stand under each other.
+ * T-749 (step 4): in the row style "one line" both teams stand beside the score ([BoardPair]); a field event and a long cricket score keep the two lines.
  */
 @Composable
 internal fun HubBoardRow(
@@ -185,6 +198,7 @@ internal fun HubBoardRow(
     val shown = LocalHubPane.current?.game == g.key
     val slim = hubNarrow() || Design.narrow || SportTouchLogic.channelBelow(currentSizeClass())
     val names = SportHubPrefs.rowChannel
+    val single = hubOneLine() && (g.solo || hide || !SportFilterLogic.longScore(g.home.score, g.away.score))
     // The competition only where no heading names it (calendar, overview with many small competitions)
     val info = listOfNotNull(g.groupName.takeIf { comp && SportHubPrefs.rowLeague && !LocalPanel.current }, lead?.note).filter { it.isNotBlank() }.joinToString(" · ")
     val channel: @Composable (Modifier, Boolean) -> Unit = { m, end ->
@@ -193,7 +207,7 @@ internal fun HubBoardRow(
             Text(raw = true, text = archive, color = hubMark(), fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         } else if (line != null && names && line.state != SportStateLogic.Channel.NONE) HubChannelLine(line, m, end, 12.sp)
     }
-    HubKey(onClick, modifier.heightIn(min = touchHeight((SportRowLogic.ROW - 1).dp)), fill = if (shown) lerp(Surf, AccentMark, 0.22f) else Surf, onMenu = onMenu, alignment = Alignment.CenterStart) {
+    HubKey(onClick, modifier.heightIn(min = touchHeight(((if (single) SportRowLogic.ROW_LINE else SportRowLogic.ROW) - 1).dp)), fill = if (shown) lerp(Surf, AccentMark, 0.22f) else Surf, onMenu = onMenu, alignment = Alignment.CenterStart) {
         Row(Modifier.fillMaxWidth().padding(horizontal = PAD, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Column(Modifier.width(statusColumn(54.dp, 11.5.sp))) {
                 if (lead == null) {
@@ -209,7 +223,8 @@ internal fun HubBoardRow(
                     val first = if (g.state != 0 && !hide) g.field.firstOrNull() else null
                     Text(raw = true, text = gameTitle(g), color = hubHi(), fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = if (first == null) 2 else 1, overflow = TextOverflow.Ellipsis)
                     if (first != null) Text(raw = true, text = "1. " + first.name + (if (first.value.isNotBlank()) "  " + first.value else ""), color = hubLow(), fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                } else {
+                } else if (single) BoardPair(g, hide)
+                else {
                     BoardTeam(g.home, g.away, g.state, hide)
                     BoardTeam(g.away, g.home, g.state, hide)
                 }
@@ -231,6 +246,22 @@ internal fun HubBoardRow(
                 else if (onRemind != null) HubIconKey(AIcon.Bell, "Erinnern", SportAlerts.hasReminder(g.key), onRemind)
             }
         }
+    }
+}
+
+/** Both teams in one line with the score between them, so the scores of all rows stand under each other; the same rules for bold and dimmed names as [BoardTeam]. */
+@Composable
+private fun BoardPair(g: SportData.Game, hide: Boolean) {
+    @Composable fun name(t: SportData.Team, other: SportData.Team, modifier: Modifier, align: TextAlign) = Text(
+        raw = true, text = t.short, modifier = modifier, color = if (g.state == 2 && other.winner && !hide && !LocalHubFocus.current) Tok.TextLow else hubHi(), fontSize = 14.sp, lineHeight = 17.sp,
+        fontWeight = if (t.winner && !hide) FontWeight.Bold else FontWeight.SemiBold, textAlign = align, maxLines = 1, overflow = TextOverflow.Ellipsis
+    )
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        name(g.home, g.away, Modifier.weight(1f), TextAlign.End)
+        if (SportHubPrefs.rowCrests) LiveCrest(g.home.logo, g.home.abbr.ifBlank { g.home.short }, 16.dp)
+        HubScore(g, 14.sp, 26.dp)
+        if (SportHubPrefs.rowCrests) LiveCrest(g.away.logo, g.away.abbr.ifBlank { g.away.short }, 16.dp)
+        name(g.away, g.home, Modifier.weight(1f), TextAlign.Start)
     }
 }
 

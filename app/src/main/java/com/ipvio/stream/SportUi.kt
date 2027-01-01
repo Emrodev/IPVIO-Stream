@@ -427,7 +427,13 @@ private val CHANNEL_COL = 140.dp
 
 /** T-403: columns of the game and channel lists: two, one where the hub is narrow (phone held upright, tablet with a page beside it). */
 @Composable
-internal fun hubColumns(): Int = if (hubNarrow() || Design.narrow || hubLarge()) 1 else 2
+internal fun hubColumns(): Int = hubBoard().let { board ->
+    SportRowLogic.columns(if (board) SportHubPrefs.cols else 0, hubNarrow() || Design.narrow, hubLarge() || board && hubOneLine())
+}
+
+/** T-749 (step 4): a game stands in one line (new view only, [HubBoardRow]). Not where the hub is narrow: two names beside each other are cut to a letter there. */
+@Composable
+internal fun hubOneLine(): Boolean = !hubNarrow() && !Design.narrow && SportHubPrefs.rowStyle == SportHubLogic.RowStyle.LINE.id
 
 /** T-404: the size "Large": games and the featured strip stand in one column, so no name is cut. */
 internal fun hubLarge(): Boolean = SportHubPrefs.density == SportHubLogic.Density.LARGE.id

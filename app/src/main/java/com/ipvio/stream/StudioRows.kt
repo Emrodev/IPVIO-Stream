@@ -157,13 +157,14 @@ private fun Dots(dots: List<Color>) {
 /**
  * One choice of a list with colours. While it has the focus the whole app is drawn in [trial] (after a short rest, nothing is
  * stored; not on a weak device, there only OK changes the colours). OK stores it and the list stays open.
- * [picture] (T-740) = a small picture in front of the name.
+ * [picture] (T-740) = a small picture in front of the name. [spot] = what the preview shows, [trying] = the line that says
+ * that a marked choice is not stored yet.
  */
 @Composable
-internal fun StudioPick(name: String, chosen: Boolean, dots: List<Color>, trial: LookPalette?, lines: List<String> = emptyList(), style: ((StudioValues) -> StudioValues)? = null, picture: Int? = null, onPick: () -> Unit) {
+internal fun StudioPick(name: String, chosen: Boolean, dots: List<Color>, trial: LookPalette?, lines: List<String> = emptyList(), style: ((StudioValues) -> StudioValues)? = null, picture: Int? = null, spot: StudioLogic.Spot = StudioLogic.TOP, trying: String = "Nur Vorschau – OK übernimmt das Design.", onPick: () -> Unit) {
     val st = LocalStudio.current
     var f by remember { mutableStateOf(false) }
-    val info = StudioInfo(name, StudioLogic.TOP) { lines + (if (Look.trial != null || StudioTrial.active) listOf("Nur Vorschau – OK übernimmt das Design.") else emptyList()) }
+    val info = StudioInfo(name, spot) { lines + (if (Look.trial != null || StudioTrial.active) listOf(trying) else emptyList()) }
     if (trial != null) TrialWhile(f && !chosen, name, trial)
     // T-430: a style changes more than colours, so it goes through the value trial
     if (style != null) LaunchedEffect(f && !chosen, name) { if (f && !chosen) StudioTrial.hold(style) }

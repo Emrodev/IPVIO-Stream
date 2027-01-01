@@ -93,13 +93,15 @@ internal fun LazyListScope.sportNowItems(hub: HubCtx, shows: SportShows, pad: Mo
     else if (shows.now.isEmpty()) item(key = "tvn") {
         Text(if (Xmltv.channelCount == 0) "TV-Guide wird noch geladen" else "Gerade läuft keine passende Sendung.", color = Tok.TextLow, fontSize = 13.sp, modifier = pad.padding(vertical = 4.dp))
     } else item(key = "tvt") {
-        Box(pad) {
-            HubGrid(shows.now.take(max), 5) { s, m ->
-                HubChannelTile(s.ch.title, s.prog.title, hhmm(s.prog.start) + " – " + hhmm(s.prog.end), SportFilterLogic.progress(s.prog.start, s.prog.end, shows.nowSec), m) {
-                    hub.play(s.ch, shows.now.map { it.ch }.distinctBy { it.id })
-                }
-            }
-        }
+        Box(pad) { SportTiles(shows.now.take(max), hub, shows.now, shows.nowSec) }
+    }
+}
+
+/** Tiles of running sports shows; the channels of [all] are the list for the player. [cell] goes on every tile (T-749, step 4: cursor of the overview). */
+@Composable
+internal fun SportTiles(tiles: List<SportLogic.Slot>, hub: HubCtx, all: List<SportLogic.Slot>, nowSec: Long, cell: (SportLogic.Slot, Modifier) -> Modifier = { _, m -> m }) = HubGrid(tiles, 5) { s, m ->
+    HubChannelTile(s.ch.title, s.prog.title, hhmm(s.prog.start) + " – " + hhmm(s.prog.end), SportFilterLogic.progress(s.prog.start, s.prog.end, nowSec), cell(s, m)) {
+        hub.play(s.ch, all.map { it.ch }.distinctBy { it.id })
     }
 }
 

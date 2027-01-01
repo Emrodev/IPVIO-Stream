@@ -26,7 +26,7 @@ object SportHubPrefs {
         private set
     var sectionOrder by mutableStateOf(SportHubLogic.SECTIONS)
         private set
-    var sectionsOff by mutableStateOf<Set<String>>(emptySet())
+    var sectionsOff by mutableStateOf(SportHubLogic.OPTIONAL)
         private set
     var yours by mutableStateOf(true)
         private set
@@ -37,6 +37,17 @@ object SportHubPrefs {
     var rowChannel by mutableStateOf(true)
         private set
     var rowLeague by mutableStateOf(true)
+        private set
+    /** T-749 (step 4): new keys `navLabel`, `cols`, `group`, `rowStyle`, `sectionCount` (additive, 0 = the hub as it comes); used in the new view only. */
+    var navLabel by mutableStateOf(0)
+        private set
+    var cols by mutableStateOf(0)
+        private set
+    var group by mutableStateOf(0)
+        private set
+    var rowStyle by mutableStateOf(0)
+        private set
+    var sectionCount by mutableStateOf(0)
         private set
     /** T-262f (D5): "Hide results": finished games show "– : –" instead of the score (new key `hideResults`, additive, off by default). */
     var hideResults by mutableStateOf(false)
@@ -83,21 +94,27 @@ object SportHubPrefs {
         ownOrder = SportHubLogic.ownOrder(p.getString("taborder", ""))
         look = SportHubLogic.lookOf(p.getInt("look", 0)).id
         sectionOrder = SportHubLogic.sectionOrder(p.getString("sections", ""))
-        sectionsOff = SportHubLogic.sectionsOff(p.getString("sectionsOff", ""))
+        sectionsOff = SportHubLogic.offWith(p.getString("sectionsOff", ""), p.getString("sections", ""))
         yours = p.getBoolean("yours", true)
         density = SportHubLogic.densityOf(p.getInt("density", 0)).id
         rowCrests = p.getBoolean("rowCrests", true)
         rowChannel = p.getBoolean("rowChannel", true)
         rowLeague = p.getBoolean("rowLeague", true)
+        navLabel = SportHubLogic.navLabelOf(p.getInt("navLabel", 0)).id
+        cols = SportHubLogic.columnsOf(p.getInt("cols", 0))
+        group = SportHubLogic.groupOf(p.getInt("group", 0)).id
+        rowStyle = SportHubLogic.rowStyleOf(p.getInt("rowStyle", 0)).id
+        sectionCount = SportHubLogic.countOf(p.getInt("sectionCount", 0))
     }
 
     /** The arrangement as one value. */
-    fun layout() = SportHubLogic.Layout(ownOrder, hidden(), startTab, sectionOrder, sectionsOff, yours, density, rowCrests, rowChannel, rowLeague, look)
+    fun layout() = SportHubLogic.Layout(ownOrder, hidden(), startTab, sectionOrder, sectionsOff, yours, density, rowCrests, rowChannel, rowLeague, look, navLabel, cols, group, rowStyle, sectionCount)
 
     /** T-430: [l] in memory only, for [StudioTrial]; nothing is stored. */
     fun preview(l: SportHubLogic.Layout) {
         ownOrder = l.ownOrder; look = l.look; sectionOrder = l.sectionOrder; sectionsOff = l.sectionsOff; yours = l.yours
         density = l.density; rowCrests = l.crests; rowChannel = l.channel; rowLeague = l.league; startTab = l.start
+        navLabel = l.navLabel; cols = l.cols; group = l.group; rowStyle = l.rowStyle; sectionCount = l.sectionCount
         hiddenTabs.clear(); hiddenTabs.addAll(l.hidden)
     }
 
@@ -113,6 +130,7 @@ object SportHubPrefs {
             .putBoolean("yours", l.yours).putInt("density", l.density)
             .putBoolean("rowCrests", l.crests).putBoolean("rowChannel", l.channel).putBoolean("rowLeague", l.league)
             .putInt("start", l.start).putString("hidden", SportHubLogic.encode(l.hidden))
+            .putInt("navLabel", l.navLabel).putInt("cols", l.cols).putInt("group", l.group).putInt("rowStyle", l.rowStyle).putInt("sectionCount", l.sectionCount)
             .apply()
     }
 

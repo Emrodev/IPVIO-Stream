@@ -78,7 +78,7 @@ object BackupCheckLogic {
         "ipvio_watchlist" to flags("desc") + ints("hours"),
         "ipvio_sportset" to
             flags("jump", "hideResults", "field", "mine", "mineLang", "yours", "rowCrests", "rowChannel", "rowLeague") +
-            ints("start", "density", "look"),
+            ints("start", "density", "look", "navLabel", "cols", "group", "rowStyle", "sectionCount"),
     )
 
     /** Type the app reads for [key] of [file] (with or without the profile suffix): "s", "b", "i" or "l". */
