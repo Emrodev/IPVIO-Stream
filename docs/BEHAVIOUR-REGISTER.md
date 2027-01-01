@@ -1435,7 +1435,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Marker: `wrapContentWidth(Alignment.Start, unbounded = true)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `val target = Epg.current(entries) ?: entries.firstOrNull { it.end > nowSec }` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `GuideWindowLogic.leftGoesToChannel(e.start, winStart())` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
-- Marker: `private fun GuideDetailPanel(sel: EpgEntry?, ch: Item?, nowSec: Long, modifier: Modifier)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `private fun GuideDetailPanel(sel: EpgEntry?, ch: Item?, prog: Item?, nowSec: Long, modifier: Modifier)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `fun leftGoesToChannel(showStart: Long, winStart: Long)` in `app/src/main/java/com/ipvio/stream/GuideWindowLogic.kt`
 - Test steps: 1. Play a live channel, open the TV guide. Move Down and Up through ten channels: the time window and the now line stay put. 2. Find a show that started before the window (a film or a match): its block reaches the left edge and its title is readable. 3. Move onto that running show: the window stays at the current time. 4. On a channel name press Right: the running show gets the focus. 5. On the first show in the window press Left: the channel name gets the focus. On a later show Left goes to the show before it. 6. Pick a channel without guide data: the panel shows its name and "No guide data available". 7. Back closes the guide as before (channel, then category, then close). 8. Catch-up: past shows are still reachable with the seek keys (one day back).
 - Status: device tested by the contributor on two Android TV devices (1.5.5 and 1.5.6 builds), Dec 2026. Not tested on Fire TV, a phone or a tablet.
@@ -7862,6 +7862,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `fun liveRemembersForGuide(sel: String)` in `app/src/main/java/com/ipvio/stream/LiveLogic.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-763-guide-return-category.md`.
 - Status: `LiveGuideReturnTest`, key runs with Robolectric; **not device tested**.
+
+### B-1181 TV guide: duplicate channels are one row, as in Live TV (T-764, #695)
+
+- Expected: with "Combine duplicate channels" on, every category of the TV guide shows the qualities of a channel as one row; favorites and own lists keep every entry, as in Live TV. The playing quality takes the place of its row. A row without archive still offers the past shows of a quality that has one. With the setting off every channel shows.
+- Marker: `GuideBundleLogic.rows(b, curId)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `fun rows(bundled: LiveBundleLogic.Result, curId: String` in `app/src/main/java/com/ipvio/stream/GuideBundleLogic.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-764-guide-combine-duplicates.md`.
+- Status: `GuideBundleLogicTest`, key runs with Robolectric; **not device tested**.
 
 ### B-1182 Movies and Series: search inside an opened list (T-765, #696)
 

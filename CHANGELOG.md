@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- TV guide (T-764, #695, B-1181): "Combine duplicate channels" now applies in the guide too, as in Live TV. **Changed for everyone with the setting on (the default):** a channel in several qualities is one row; favorites and own lists keep every entry. Past shows of a quality with an archive stay reachable in the combined row. Not device tested.
 - Sports Hub (T-769, #676, B-1186): a channel can be given to a team for good, for providers with one channel per club. The overview of a team page has "Assign channel"; channels named like the team stand first. "Watch" then opens that channel, also without an entry in the TV guide. The link stays over restarts and playlist reloads, is stored per profile and is part of the backup. It does not change the channels of the team's games. Not device tested.
 - Favorites (T-766, #697, B-1183): the favorites menu has "Move to position …". It lists every place with the title that is there now; pick one and the favorite moves there in one step. In the Favorites page and in the Favorites category of Live TV, from three favorites on. "Move up", "Move down" and "Move to top" stay. Not device tested.
 - Trailers (T-768, #693, B-1185): new choice "Trailer language" under Settings > General > Trailer, "Same as app language" by default. If TMDB has no trailer in that language, an English one plays, with subtitles in the chosen language where YouTube offers them, otherwise one in the original language. For series the trailers of season 1 are looked at too. Needs a TMDB key. Not device tested.
