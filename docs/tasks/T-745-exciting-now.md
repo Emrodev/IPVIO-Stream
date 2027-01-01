@@ -97,6 +97,8 @@ Counted by `SportOverviewLogic.inSight` (960x540, "Compact", only games shown in
 - **Fewer than 14** when the user has few or no games today, or only one more game runs: 10 to 13. The exciting games stand twice, which costs one heading and one line.
   Without the part the limit of 14 holds as before.
 
+In the standard pictures (invented games): "New" 15 without the part, 17 with it; "Classic" 14 with it. So the standard pictures stay at 14 or more.
+
 ## Step 1: decisions for the maintainer to confirm
 
 1. The limits of the table above, taken as they are.
@@ -108,6 +110,39 @@ Counted by `SportOverviewLogic.inSight` (960x540, "Compact", only games shown in
 6. "Classic" shows the part too, in its own rows, and there it can repeat the featured game, as its other parts do. Otherwise "Classic" looks as before, with one
    addition: when the game under the cursor goes, a neighbour takes the cursor (before, this was so only with "On my channels" on).
 7. The explanation in "Customize Sports Hub" says "not for every sport yet"; the sports are named in FUNCTIONS.md only.
+
+## Step 1: key runs, audit, polish
+
+Key runs with Robolectric in both views (`SportFocusExcitingTest`): the cursor stays on its game when another one joins or leaves the part, follows a decided game into
+"On now", stays on its game when the part goes or appears above it, and when "Hide results" is switched on (run in "New" only). The run itself is never without a cursor.
+
+Audit by the session that built it: **16 of 20**. Accessibility 3, performance 3 (not measured on a device), theming 4, platform 3, adaptivity 3. No P0 or P1 open.
+
+| Level | What | State |
+|---|---|---|
+| P2 | four games pushed the number of different games below 14 | fixed: two games then |
+| P2 | when a game left the part but went on, another game would have taken the cursor | fixed: the cursor follows the game |
+| P3 | the gap above "On now" was larger than that of later parts | fixed |
+| P3 | phone held upright: the clock beside a long channel name is cut ("4:46…"), on every list of games | open, not new |
+| P3 | the time of a US game stands in small grey text, the badge says "LIVE" only | open, not new; worth a look, because the time matters most here |
+| P3 | fewer than 14 different games on days with few games of the user | open, see the decisions |
+
+Polish, checklist of DESIGN.md section 8: no new component, colour, radius, motion or setting. Seen in pictures: TV in both views with and without the part, with the cursor on a game, with
+"Hide results", the row in "Customize Sports Hub", phone upright, tablet. **Only read in the code, not seen:** the other two focus looks, the other styles, a weak device, large text,
+mirrored languages, phone sideways (all through the shared row and heading). The texts in the 14 languages besides German and English are not checked by native speakers.
+
+## Step 1: device steps (**not device tested**)
+
+On an evening with NBA, NHL or college football games, competitions switched on under Settings > Sports Hub:
+
+1. Fire TV, Overview: a game with 5 minutes or less in the last period and a close score appears in "Exciting now" within about 30 seconds after the hub shows that time, and also stays in "On now".
+2. It leaves the part when the gap gets too large, when it ends and when overtime begins. Rest the cursor on it meanwhile: the cursor goes to the same game in "On now", or to a neighbour, never to the menu.
+3. Half-time and quarter breaks: the game does not appear.
+4. Quick settings > "Hide results" on: the part goes at once; off: it is back.
+5. "Customize Sports Hub": move "Exciting now" below "On now", hide it, show it, "Reset". An order arranged before the update is unchanged.
+6. OK opens the game, Menu or long OK its menu, as in the other parts.
+7. "Classic": the part stands in the old rows; everything else looks as before.
+8. Phone upright and sideways, tablet: the part, the play key, the explanation in "Customize Sports Hub".
 
 ## Acceptance criteria
 
@@ -134,8 +169,9 @@ CHANGELOG, B-1157, TESTING T745, FUNCTIONS.md, SETTINGS.md, WEBSITE.md.
 
 ## Test results
 
-not run
+Step 1, 2027-01-01: `testDebugUnitTest` 5,464 tests, 0 failed, 3 skipped; `assembleDebug`; the check scripts clean. Android Lint not run locally. **Not device tested.**
 
 ## Status
 
-planned
+Step 1: built on branch `feature/t-745-1-exciting-now` (on top of T-749 step 3), draft pull request into `dev`, **not device tested**; the decisions above wait for the
+maintainer. Step 2 (the alert): not started, after the device test of step 1.
