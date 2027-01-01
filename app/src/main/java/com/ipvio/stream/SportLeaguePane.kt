@@ -4,8 +4,10 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -136,6 +138,7 @@ private fun LeagueContent(l: SportData.League, feed: SportFeed.State, hub: HubCt
     val heir = rememberCellHeir(true, games.map { it.key }, toHead)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp)) {
         hubCells(games, HubLayout(1, true, false, 0.dp), { "p" + it.key }) { g, mod -> GameCell(g, hub, heir.modifier(g.key, mod)) }
+        if (games.isNotEmpty()) item(key = "gap") { Spacer(Modifier.height(6.dp)) }
         val onTeam: ((SportData.Team) -> Unit)? = if (l.kind == SportData.KIND_TEAM) ({ t: SportData.Team -> hub.nav.open(HubPage.Team(l, t)) }) else null
         val groups = table
         when {
@@ -143,7 +146,7 @@ private fun LeagueContent(l: SportData.League, feed: SportFeed.State, hub: HubCt
             groups.isEmpty() -> item(key = "err") {
                 HubEmpty(AIcon.Info, "Keine Tabelle verfügbar.", "Die Daten konnten nicht geladen werden. Bitte versuche es erneut.", "Erneut versuchen") { toHead(); retry++ }
             }
-            else -> groups.forEach { hubStandingsItems(it, groups.size, onTeam) }
+            else -> groups.forEachIndexed { i, g -> hubStandingsItems(g, groups.size, onTeam, id = "t$i") }
         }
     }
 }

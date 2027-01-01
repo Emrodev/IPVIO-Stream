@@ -384,7 +384,7 @@ efficiency 2, minimalist 2, error recovery 3, help 2.
 | C2 | P1 | `SportToday.kt` (`HubLive`) | with five running games more than half of the tab is empty, and it does not say what comes next | the next games below |
 | C3 | P1 | `SportMine.kt` (`HubLeagues`) | tiles fill a fifth of the left half; the table beside them belongs to a choice in line 1, not to the tile with the cursor | list and pane that belong together |
 | C4 | P2 | `SportMine.kt` (`HubMine`) | a game of today that has not started stands among the games of the next days; the table shows the first popular league, not the one of the team | "Today" as a part of its own, table of the first team |
-| C5 | P2 | `SportRows.kt` | on a day with many competitions of one game each a heading per game costs up to five games (B-482) | no headings when most competitions have one game |
+| C5 | P2 | `SportRows.kt` | on a day with many competitions of one game each a heading per game costs up to five games (B-482) | no headings when they would push the overview below 14 games |
 | C6 | P2 | `SportChannels.kt` | the coming shows are eight lines over the whole width with an empty middle | two columns |
 | C7 | P2 | `SportToday.kt`, `SportMine.kt`, `SportChannels.kt` | the cursor is only kept with the filter "On my channels"; a part that ends takes it along | kept always |
 | C8 | P3 | `SportToday.kt` | "On now 5" above a list that does not hold five games once doubles are gone; the number stands twice above it anyway | no number |
@@ -400,8 +400,8 @@ setting. Not touched: data model, filters, actions, pages of games and leagues, 
 | File | Change |
 |---|---|
 | `SportOverviewLogic.kt` (pure) | `once`: lays the parts out in the order of the user without doubles; `soon`: which games stand below the running ones |
-| `SportRowLogic.kt` (pure) | `mostlySingles`: when headings cost more than they tell |
-| `SportRows.kt` | `HubLayout.named()`: one panel, each row names its competition |
+| `SportRowLogic.kt` (pure) | `visible`: how many games stand in full in a given height |
+| `SportRows.kt` | `HubLayout.fitting()`: without headings each row names its competition |
 | `SportToday.kt` | overview from the parts, cursor rules for games and links; Live with "Up next" |
 | `SportLeaguePane.kt` (new), `SportMine.kt`, one line in `SportHub.kt` | list of leagues and pane; "Classic" and narrow screens keep tiles and chips |
 | `SportMine.kt` | Favorites: teams, today, next games, leagues with the table of the first team's league |
@@ -427,7 +427,7 @@ shows at once. No polling. Overview, Live, Favorites and Channels: no new reques
 Leagues: every way into the list leads to the chosen row; Right leads to the table or the games beside it, or to the link of the pane while that is still loading; Left leads back to the chosen row. The link of the pane is
 always there, so the cursor has a place while the content changes.
 
-**Tests.** JVM: `once` (no doubles, order of the user, hidden parts, refilling), `soon`, `mostlySingles`, at least 14 games on 960x540 over random days. Key runs for the overview, Live and
+**Tests.** JVM: `once` (no doubles, order of the user, hidden parts, refilling), `soon`, `headingsFit`, at least 14 games on 960x540 over random days. Key runs for the overview, Live and
 Leagues; pictures in both views.
 
 ## Step 3: decisions for the maintainer to confirm
@@ -436,17 +436,93 @@ Step 3 is built on the request of the contributor who runs these sessions. The m
 
 1. Live stays grouped by competition (T-262 decision D4 chose a flat list). "By time" comes as a choice with step 4.
 2. The featured game is kept for its card even if the card stands below other parts.
-3. When most competitions on the overview have a single game, the headings go and the rows name their competition, so that at least 14 games fit.
+3. When the names of the competitions as headings would leave fewer than 14 games in sight on the overview, the headings go and the rows name their competition. This is
+   the case on many days with several competitions, so the overview then looks different from Live and Schedule, which keep their headings.
 4. "Up next" on Live: three hours, at least eight games, at most twenty.
 5. Leagues: the list with a pane replaces the tiles and the choice "Table" in line 1; the first tap on touch only chooses.
 6. Channels: "what follows" are the coming shows by time, as before. What follows on each single channel is not shown, because a game stands there once with all its channels.
 
+## Step 3: built (2027-01-01)
+
+| File | What |
+|---|---|
+| `SportOverviewLogic.kt` (pure) | `once` and `Parts` (every game once), `inSight` and `headingsFit` (14 games), `soon` |
+| `SportRowLogic.kt` (pure) | `visible` |
+| `SportRows.kt` | `HubLayout.fitting`, rows that name their competition |
+| `SportToday.kt` | overview from the parts, links with an id for the cursor; Live with "Up next" and the shared cursor rule |
+| `SportLeagueLogic.kt`, `SportLeaguePane.kt` (new) | rest time, which games are asked for; list and pane |
+| `SportMine.kt`, `SportFilterLogic.kt` | Leagues opens the pane; Favorites with "Today" (`todayFirst`) and the table of the first team's league |
+| `SportChannels.kt`, `SportUi.kt` | coming shows in two columns; `HubBroadcastRow` with half the width; rows of a table can have an id |
+| `SportOnlyMine.kt` | `rememberCellHeir`: the tab takes the cursor when the neighbour is out of reach |
+| `SportFrame.kt`, `SportHub.kt`, `SportCustomize.kt` | `HubLiveBadge` as a shared component; the feed for Leagues; the preview follows the parts |
+
+No new text, setting, stored key or dependency. `SportSchedule.kt` is unchanged.
+
+**Counted at 960x540** ("Compact", invented games, only games shown in full): overview 16 different games (before 15 with doubles, 12 different ones).
+The first rule (no headings when most competitions have one game) still left about 13 of 100 invented days below 14, so the rule now counts: headings only while 14
+games stay in sight. With it all 2,000 invented days of the JVM test reach 14; the heights in that test were measured in the pictures. Not covered: a stale-data notice
+above the list, large text and the sizes "Normal" and "Large" show fewer, as before.
+
+**Found by the key runs and fixed:** in the pane the cursor slipped to another team when a game above the table came or went (the rows of the table had no id).
+
+**For the later steps:** "Exciting now" takes its games from `SportOverviewLogic.once`, so they do not stand twice: a new part of the overview needs a place in `once`,
+in `Parts.lists` (the count of 14) and its ids in `OverviewGames.cells` (cursor). "By time" on Live is `hubLayout(comp = false)` plus the sort order; `HubLive` has one place for
+the running games and one for "Up next". The page "Customize Sports Hub" uses the same `parts` for its preview.
+
+## Step 3: critique after, audit and polish (2027-01-01)
+
+Judged by the session that built it, from the pictures and the code; no second person looked at it.
+
+**Critique after: 29 of 40** (before 26). Status 3, real world 3, control 3, consistency 3, error prevention 3, recognition 3, efficiency 3, minimalist 3, error
+recovery 3, help 2. C1 to C8 are fixed.
+
+**Audit: 16 of 20.** Accessibility 3, performance 3 (not measured on a device), theming 4, platform 3, adaptivity 3. No P0 or P1 open.
+
+| Level | What | State |
+|---|---|---|
+| P1 | the cursor slipped to another team when a game above the table came or went | fixed |
+| P2 | the key of the empty Live page took the cursor along when a game came | fixed |
+| P3 | the head of the table stood close to the games above it | fixed |
+| P3 | the red number of a league is read by TalkBack as a number only (the same on the tab "Live") | open, listed |
+| P3 | Arabic: the names of two columns of the table touch; also on the league page, not new | open, listed |
+| P3 | running games of a league the hub does not load are not refreshed while its row stays chosen | open, intended (no polling) |
+| P3 | Channels: when the shows that run now change, the cursor can stay on the same tile with another show | open, as before |
+| P3 | after a channel was played from the Leagues tab, the list starts at the first league again | open |
+
+Polish, checklist of DESIGN.md section 8: seen in pictures were the overview, Live, Leagues (cursor in the list, in the pane, elsewhere), Favorites and Channels on TV; the
+overview and Leagues on a phone sideways and upright; Leagues on a tablet, in Arabic and with text at 130 %; the overview with long names and many small competitions; the
+preview of "Customize Sports Hub". **Only read in the code, not seen:** the other two focus looks and a weak device on the new list (it uses the shared row `FRow`), Favorites and Channels on
+phone and tablet, the error state of the pane. No new text, no motion.
+
+## Step 3: device steps (**not device tested**)
+
+Fire TV, view "New":
+
+1. Overview with running games: no game stands twice; favorites stand beside the featured game and not below again. Count the games in sight in the size "Compact".
+2. "Customize Sports Hub": move and hide parts, switch "Today for you" off: still no game twice, and the games of a hidden part that fit elsewhere appear there.
+3. Live: running games by competition, below "Up next". Stay on a game until it ends, and on a coming game until it begins: the cursor goes to a neighbour or the tab, never to the menu.
+4. Live when nothing runs: the text and below it the coming games; the heading opens the schedule.
+5. Leagues: hold Down through the list: only the row moves, the right side stays. Stop: after about half a second games and table appear. Go back to an earlier league: at once.
+6. Leagues: Right directly after Down; Left from the table; Up to the tab and Down again: the cursor comes back to the chosen league. OK opens the page, Back returns to the row.
+7. Leagues without internet: the message with "Try again"; OK on it, the cursor stays in the pane.
+8. Favorites with two or more teams: "Today" has running, coming and finished games, "next games" does not repeat them, the table is that of the first team's league.
+9. Channels: programme now with progress, coming shows in two columns, Menu sets the bell, "Show all" and "Less".
+10. "Classic": all five tabs as before.
+11. A weak stick: speed of the overview and of the list of leagues against "Classic".
+
+Phone: sideways the list with the pane (first tap chooses, second opens), upright the tiles. Tablet: list with pane, a game opened from it.
+
 ## Documentation
 
-CHANGELOG, B-1161 (and B-133, B-249, B-350, B-378, B-480, B-482, B-484, B-485, B-490 to B-493), TESTING T749, DESIGN.md (frame, game row, section 9), FUNCTIONS.md,
+Step 3: CHANGELOG, B-1171 (and B-351, B-352, B-354, B-355, B-367, B-369, B-371, B-372, B-482, B-1161, B-1168), TESTING T749c, DESIGN.md (content of the tabs), FUNCTIONS.md,
+WEBSITE.md.
+
+Steps 1 and 2: CHANGELOG, B-1161 (and B-133, B-249, B-350, B-378, B-480, B-482, B-484, B-485, B-490 to B-493), TESTING T749, DESIGN.md (frame, game row, section 9), FUNCTIONS.md,
 SETTINGS.md, WEBSITE.md.
 
 ## Test results
+
+TESTRESULT3
 
 Step 2, 2026-12-31: `testDebugUnitTest` 5,432 tests, 0 failed, 3 skipped; `assembleDebug`; the check scripts clean.
 Pictures and key runs: `shots.sh` in both views; the key runs of "Classic" also on the code before the change, with the same paths.
@@ -461,4 +537,6 @@ hub and passed in the runs before and after. Pictures and key runs: `shots.sh` i
 
 Step 1: built on branch `feature/t-749-1-frame`, draft pull request into `dev`, **not device tested**; four decisions wait for the maintainer's confirmation.
 Step 2: built on branch `feature/t-749-2-game-row` (on top of step 1), draft pull request into `dev`, **not device tested**; four decisions wait for the maintainer's
-confirmation. Steps 3 and 4: decided, not started.
+confirmation.
+Step 3: built on branch `feature/t-749-3-tab-content` (on top of step 2), draft pull request into `dev`, **not device tested**; six decisions wait for the maintainer's
+confirmation. Step 4: decided, not started.

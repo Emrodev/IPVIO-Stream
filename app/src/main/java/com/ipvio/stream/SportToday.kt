@@ -26,9 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -360,7 +357,9 @@ internal fun HubLive(feed: SportFeed.State, hub: HubCtx, filter: HubFilter) {
     val pad = Modifier.padding(horizontal = DS.PageX)
     val soon = SportOverviewLogic.soon(later.filter { c == null || it.groupName == c }, nowSec) { it.start }
     // T-603: the game under the cursor ends: the cursor moves to its neighbour; nothing is left: to the tab
-    val heir = rememberCellHeir(true, lay.order(shown).map { "g" + it.key } + (if (soon.isEmpty()) emptyList() else listOf("sa")) + lay.order(soon).map { "s" + it.key }) { hub.stay(SportHubLogic.Tab.LIVE) }
+    // "e" = the key of the empty page, which goes when a game comes
+    val cells = lay.order(shown).map { "g" + it.key } + (if (soon.isNotEmpty()) listOf("sa") else if (shown.isEmpty()) listOf("e") else emptyList()) + lay.order(soon).map { "s" + it.key }
+    val heir = rememberCellHeir(true, cells) { hub.stay(SportHubLogic.Tab.LIVE) }
     Column(Modifier.fillMaxSize()) {
         // A function, not a stored lambda: see HubTabTools
         @Composable fun competition(high: Dp) {
@@ -388,7 +387,7 @@ internal fun HubLive(feed: SportFeed.State, hub: HubCtx, filter: HubFilter) {
                         HubEmpty(AIcon.Live, if (liveG.isEmpty()) "Gerade läuft nichts" else "Keine Spiele für diese Auswahl.",
                             if (liveG.isEmpty()) "Sobald ein Spiel deiner Ligen beginnt, erscheint es hier." else "Ändere die Filter oder schau in den Spielplan.",
                             // The heading below leads to the schedule
-                            if (soon.isEmpty()) "Spielplan öffnen" else null) { hub.schedule() }
+                            if (soon.isEmpty()) "Spielplan öffnen" else null, actionModifier = heir.modifier("e", Modifier)) { hub.schedule() }
                     }
                 }
                 else -> hubCells(shown, lay, { "g" + it.key }, pad) { g, mod -> GameCell(g, hub, heir.modifier("g" + g.key, mod)) }

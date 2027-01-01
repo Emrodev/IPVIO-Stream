@@ -1,3 +1,11 @@
+## UPDATE 2027-01-01 - T-749 step 3, content of the Sports Hub tabs (branch feature/t-749-3-tab-content, session 8 of 12)
+
+- **Step 3 is built** on top of step 2 (pull request #686, and through it #681; merge those first), draft pull request into `dev`, **not device tested**, not merged. Plan, critique
+  (26 before, 29 of 40 after), audit (16 of 20), counts, file list and device steps are in `docs/tasks/T-749-sports-hub-own-app.md`; B-1171, TESTING T749c.
+- Sessions 11 and 12 build on this branch: a new part of the overview goes through `SportOverviewLogic.once`, `Parts.lists` and `OverviewGames.cells`; notes under "Step 3: built".
+- `SportSchedule.kt` is untouched (session 10).
+- Open: the maintainer has not approved the plan and the six answers of step 3 ("decisions for the maintainer to confirm"). Android Lint not run locally, speed not measured.
+
 ## UPDATE 2026-12-31 - T-749 step 2, scoreboard rows of the Sports Hub (branch feature/t-749-2-game-row, session 5 of 12)
 
 - **Step 2 is built** on top of step 1 (pull request #681, merge that one first), draft pull request into `dev`, **not device tested**, not merged. Plan, critique

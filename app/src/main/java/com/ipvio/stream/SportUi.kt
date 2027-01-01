@@ -580,12 +580,14 @@ internal fun HubAddTile(height: Dp, modifier: Modifier = Modifier, text: String 
 /**
  * Standings of one group. The numbers stand in columns with digits of equal width, the last column (points) is bold; [mark] = team id to
  * highlight, favourites have a star. The group name shows only with several groups ([groupCount], for example conferences). [onTeam] opens the team, [wide] = the table has the whole width of a page.
+ * [id] = own name of the group in its list, needed where the number of items above changes: without it the cursor slips to another team (T-749).
  */
-internal fun LazyListScope.hubStandingsItems(grp: SportStandings.Group, groupCount: Int, onTeam: ((SportData.Team) -> Unit)?, mark: String? = null, wide: Boolean = false) {
-    // T-490: no keys, two groups of one table can carry the same name
-    if (SportFilterLogic.showGroupName(groupCount, grp.name)) item { HubGroupTitle(grp.name) }
-    item { HubStandingsHead(grp, wide) }
-    items(grp.rows.size) { i -> grp.rows[i].let { HubStandingsRow(it, i, grp.cols.size, !mark.isNullOrBlank() && it.team.id == mark, onTeam, wide) } }
+internal fun LazyListScope.hubStandingsItems(grp: SportStandings.Group, groupCount: Int, onTeam: ((SportData.Team) -> Unit)?, mark: String? = null, wide: Boolean = false, id: String? = null) {
+    // T-490: no keys from the data, two groups of one table can carry the same name
+    fun key(part: Any): ((Int) -> Any)? = id?.let { t -> { i: Int -> "$t|$part|$i" } }
+    if (SportFilterLogic.showGroupName(groupCount, grp.name)) items(1, key("name")) { HubGroupTitle(grp.name) }
+    items(1, key("head")) { HubStandingsHead(grp, wide) }
+    items(grp.rows.size, key("row")) { i -> grp.rows[i].let { HubStandingsRow(it, i, grp.cols.size, !mark.isNullOrBlank() && it.team.id == mark, onTeam, wide) } }
 }
 
 /** Names of the columns. */

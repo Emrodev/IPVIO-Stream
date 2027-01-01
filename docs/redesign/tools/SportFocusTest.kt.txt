@@ -349,7 +349,7 @@ class SportFocusOnceTest : SportFocusBase() {
             set("two running games end", listOf(1, 4, 5, 6, 7, 8), (10..30).toList(), listOf(2, 3) + (40..50))
             set("only the featured game runs", listOf(1), (10..30).toList(), listOf(2, 3) + (40..50))
             set("nothing runs", emptyList(), (10..30).toList(), (1..8).toList() + (40..50))
-            key(U, U, U); key(D, R, R); say("overview, link of a heading"); set("the part of the link is empty", emptyList(), emptyList(), (1..8).toList())
+            set("the part of the link is empty", emptyList(), emptyList(), (1..8).toList())
             set("no games", emptyList(), emptyList(), emptyList())
         }
     }
@@ -398,7 +398,8 @@ class SportFocusPaneTest : SportFocusBase() {
             pump(40); say("leagues, after the rest"); note("leagues, loaded " + loaded())
             key(R); say("leagues, Right"); key(D, D); say("leagues, Down Down"); key(U); say("leagues, Up"); key(L); say("leagues, Left")
             key(D, D, R, n = 3); pump(20); say("leagues, two down and Right at once"); note("leagues, loaded " + loaded())
-            key(L); say("leagues, Left"); key(U, U); pump(40); key(R); say("leagues, Right to a running game")
+            key(L); say("leagues, Left"); key(U, U); pump(40); key(R); say("leagues, Right to the table, games above"); feed = SportFeed.State(listOf(game(3, 1, league = "League 6"), game(1, 1, league = "League 6"), game(2, 1, league = "League 6")), 1, 1); pump(20); say("leagues, a game comes above")
+            key(U, U, U, U); say("leagues, up to a game"); key(D); say("leagues, Down to a game")
             feed = SportFeed.State(listOf(game(2, 1, league = "League 6")), 1, 1); pump(20); say("leagues, one game goes"); feed = SportFeed.State(emptyList(), 1, 1); pump(20); say("leagues, no game left")
             key(L, L); say("leagues, Left Left"); key(R); say("leagues, Right from the menu")
             key(OK); pump(10); note("leagues, page open: " + nav.stack.lastOrNull()?.javaClass?.simpleName)
