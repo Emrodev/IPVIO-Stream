@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Live TV (T-763, #694, B-1180): after opening the TV guide with the "TV guide" row of the category column, Back from the player returns to the category that was shown, not to an older one. Not device tested.
 - Settings > Live TV & guide > "TV guide" (T-762, #675, B-1179): with a remote, "Save & load" and "Reload" under the XMLTV address field can be reached again, so an own address can be saved on a TV; "Choose country" further down is no longer jumped over. A text field left with Up or Down while typing no longer keeps its white frame. On phones and tablets a tap on the text line of a text field opens it; before, only a tap just above or below did. Not device tested.
 - Playback (T-751, B-1166): new option "FFmpeg decoder for H.264 video" under Settings > Player > Source & quality (off by default). With it on, H.264 is decoded by the FFmpeg decoder first, on devices that have one. It helps with channels that show no picture or stutter badly with the other decoders. Tested on a Raspberry Pi 4 only
 - Playback (T-752, B-1167): transport streams whose audio and video timestamps are more than 10 seconds apart from the start are now realigned. Such channels showed a few frames per second and stalled again and again. Lip sync on a repaired channel is approximate, because the true offset is not in the stream; the audio delay setting can fine-tune it. Other streams keep their timestamps. Tested on a Raspberry Pi 4 only

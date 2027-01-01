@@ -7854,3 +7854,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `val ring = f || hadFocus` in `app/src/main/java/com/ipvio/stream/Ui.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-762-settings-buttons-under-field.md`.
 - Status: key runs with Robolectric (TV); no JVM test (Compose focus only); **not device tested**.
+
+### B-1180 Live TV: the "TV guide" row keeps the shown category (T-763, #694)
+
+- Expected: after the "TV guide" row of the Live TV category column, Back from the player returns to the category that was shown. Opened from the start page or the search row, the category stored before is kept. Choosing a category inside the guide does not change the category Live TV returns to.
+- Marker: `if (liveRemembersForGuide(sel)) LiveMemory.setSel(ctx, sel)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `fun liveRemembersForGuide(sel: String)` in `app/src/main/java/com/ipvio/stream/LiveLogic.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-763-guide-return-category.md`.
+- Status: `LiveGuideReturnTest`, key runs with Robolectric; **not device tested**.

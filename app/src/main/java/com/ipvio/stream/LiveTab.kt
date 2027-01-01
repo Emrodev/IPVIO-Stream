@@ -557,7 +557,8 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                             val src = list.ifEmpty { live }
                             val known = ScreenCacheLogic.byIds(History.ids, src.asReversed()) { it.id }   // the first channel of an id; no index cache entry for a category list
                             val ch = History.ids.firstNotNullOfOrNull { id -> known[id]?.takeIf { !ParentalLogic.isAdult(it) } } ?: src.firstOrNull()
-                            if (ch != null) { ZapContext.list = src; ZapContext.key = sel; AppNav.openGuide = true; onOpen(ch) }
+                            // T-763 (#694): remember the shown category like OK on a channel does, so Back from the player returns to it
+                            if (ch != null) { ZapContext.list = src; ZapContext.key = sel; if (liveRemembersForGuide(sel)) LiveMemory.setSel(ctx, sel); AppNav.openGuide = true; onOpen(ch) }
                         }
                         return@itemsIndexed
                     }

@@ -142,3 +142,9 @@ object ReminderLogic {
         }
     }
 }
+
+/**
+ * T-763 (#694): the "TV guide" row of the category column starts playback too, so Back from the player returns to the shown
+ * category. Not the start page and not the search: on the way to that row the remote passes them, and they are no category.
+ */
+fun liveRemembersForGuide(sel: String): Boolean = sel != LIVE_HOME && sel != LIVE_SEARCH
