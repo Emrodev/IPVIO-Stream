@@ -1,3 +1,9 @@
+## UPDATE 2027-01-01 - T-741 competitor watch (branch claude/wonderful-keller-1xqqha)
+
+- `docs/tasks/T-741-competitor-watch.md`: six repos compared, 14 feature ideas with fit, effort and decision; no code changed. Not committed yet.
+- Weekly scheduled check every Wednesday 09:07 Europe/Berlin (trigger `trig_01QYH8coQczTTdKex5n64hCA`).
+- Next: maintainer picks ideas; first check on 2027-01-07.
+
 ## UPDATE 2026-12-30 - release 1.7 prepared (branch claude/kind-johnson-93rnvq, pull request 661)
 
 - `versionName` 1.7, `versionCode` 26, CHANGELOG `## 1.7`, `docs/release-notes/v1.7.md` (highlights 254 of 300 characters).
