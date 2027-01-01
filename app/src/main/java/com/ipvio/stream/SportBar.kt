@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -374,6 +375,7 @@ private fun DayKeys(
     val lead = with(LocalDensity.current) { start.roundToPx() }
     // T-749: the row may be shorter than its days; also when it gets its width later or changes it
     LaunchedEffect(day, chips) {
+        withFrameNanos { }   // T-756: the newly chosen key is placed first, else the row goes back to the one before and the cursor leaves the screen
         snapshotFlow { scroll.viewportSize to scroll.maxValue }.collect { (room, _) ->
             if (room > 0 && chosen[1] > 0) scroll.scrollTo(SportFrameLogic.inView(scroll.value, room, chosen[0], chosen[1]))
         }

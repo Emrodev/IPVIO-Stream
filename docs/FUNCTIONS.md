@@ -178,6 +178,7 @@ Scores, schedules, tables, teams and players come from ESPN, an unofficial sourc
 | Saved filters: keep a choice of the sport filter under a name and call it up with one press | Filter button of the hub: "Save this filter"; long OK on a saved one renames, replaces or deletes it | none |
 | Several channels for a game: your audio languages and the app language first; the page "Channels for this game" names the language | **Settings** audio language and second audio language | follows the app language |
 | Knockout rounds of a cup or tournament: pairs, both legs, who went through | Page of the competition > **Knockout** | shown once a knockout round has started |
+| Games of seven days in one list: favorites, all competitions or one team | **Sports > Schedule**, key "Day" > "Week" | Day; competitions from TheSportsDB only in "Day" |
 | Hide results (scores of finished games, their game page and the phone remote) | **Settings > Sports Hub** | off |
 | Show one hidden result | **Show result** on the page of the game | – |
 | Finished games from the archive | **Sports > Archive** | – |

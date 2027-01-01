@@ -48,6 +48,12 @@
 - Sessions 11 and 12 build on this branch: a new part of the overview goes through `SportOverviewLogic.once`, `Parts.lists` and `OverviewGames.cells`; notes under "Step 3: built".
 - `SportSchedule.kt` is untouched (session 10).
 - Open: the maintainer has not approved the plan and the six answers of step 3 ("decisions for the maintainer to confirm"). Android Lint not run locally, speed not measured.
+## UPDATE 2027-01-01 - T-756 week view of the schedule (branch feature/t-756-week-view, session 10 of 12)
+
+- **Built** on top of T-749 step 2 (pull request #686, which builds on #681; merge those first), draft pull request into `dev`, **not device tested**, not merged.
+  Plan, requests, decisions, audit (16 of 20) and device steps are in `docs/tasks/T-756-week-view.md`; B-1173, TESTING T756.
+- One line changed in `SportBar.kt` (`DayKeys`), where session 9 works on another branch.
+- Open: the maintainer has not approved the plan and the decisions. Android Lint not run locally, speed not measured, no real answers of the results service seen.
 
 ## UPDATE 2026-12-31 - T-749 step 2, scoreboard rows of the Sports Hub (branch feature/t-749-2-game-row, session 5 of 12)
 

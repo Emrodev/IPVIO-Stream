@@ -394,4 +394,82 @@ class SportPanePhoneTest : SportShotBase() {
 class SportPaneUprightTest : SportShotBase() {
     private val F12 = android.view.KeyEvent.KEYCODE_F12
     @Test fun shot() = app(MenuLogic.SPORT, true, "paneup" to listOf(F12, F12, F12), items = channels) { seedSport(it); HubMemory.tab = SportHubLogic.Tab.LEAGUES }
+// T-756: the week: every competition, the favorites, no favorites, from yesterday, and the cases of DESIGN.md section 8
+abstract class SportWeekShots : SportShotBase() {
+    protected val F12 = android.view.KeyEvent.KEYCODE_F12
+    protected fun week(c: android.content.Context, choice: String, day: Int = 0, favs: Boolean = true, fails: Boolean = false) {
+        seedSport(c, favs = favs, fails = fails); HubMemory.tab = SportHubLogic.Tab.SCHEDULE; HubMemory.day = day; HubWeekMemory.on = true; HubWeekMemory.start = day; HubWeekMemory.choice = choice
+    }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportWeekTest : SportWeekShots() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "wk" to listOf(F12, F12, F12, F12), "wk1" to listOf(R, D, D, D, D, D, D, D, D, D, D, D, D, D, D, D, D, F12, F12), items = channels) { week(it, SportWeekLogic.ALL) }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportWeekFavTest : SportWeekShots() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "wkf" to listOf(F12, F12, F12, F12), "wkf1" to listOf(R, D, D, F12, F12), items = channels) { week(it, SportWeekLogic.FAVORITES, day = -1) }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportWeekNoFavTest : SportWeekShots() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "wkn" to listOf(F12, F12, F12, F12), items = channels) { week(it, SportWeekLogic.FAVORITES, favs = false) }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "ar-w960dp-h540dp-land-television-xhdpi")
+class SportWeekArabicTest : SportWeekShots() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "wkar" to listOf(F12, F12, F12, F12), items = channels) { week(it, SportWeekLogic.ALL) }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportWeekTextTest : SportWeekShots() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "wktx" to listOf(F12, F12, F12, F12), items = channels) { org.robolectric.RuntimeEnvironment.setFontScale(1.3f); week(it, SportWeekLogic.ALL) }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "w392dp-h850dp-port-xhdpi")
+class SportWeekUprightTest : SportWeekShots() {
+    @Test fun shot() = app(MenuLogic.SPORT, true, "wkup" to listOf(F12, F12, F12, F12), items = channels) { week(it, SportWeekLogic.ALL) }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "w850dp-h392dp-land-xhdpi")
+class SportWeekPhoneTest : SportWeekShots() {
+    @Test fun shot() = app(MenuLogic.SPORT, true, "wkph" to listOf(F12, F12, F12, F12), items = channels) { week(it, SportWeekLogic.FAVORITES) }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "w1280dp-h800dp-land-mdpi")
+class SportWeekTabletTest : SportWeekShots() {
+    @Test fun shot() = app(MenuLogic.SPORT, true, "wktab" to listOf(F12, F12, F12, F12), "wktab1" to listOf(tap(300, 330), F12, F12, F12, F12), items = channels) { week(it, SportWeekLogic.ALL) }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportWeekOutlineTest : SportWeekShots() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "wko" to listOf(F12, F12, F12, F12), "wko1" to listOf(R, D, D, F12, F12), weak = true, items = channels) { week(it, SportWeekLogic.ALL) }
+    init { onStep = { Look.focusStyle = FocusLogic.OUTLINE } }
+}
+
+// The open list of "Day / Week", "Hide results", and a service that does not answer
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportWeekKeyTest : SportWeekShots() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "wkkey" to listOf(F12, R) + (if (LOOK == 1) listOf(D) + List(9) { R } else listOf(android.view.KeyEvent.KEYCODE_DPAD_UP, L)) + listOf(android.view.KeyEvent.KEYCODE_DPAD_CENTER, F12, F12), items = channels) { week(it, SportWeekLogic.ALL) }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportWeekHiddenTest : SportWeekShots() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "wkhid" to listOf(F12, F12, F12, F12), items = channels) { week(it, SportWeekLogic.ALL, day = -1); SportHubPrefs.setHideResults(it, true) }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportWeekFailTest : SportWeekShots() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "wkfail" to listOf(F12, F12, F12, F12), items = channels) { week(it, SportWeekLogic.ALL, fails = true) }
+}
+
+/** Days without games; the last one shorter than a week (end of the range); all empty. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportWeekGapTest : SportWeekShots() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "wkgap" to listOf(F12, F12, F12, F12), items = channels) { week(it, SportWeekLogic.FAVORITES, day = 3) }
+}
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportWeekEmptyTest : SportWeekShots() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "wkempty" to listOf(F12, F12, F12, F12), items = channels) { week(it, SportWeekLogic.FAVORITES, day = 10) }
 }
