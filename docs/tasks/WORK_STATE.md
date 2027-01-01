@@ -1,3 +1,10 @@
+## UPDATE 2027-01-01 - issues #675 to #699 (branch claude/issues-675-699)
+
+- **In progress**, one session per issue, several in parallel. State, order, next steps and rules: `docs/tasks/ISSUES-675-699-BRIEF.md`; state of one issue: its task file T-762 to T-770, section "Status".
+- Pull requests #677 to #692 are all in `dev` (checked by commit).
+- Not merged into `dev`, no pull request yet, **not device tested**.
+- Next: finish the issues, merge T-760, #699, whole test suite, test APK.
+
 ## UPDATE 2026-12-31 - T-751, option "FFmpeg decoder for H.264 video" (branch feature/t-751-ffmpeg-h264-decoder)
 
 - Implemented. Pull request into `dev` opened.

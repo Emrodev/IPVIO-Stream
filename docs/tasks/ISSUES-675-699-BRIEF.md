@@ -1,6 +1,21 @@
-# Brief for the sessions working on issues #675 to #699
+# Issues #675 to #699: state, handoff and brief
 
-Temporary file, removed when the last issue is done. Each issue has its own session; several run at the same time on the same branch.
+Start here to continue this work. Temporary file, removed when the last issue is done.
+
+## How to continue
+1. Branch `claude/issues-675-699` (from `dev` at 1acaa7bb, after the merge of pull requests #677 to #692). Everything that exists is pushed there.
+2. The state of an issue is in its task file `docs/tasks/T-NNN-*.md`, section "Status": done, in progress with the next step, or blocked. No task file: not started.
+3. Unfinished code that does not compile yet is in `docs/tasks/wip/T-NNN.patch`. Apply it with `git apply docs/tasks/wip/T-NNN.patch`; the file is deleted with the finished change.
+4. Order: #675, #694, #696, #697, #698, #693 and #676 are independent. #695 comes after #694 (same guide code).
+5. Then merge `claude/ecstatic-galileo-swzdfv` (T-760, in-app help "Ask Vio") with a merge commit, and do #699 on top: Help shows Vio first, then the website QR code, then a QR
+   code for the notebook with its address as text, a note that answers can be wrong, that it is a Google service and that it may ask for a Google sign-in; a line in PRIVACY.md.
+6. At the end: whole unit test suite, all check scripts, then a test APK of the bench variant (`./gradlew assembleBench`, else debug). Do not commit the APK, do not change the
+   version, do not publish. Merging into `dev` is the maintainer's decision after the device test.
+
+Known about #675: with the cursor on the address field one Down skips "Save & load" and lands on the next switch, also without typing (key run on Robolectric).
+
+## Tasks
+Each issue has its own session; several run at the same time on the same branch.
 One session coordinates, reviews every commit, runs the whole unit test suite and builds the test APK.
 
 | Issue | Task | Register entry |
@@ -27,7 +42,11 @@ One session coordinates, reviews every commit, runs the whole unit test suite an
 
 ## Git
 - Work on and push only to `claude/issues-675-699`. No other branch on GitHub, no force push, no rebase of pushed commits.
-- One commit for the issue. The message names the issue and the task, without "fixes" or "closes" before the number.
+- Push often, so that someone else can continue at any time: after the analysis, after each working step and before every long test run. Never leave more than about 20 minutes of work unpushed.
+  - First push: the task file with cause or plan and a "Status" section (done, next step, open points). Update that section with every push.
+  - Code that compiles: commit and push it, message starting with "WIP T-NNN". Code that does not compile yet must not break the branch for the others: save it with
+    `mkdir -p docs/tasks/wip && git diff HEAD -- app > docs/tasks/wip/T-NNN.patch` (new files first with `git add -N`), commit only the patch and the task file. Delete the patch with the finished change.
+- The message of every commit names the issue and the task, without "fixes" or "closes" before the number.
 - Other sessions push to the same branch. Before the push: `git fetch origin claude/issues-675-699 && git merge --no-edit FETCH_HEAD`. In the shared lists (CHANGELOG.md, docs/BEHAVIOUR-REGISTER.md, docs/TESTING.md, docs/WEBSITE.md, docs/SETTINGS.md, Lang.kt, coverage tests) keep both sides of a conflict. In code, understand the other change; if you are not sure, report it. After a merge with changes run the scripts and your tests again, then push. A rejected push: the same steps again.
 
 ## Deliver
