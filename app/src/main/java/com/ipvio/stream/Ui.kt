@@ -52,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
@@ -466,8 +467,10 @@ fun Field(
         contentAlignment = Alignment.CenterStart
     ) {
         // Focus target while not editing; OK / tap starts editing
+        // T-762: on touch it lies above the text until then, else the disabled text field swallows a tap on its line
+        val tapOnTop = isTouch() && !editing
         Box(
-            inner.fillMaxSize()
+            inner.fillMaxSize().zIndex(if (tapOnTop) 1f else 0f)
                 .focusRequester(boxReq)
                 .onFocusChanged { f = it.isFocused || it.hasFocus }
                 .clickable { editing = true }
@@ -511,7 +514,7 @@ fun Field(
             Spacer(Modifier.width(6.dp))
             Text("Mit dem Handy tippen: „Handy-Suche“", color = Muted, fontSize = DS.TextSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        if (trailing != null) Box(Modifier.align(Alignment.CenterEnd)) { trailing() }
+        if (trailing != null) Box(Modifier.align(Alignment.CenterEnd).zIndex(2f)) { trailing() }
     }
 }
 

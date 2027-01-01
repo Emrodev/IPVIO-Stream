@@ -7845,7 +7845,8 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 
 ### B-1179 Settings: short buttons under a field are reached with the remote; a left field keeps no ring (T-762, #675)
 
-- Expected: Settings > Live TV & guide > "TV guide": Down from the XMLTV address field and Up from the switch below lead to "Save & load", also while typing; Right goes on to "Reload". Down from that switch leads to "Choose country". A field the cursor has left with Up or Down while typing has no white ring.
+- Expected: Settings > Live TV & guide > "TV guide": Down from the XMLTV address field and Up from the switch below lead to "Save & load", also while typing; Right goes on to "Reload". Down from that switch leads to "Choose country". A field the cursor has left with Up or Down while typing has no white ring. On a phone or tablet a tap anywhere on a field, also on its text line, opens it.
+- Marker: `val tapOnTop = isTouch() && !editing` in `app/src/main/java/com/ipvio/stream/Ui.kt`
 - Marker: `fun Modifier.buttonLine(line: ButtonLine): Modifier` in `app/src/main/java/com/ipvio/stream/FocusPark.kt`
 - Marker: `Row(group.buttonLine(line), horizontalArrangement` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `fun Modifier.afterFirst(line: ButtonLine): Modifier` in `app/src/main/java/com/ipvio/stream/FocusPark.kt`
