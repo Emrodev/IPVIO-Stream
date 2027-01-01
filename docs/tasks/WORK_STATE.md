@@ -1,3 +1,11 @@
+## UPDATE 2026-12-31 - T-751, option "FFmpeg decoder for H.264 video" (branch feature/t-751-ffmpeg-h264-decoder)
+
+- Implemented. Pull request into `dev` opened.
+- Changed files: `H264DecoderLogic.kt`, `DictT751.kt` (new), `VideoDecoderSwitch.kt`, `SoftAudio.kt`, `Playback.kt`, `SettingsExtra.kt`, `SettingsReset.kt`, `Lang.kt`; tests `H264DecoderLogicTest.kt`, `BackupCheckLogicTest.kt`, `SettingsResetCoverageTest.kt`, and the documents.
+- Test results: see `docs/tasks/T-751-ffmpeg-h264-decoder.md`.
+- Open: Preview, second picture and Fire TV not device tested; translations not checked by native speakers.
+- Next: the maintainer's approval (player core).
+
 ## UPDATE 2026-12-31 - Sports Hub tasks merged into dev (T-742, T-743, T-746, T-747, T-748)
 
 - Merged on the user's request: pull requests #670, #672, #674, #671 and #673, without a review. **None is device tested.**

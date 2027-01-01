@@ -119,6 +119,7 @@ for this. It is not lowered during ducking, and the multi view has no audio focu
   up to 5 s apart, while the old buffer plays); when they fail the normal error path (above) reconnects at the live edge.
   Code that reads the playlist: `currentMediaItem` and `mediaItemCount` are used only in the screen's start check (same address on
   the copy) and in `BackgroundReleaseLogic`; nothing uses the item index.
+- H.264 decoder order (T-751): with "FFmpeg decoder for H.264 video" on, `VideoDecoderSwitch` asks for the FFmpeg decoder first.
 - Continuous TS times (T-268, `TsSpliceExtractor.kt`, maths in `TsSpliceLogic.kt`): the player's `DefaultMediaSourceFactory` gets
   `TsSpliceExtractor.Factory(CuelessMkvExtractor.Factory(), tsSplice)`, which wraps only Media3's `TsExtractor` (progressive streams;
   HLS builds its own TS reader and is not touched). The wrapper passes the bytes through untouched and moves only the sample times of
