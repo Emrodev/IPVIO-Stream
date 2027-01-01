@@ -57,7 +57,8 @@ Work through the open rows of `docs/WEBSITE.md` in all ten languages. Can run ne
 - Groq and Gemini have an OpenAI-compatible chat interface, Claude has its own Messages API: two formats. To be verified on the pages of
   the services, like default models, free limits and terms. No new dependency.
 - Gemini: according to a copy of its terms, apps offered to users in the EEA, Switzerland and the UK may use only the paid services.
-  Whether this covers BYOK is **unverified**. The result is reported to the maintainer before a release.
+  Whether this covers BYOK is **unverified**. The result is reported to the maintainer before a release. (Read in T-760c, see "What the Gemini
+  terms say".)
 - One request per question with the three to five best sections. No conversation history at first.
 - The AI is told to answer only from the sections, to keep menu paths as written, to answer briefly in the app language, and to say so
   when the guides hold no answer. When no section is found, no request is sent.
@@ -76,6 +77,83 @@ Any failure falls back to the section found by T-760b.
 ### Later, not part of this task
 
 A button on error messages that opens the matching section, other services (OpenRouter, OpenAI, Ollama), follow-up questions.
+
+## T-760c: findings on the services (read 2027-01-01)
+
+The pages on `ai.google.dev` now redirect to `aistudio.google.com/docs`; they were read there. No call with a key was made.
+
+| | Gemini | Claude | Groq |
+|---|---|---|---|
+| Address (POST) | `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` | `https://api.anthropic.com/v1/messages` | `https://api.groq.com/openai/v1/chat/completions` |
+| Key | `Authorization: Bearer` | `x-api-key`, with `anthropic-version: 2026-10-21` | `Authorization: Bearer` |
+| Default model | `gemini-3.5-flash-lite` (stable, no shutdown date announced) | `claude-haiku-5-5` | `openai/gpt-oss-20b` (production model) |
+| Price per 1M tokens, input / output | free plan: free; paid: $0.30 / $2.50 | $0.10 / $0.50 (prompts up to 100,000 tokens) | $0.17 / $0.36 |
+| Free limits | exist, the numbers are only shown in the account; per project, the day ends at midnight Pacific time | no lasting free plan found, **unverified** | 10 requests/min, 100 requests/day, 8,000 tokens/min, 200,000 tokens/day, per organization (see below) |
+| Use of the data | free plan: used to improve products, people may read it; paid plan, **and every plan for people in the EEA, Switzerland and the UK**: not used for that | no training on customer content | not kept by default; up to 30 days for faults or abuse, can be switched off in the account |
+| "Not for consumer use" in the terms | yes | yes | yes |
+| Age | 18, and no app "likely to be accessed by" people under 18 | not looked up | 18 |
+
+Sources:
+
+- Gemini: https://aistudio.google.com/docs/openai, `/models`, `/models/gemini-3.5-flash-lite`, `/pricing`, `/rate-limits`, `/deprecations`, `/thinking`,
+  `/api-errors`, `/api-key`, and `/terms` (effective 2026-03-23).
+- Claude: skill `claude-api`, https://platform.claude.com/docs/en/about-claude/pricing, `/en/models/overview`, `/en/api/errors`, `/en/api/versioning`,
+  `/en/api/rate-limits`, and https://www.anthropic.com/legal/commercial-terms (effective 2025-06-17).
+- Groq: https://console.groq.com/docs/api-reference, `/docs/models`, `/docs/rate-limits`, `/docs/errors`, `/docs/reasoning`, `/docs/deprecations`,
+  `/docs/your-data`, and `/docs/legal/services-agreement` (2026-06-22).
+
+### What the Gemini terms say
+
+Exact words of the terms: "You may use only Paid Services when making API Clients available to users in the European Economic Area, Switzerland, or the
+United Kingdom." An API client is "a website, application, or other service". The Gemini API counts as paid "only when accessing the API through a
+Cloud Project associated with an active billing account". Also: "for developers building with Google AI models for professional or business
+purposes, not for consumer use", and no use in an app that "is likely to be accessed by individuals under the age of 18".
+
+- The terms have **no exception for an app in which users bring their own key**, and do not mention the case. Whether the sentence binds the maker of
+  such an app, its user, or both is **unverified**. A search of Google's developer forum showed the same question several times and no binding answer.
+- Read strictly, a key of the free plan may not be used in this app in the EEA, Switzerland and the UK, and the age sentence is a problem for an app
+  for families in every country. This is not legal advice.
+- For the maintainer before a release. Recommendation: offer Gemini with a notice at the key field: in these countries only with a
+  key of a project with billing switched on, from 18 years on. The safe choice is to leave Gemini out until Google has answered. The app cannot see whether
+  a key belongs to a paid project.
+- "Not for consumer use" stands in the terms of all three services, so the question of private users is not one of Gemini alone.
+
+### Unverified
+
+- Groq heads its table of low limits "base limits for the Developer plan", while its models page gives that plan 250,000 tokens per minute. The low
+  numbers are taken for the free plan.
+- Whether Groq counts the reserved output against the tokens per minute. The length limits are chosen so that both together stay below 8,000.
+- Gemini's page of the OpenAI format names no field for the length of an answer, so none is sent; the instructions ask for at most 120 words.
+- Gemini documents 401 for a wrong key. 400 with the reason `API_KEY_INVALID`, and an error inside a list, are handled as well, from experience only.
+- Groq: that a switched-off model answers with the code `model_decommissioned`.
+- Claude: a spending limit the user has set in the account comes as 400 with nothing but a text for people, so it counts as `SERVICE`. The
+  monthly cap of the account has a code and counts as `ACCOUNT`.
+- How good the answers of the three default models are, and how well they keep to the sections.
+
+## T-760c: what was built
+
+- `AskAiLogic.kt`: the three services, clean-up of the question, limits, request, reading of answers and errors. `AskAi.kt`: storage and sending.
+- New preferences file `ipvio_askai` (not in `Backup.NAMES`): `service`, `key_<service>` (encrypted), `model_<service>` (only when changed).
+- Limits: question 500 characters; five sections, 4,000 characters each and 10,000 together; answer 2,048 tokens (not Gemini) and 4,000 characters.
+- Every address is removed from the question, not only those with a login: a question about the app never needs one. Also removed: mail addresses,
+  IPv4 addresses, portal MACs, `password=...` and the like, API keys. A name or password written as an ordinary word cannot be recognised.
+- Redirects are not followed, so the key goes to the fixed address only.
+- The request also carries the usual `User-Agent` of the app (name and version), as every other service gets it.
+
+For T-760d:
+
+| Function | Use |
+|---|---|
+| `AskAi.init(c)` | Before reading the states below |
+| `AskAi.service`, `AskAi.withKey`, `AskAi.ready` | Chosen service, services with a key, whether a question can be sent (Compose states) |
+| `AskAi.choose(c, service)` | Choice of the service |
+| `AskAi.saveKey(c, service, key)`, `AskAi.clearKey(c, service)` | `false` = the device has no keystore, nothing stored. The first key also chooses its service |
+| `AskAi.model(c, service)`, `AskAi.saveModel(c, service, text)` | Editable model; empty = default |
+| `AskAi.check(c, service, key, model)` | Test button: one real request, `null` = works. Empty key = the stored one |
+| `AskAi.ask(c, question, sections, lang)` | `Answer(text, cut)` or `Failed(error)` |
+| `AskAiLogic.Section(title, text)` | Input, best section first |
+| `AskAiLogic.usedSections(sections)` | The sections that were sent, for showing the source |
+| `AskAiLogic.Error` | Kinds of errors, each explained in the code; the texts belong to T-760d |
 
 ## Privacy and security
 
@@ -132,12 +210,15 @@ All five recommendations were accepted on 2027-01-01. Services: Gemini, Claude a
 
 ## Test results
 
-Not run. No code yet.
+T-760c (2027-01-01): `testDebugUnitTest` 5,639 tests, 0 failed, 3 skipped (34 of them new: `AskAiLogicTest` 27, `AskAiSendTest` 7); `assembleDebug` built; `behaviour-check.sh` 2,759 markers, 0 missing; `protected-check.sh` only the new name `ipvio_askai`; `english-check.sh` no finding. Android Lint not run. **No live call with a key was made**, storage and keystore were not tried on a device.
 
 ## Status
 
 Approved by the maintainer on 2027-01-01. Publishing the website (push to `gh-pages`) still needs a separate approval.
 
 Reserved: B-1177 for T-760b, B-1178 for T-760d. T-760a, T-760b and T-760c run in parallel sessions; T-760d follows.
+
+- T-760c: implemented on `claude/t-760c-ask-ai-services`, no pull request yet. Nothing calls it until T-760d, so nothing changes for users. Open: what
+  the Gemini terms mean for the release (maintainer).
 
 in progress

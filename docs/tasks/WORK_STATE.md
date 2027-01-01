@@ -1,3 +1,10 @@
+## UPDATE 2027-01-01 - T-760c AI services of "Ask IPVIO", no UI (branch claude/t-760c-ask-ai-services)
+
+- Built: `AskAiLogic.kt`, `AskAi.kt` (new), tests `AskAiLogicTest.kt`, `AskAiSendTest.kt`, line in `SettingsFilesBackupTest.kt`. New file `ipvio_askai`. No pull request yet.
+- Findings on the three services, functions for T-760d and test results: `docs/tasks/T-760-ask-ipvio.md`.
+- Open: the maintainer decides what the Gemini terms mean for the release; live calls with a key and the keystore are not tested.
+- Next: T-760d after T-760b.
+
 ## UPDATE 2027-01-01 - T-760 Ask IPVIO, plan only (branch claude/ecstatic-galileo-swzdfv)
 
 - Plan written: `docs/tasks/T-760-ask-ipvio.md` (search in the guides inside the app, then AI answers with the user's own key). No code.
