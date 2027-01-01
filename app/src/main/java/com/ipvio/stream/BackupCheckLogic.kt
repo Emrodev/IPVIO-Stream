@@ -69,7 +69,7 @@ object BackupCheckLogic {
         "ipvio_mobile" to flags("landscape"),
         "ipvio_playerbtns" to flags("recent") + ints("align"),
         "ipvio_privatecats" to flags("parental"),
-        "ipvio_side" to flags("labels") + ints("pos"),
+        "ipvio_side" to flags("labels", "exit", "exit_top") + ints("pos"),
         "ipvio_smartcat" to
             flags("on", "consent", "anime", "kids", "hideAnime", "hideKids", "kidsUnrated", "consentAnime", "consentKids") +
             ints("kidsAge"),

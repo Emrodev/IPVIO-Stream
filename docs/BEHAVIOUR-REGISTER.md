@@ -3460,7 +3460,7 @@ _Look superseded by B-621 (T-387: shared panel, key look, 35 percent dim); rows,
 
 - Expected: on a TV the vertical sidebar shows all visible entries, down to Settings, without scrolling. When the column is too short, item height and gap shrink in steps (56/10, 48/6, 44/4, 40/2, 36/2 design px). On a tall screen the sizes stay as before. Menu order, hidden entries, storage keys and D-pad focus are unchanged. On touch devices the list still scrolls.
 - Marker: `val fit = if (touch) SidebarFitLogic.STEPS.first() else SidebarFitLogic.choose(` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
-- Marker: `fun choose(availableDesignPx: Float, count: Int): Step` in `app/src/main/java/com/ipvio/stream/SidebarFitLogic.kt`
+- Marker: `fun choose(availableDesignPx: Float, count: Int, extra: Int = 0): Step` in `app/src/main/java/com/ipvio/stream/SidebarFitLogic.kt`
 - Test steps (**not device tested**): 1. Open the sidebar on a 75-inch TV or Fire TV with default menu settings: all entries up to Settings are visible. 2. Press Down from the first entry: focus reaches Settings. 3. Settings > Menu: show every entry (Search, TV Guide, Archive, Downloads): the list still fits and the focus still reaches the last entry. 4. Hide one entry: the others still show and fit. 5. Settings > View > Display size: larger sizes still fit. 6. Move the bar to the right: same result.
 - Status: not device tested. JVM `SidebarFitLogicTest` written, not run (no Gradle). Compose change unverified.
 
@@ -4250,7 +4250,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `if (quick != null) QuickSettings(text = quickText, grouped = true, panel = quick)` in `app/src/main/java/com/ipvio/stream/Header.kt`
 - Marker: `fun Modifier.solidKey(shape: Shape, focused: Boolean): Modifier` in `app/src/main/java/com/ipvio/stream/KeyLook.kt`
 - Marker: `const val RAIL_TV = 68f` in `app/src/main/java/com/ipvio/stream/TouchLayoutLogic.kt`
-- Marker: `.padding(top = dpx(if (touch) SidebarFitLogic.HEADER else SidebarFitLogic.topSpace(` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Marker: `.padding(top = dpx(if (touch || exitTop) SidebarFitLogic.HEADER else above))` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
 - Test steps (**not device tested**, Fire TV, phone): 1. Home: Up to the header, Right to the last icon: "Quick settings" appears below, OK opens the panel, Back returns to the icon. 2. Look at the time over a bright picture. 3. Walk the menu with "Always with text" off and on, position left, right and top. 4. Phone: no logo, every menu name can be read, also in a long language.
 - Status: not device tested. JVM tests `TouchLayoutLogicTest`, `SidebarWidthLogicTest`, `SidebarFitLogicTest`, `HeaderCompactLogicTest`, `ReloadStatusLogicTest`.
 
@@ -4674,7 +4674,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-600 Sidebar entries sit in the middle (T-476)
 
 - Expected: the group of menu entries is vertically in the middle of the screen, the phone search at the bottom. With many entries the group moves up and the gaps get smaller; nothing overlaps and nothing leaves the screen. Menu on the right: the same. Menu at the top: the entries are centred; when they do not fit, the bar scrolls sideways as before. Phone and tablet: centred, scrolls when too long.
-- Marker: `fun topSpace(availableDesignPx: Float, count: Int, step: Step): Float` in `app/src/main/java/com/ipvio/stream/SidebarFitLogic.kt`
+- Marker: `fun topSpace(availableDesignPx: Float, count: Int, step: Step, exitTop: Boolean = false, exitBottom: Boolean = false): Float` in `app/src/main/java/com/ipvio/stream/SidebarFitLogic.kt`
 - Marker: `verticalArrangement = Arrangement.spacedBy(dpx(fit.gap), Alignment.CenterVertically)` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
 - Test steps (**not device tested**, Fire TV): 1. Start page: the icons are in the middle. 2. Show every entry in Settings > Menu: all are on screen. 3. Menu on the right, at the top, "Always with text".
 - Status: pictures; not device tested. JVM `SidebarFitLogicTest`.
@@ -7886,14 +7886,16 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-765-browse-search.md`.
 - Status: `BrowseSearchLogicTest`, `DictT765Test`, key runs and pictures with Robolectric (TV); **not device tested**.
 
-### B-1184 "Exit app" button in the settings (T-767, #698)
+### B-1184 "Exit app" button in the menu bar (T-767, changed by T-774, #698)
 
-- Expected: Settings > General, tab with "Confirm exit": below "Device performance" (on a phone below the landscape switch), above "Reset", is the row "Exit app". OK or a tap closes the app at once, without a question. The settings search finds it. Back on the home screen quits as before.
-- Marker: `ListButton(Lang.tr(EXIT_APP)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Expected: Settings > General, tab with "Confirm exit": switch "Exit button in the menu", off by default. On: "Button position" (Top or Bottom, default Bottom). The menu bar then has "Exit app" at its very top or at the bottom below "Phone search" (bar at the top: first or last entry). OK or a tap closes the app at once, without a question. Off: the bar is as before. "Reset this page" switches it off. The settings search finds the switch. Per profile, part of backup and sync. Back on the home screen quits as before.
+- Marker: `if (exitTop) {` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Marker: `if (exitBottom) ExitItem(` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Marker: `ToggleRow(EXIT_SIDEBAR` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `internal fun closeApp(ctx: Context)` in `app/src/main/java/com/ipvio/stream/ExitApp.kt`
 - Marker: `fun exitApp() = closeApp(ctx)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
-- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-767-exit-app-button.md`.
-- Status: `DictT767Test`, key run with Robolectric (TV); **not device tested**.
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-774-exit-button-menu.md`.
+- Status: `DictT774Test`, `SidebarFitLogicTest`; **not device tested**.
 
 ### B-1185 Trailers in the chosen language (T-768, #693)
 

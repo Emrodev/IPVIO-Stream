@@ -1,3 +1,8 @@
+## UPDATE 2027-01-01 - T-774 "Exit app" in the menu bar (branch claude/t-774-exit-sidebar)
+
+- The maintainer meant a button in the menu bar for #698, not a row in the settings (T-767). Done: `docs/tasks/T-774-exit-button-menu.md`, B-1184.
+- Whole unit suite green, key runs and pictures on Robolectric. **Not device tested.** Into `dev` by pull request.
+
 ## UPDATE 2027-01-01 - issues #675 to #699, T-760, T-771, T-772 (branch claude/issues-675-699)
 
 - Done: T-762 to T-772 and T-760 ("Ask Vio"). State of each: its task file, section "Status". Whole unit test suite green.
