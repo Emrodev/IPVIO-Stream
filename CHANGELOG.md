@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- TV guide (T-764, #695, B-1181): "Combine duplicate channels" now applies in the guide too, as in Live TV. **Changed for everyone with the setting on (the default):** a channel in several qualities is one row; favorites and own lists keep every entry. Past shows of a quality with an archive stay reachable in the combined row. Not device tested.
+
 - Live TV (T-763, #694, B-1180): after opening the TV guide with the "TV guide" row of the category column, Back from the player returns to the category that was shown, not to an older one. Not device tested.
 - Settings > Live TV & guide > "TV guide" (T-762, #675, B-1179): with a remote, "Save & load" and "Reload" under the XMLTV address field can be reached again, so an own address can be saved on a TV; "Choose country" further down is no longer jumped over. A text field left with Up or Down while typing no longer keeps its white frame. On phones and tablets a tap on the text line of a text field opens it; before, only a tap just above or below did. Not device tested.
 - Playback (T-751, B-1166): new option "FFmpeg decoder for H.264 video" under Settings > Player > Source & quality (off by default). With it on, H.264 is decoded by the FFmpeg decoder first, on devices that have one. It helps with channels that show no picture or stutter badly with the other decoders. Tested on a Raspberry Pi 4 only
