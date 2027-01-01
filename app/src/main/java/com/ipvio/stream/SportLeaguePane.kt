@@ -135,7 +135,7 @@ private fun LeagueContent(l: SportData.League, feed: SportFeed.State, hub: HubCt
     }
     val today = current(if (inFeed) feed.games.filter { it.league == l.name } else loaded.orEmpty()).distinctBy { it.key }
     val games = SportLeagueLogic.today(today, { it.state }, { it.start })
-    val heir = rememberCellHeir(true, games.map { it.key }, toHead)
+    val heir = rememberCellHeir(true, games.map { it.key }, lost = toHead)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp)) {
         hubCells(games, HubLayout(1, true, false, 0.dp), { "p" + it.key }) { g, mod -> GameCell(g, hub, heir.modifier(g.key, mod)) }
         if (games.isNotEmpty()) item(key = "gap") { Spacer(Modifier.height(6.dp)) }

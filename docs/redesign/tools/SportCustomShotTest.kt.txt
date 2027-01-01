@@ -86,3 +86,9 @@ class SportCusUkTest : SportShotBase() {
         seedSport(it); HubMemory.tab = SportHubLogic.Tab.SCHEDULE; General.setLang(it, "uk")
     }
 }
+
+/** T-745: the row "Exciting now" with its explanation; its part in the preview is marked. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportCusExcitingTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "cx" to listOf(W, W) + List(11) { D } + listOf(W, W, W), items = channels) { seedSport(it); studio(null, it) }
+}

@@ -105,16 +105,16 @@ internal class CellHeir(private val on: Boolean, private val heir: String?, priv
 
 /**
  * [cells] = the ids of the cells of the page in their order. Active while [on]: with the filter, and always in the new view (T-749); [lost] runs
- * when the cell with the cursor goes and no other cell takes it.
+ * when the cell with the cursor goes and no other cell takes it. [twin] = the cell of the same game in another part ([SportGamePageLogic.heir]).
  */
 @Composable
-internal fun rememberCellHeir(on: Boolean, cells: List<String>, lost: () -> Unit): CellHeir {
+internal fun rememberCellHeir(on: Boolean, cells: List<String>, twin: (String) -> String? = { null }, lost: () -> Unit): CellHeir {
     val cursor = remember { CellCursor() }
     val focus = remember { FocusRequester() }
     // Decided while the old cell is still there
     val move = remember(on, cells) {
         val at = cursor.cell
-        val heir = if (on) SportGamePageLogic.heir(cursor.cells, cells, at) else null
+        val heir = if (on) SportGamePageLogic.heir(cursor.cells, cells, at, at?.let(twin)) else null
         val gone = on && heir == null && at != null && at in cursor.cells && at !in cells
         cursor.cells = cells
         heir to gone

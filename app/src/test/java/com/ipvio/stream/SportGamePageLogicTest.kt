@@ -36,6 +36,15 @@ class SportGamePageLogicTest {
         assertFalse(SportGamePageLogic.load(2, 2))
     }
 
+    /** T-745: a game leaves "Exciting now" (x) and goes on in "On now" (l). */
+    @Test
+    fun theSameGameInAnotherPartComesBeforeTheNeighbour() {
+        val before = listOf("h", "x1", "x2", "l1", "l2")
+        assertEquals("l1", SportGamePageLogic.heir(before, before - "x1", "x1", "l1"))
+        assertEquals("x2", SportGamePageLogic.heir(before, listOf("h", "x2", "l2"), "x1", "l1"))   // it ended
+        assertNull(SportGamePageLogic.heir(before, before, "x1", "l1"))   // still there
+    }
+
     @Test
     fun theNeighbourTakesTheCursorWhenItsGameLeaves() {
         val before = listOf("a", "b", "c", "d")

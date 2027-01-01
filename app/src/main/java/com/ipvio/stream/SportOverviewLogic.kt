@@ -39,16 +39,17 @@ object SportOverviewLogic {
     /** "Live now": the games on the user's channels first, then the others; the order inside both parts is kept. */
     fun <G> watchableFirst(live: List<G>, hasChannel: (G) -> Boolean): List<G> = live.partition(hasChannel).let { it.first + it.second }
 
-    /** T-749: how many games "Today for you", "On now", "Up next" and the results show on the overview. */
+    /** T-749: how many games "Today for you", "Exciting now" (T-745), "On now", "Up next" and the results show on the overview. */
     const val YOURS = 3
+    const val EXCITING = 4
     const val LIVE = 6
     const val NEXT = 8
 
     /** T-749: the games of the overview, part by part. [yours] null = no "Today for you". [running] = all running games, [moreLive] = some of them stand nowhere on the page. */
-    class Parts<G>(val top: G?, val yours: List<G>?, val live: List<G>, val upcoming: List<G>, val finals: List<G>, val running: Int, val moreLive: Boolean) {
+    class Parts<G>(val top: G?, val yours: List<G>?, val live: List<G>, val upcoming: List<G>, val finals: List<G>, val running: Int, val moreLive: Boolean, val exciting: List<G> = emptyList()) {
         /** The lists of games in the order of the page. */
         fun lists(order: List<SportHubLogic.Section>): List<List<G>> = order.mapNotNull {
-            when (it) { SportHubLogic.Section.LIVE -> live; SportHubLogic.Section.UPCOMING -> upcoming; SportHubLogic.Section.FINALS -> finals; else -> null }
+            when (it) { SportHubLogic.Section.EXCITING -> exciting; SportHubLogic.Section.LIVE -> live; SportHubLogic.Section.UPCOMING -> upcoming; SportHubLogic.Section.FINALS -> finals; else -> null }
         }
         /** Games on the card and beside it. */
         val beside: Int get() = (if (top == null) 0 else 1) + yours.orEmpty().size
@@ -59,9 +60,26 @@ object SportOverviewLogic {
      * what an earlier one shows and fills up from the rest of its list. The featured game [top] is kept for its card wherever that stands; a
      * part that is not shown keeps nothing back. [withYours] = "Today for you" stands beside the card. When all of the user's games stand
      * elsewhere, it is left out (null); when there are none at all, it stays and says so (empty list).
+     *
+     * T-745: the games of [exciting] also stand in [live], the one exception, so nothing jumps there when a game gets close. Four of them, or two
+     * (one line) when the page would fall below [MIN_GAMES] different games with four; one column has no such limit.
      */
     fun <G> once(
-        order: List<SportHubLogic.Section>, top: G?, withYours: Boolean, yours: List<G>, live: List<G>, upcoming: List<G>, finals: List<G>, key: (G) -> String
+        order: List<SportHubLogic.Section>, top: G?, withYours: Boolean, yours: List<G>, live: List<G>, upcoming: List<G>, finals: List<G>,
+        exciting: List<G> = emptyList(), columns: Int = 2, key: (G) -> String
+    ): Parts<G> {
+        val full = onceWith(order, top, withYours, yours, live, upcoming, finals, exciting, EXCITING, key)
+        if (full.exciting.size <= 2 || columns < 2) return full
+        fun count(p: Parts<G>) = inSight(p.lists(order), p.beside, false) { "" }
+        val n = count(full)
+        if (n >= MIN_GAMES) return full
+        return onceWith(order, top, withYours, yours, live, upcoming, finals, exciting, 2, key).takeIf { count(it) > n } ?: full
+    }
+
+    /** [once] with at most [most] games in "Exciting now". */
+    private fun <G> onceWith(
+        order: List<SportHubLogic.Section>, top: G?, withYours: Boolean, yours: List<G>, live: List<G>, upcoming: List<G>, finals: List<G>,
+        exciting: List<G>, most: Int, key: (G) -> String
     ): Parts<G> {
         val seen = HashSet<String>()
         val card = top?.takeIf { SportHubLogic.Section.FEATURED in order }
@@ -71,19 +89,27 @@ object SportOverviewLogic {
             for (g in list) if (out.size < max && seen.add(key(g))) out.add(g)
             return out
         }
+        // Games of "Exciting now" and of "On now": these two may share games, no other part may
+        var hot = emptyList<G>()
+        val shared = HashSet<String>()
         var mine: List<G>? = null
         var on = emptyList<G>()
         var next = emptyList<G>()
         var done = emptyList<G>()
         var more = false
         for (s in order) when (s) {
-            SportHubLogic.Section.FEATURED -> if (card != null && withYours) mine = take(yours, YOURS).takeIf { it.isNotEmpty() || yours.isEmpty() }
+            SportHubLogic.Section.FEATURED -> if (card != null && withYours) mine = take(yours.filter { key(it) !in shared }, YOURS).takeIf { it.isNotEmpty() || yours.isEmpty() }
+            SportHubLogic.Section.EXCITING -> {
+                val onLive = on.mapTo(HashSet(), key)
+                hot = exciting.filter { key(it) !in seen || key(it) in onLive }.take(most)
+                hot.mapTo(shared, key)
+            }
             SportHubLogic.Section.LIVE -> { on = take(live, LIVE); more = live.any { key(it) !in seen } }
             SportHubLogic.Section.UPCOMING -> next = take(upcoming, NEXT)
             SportHubLogic.Section.FINALS -> done = take(finals, NEXT)
             SportHubLogic.Section.NEWS -> Unit
         }
-        return Parts(card, mine, on, next, done, live.size, more)
+        return Parts(card, mine, on, next, done, live.size, more, hot)
     }
 
     /** B-482: so many different games stand on the overview on a 960x540 TV in the size "Compact", if there are so many. */
@@ -94,9 +120,9 @@ object SportOverviewLogic {
     private const val CARD = 115
     private val HEADS = 36 to 32
 
-    /** Games in sight with or without the competitions as headings. [beside] = games on the card and beside it. */
+    /** Different games in sight with or without the competitions as headings. [beside] = games on the card and beside it. */
     fun <G> inSight(parts: List<List<G>>, beside: Int, headings: Boolean, titleOf: (G) -> String): Int =
-        beside + SportRowLogic.visible(parts, 2, headings, PAGE - CARD, HEADS, titleOf)
+        beside + SportRowLogic.inFull(parts, 2, headings, PAGE - CARD, HEADS, titleOf).distinct().size
 
     /**
      * T-749 (step 3): may the competitions stand as headings in [parts] (in the order of the page)? Only while [MIN_GAMES] games stay in sight,

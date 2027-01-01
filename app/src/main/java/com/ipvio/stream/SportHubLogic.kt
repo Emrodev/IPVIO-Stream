@@ -27,7 +27,7 @@ object SportHubLogic {
     fun lookOf(id: Int): Look = Look.entries.firstOrNull { it.id == id } ?: Look.NEW
 
     /** T-403: the parts of the overview, in screen order, each with a fixed [id]. */
-    enum class Section(val id: String) { FEATURED("featured"), LIVE("live"), UPCOMING("upcoming"), FINALS("finals"), NEWS("news") }
+    enum class Section(val id: String) { FEATURED("featured"), EXCITING("exciting"), LIVE("live"), UPCOMING("upcoming"), FINALS("finals"), NEWS("news") }
 
     val SECTIONS: List<Section> = Section.entries
 

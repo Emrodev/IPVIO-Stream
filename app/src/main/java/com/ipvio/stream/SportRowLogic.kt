@@ -42,19 +42,23 @@ object SportRowLogic {
      * T-749 (step 3): how many games of [parts], one below the other in [columns] columns, stand in full in [room] dp. [headings] = height of
      * the headings of the parts, the first one and the others; [byTitle] and [titleOf] as in [groups].
      */
-    fun <T> visible(parts: List<List<T>>, columns: Int, byTitle: Boolean, room: Int, headings: Pair<Int, Int>, titleOf: (T) -> String): Int {
+    fun <T> visible(parts: List<List<T>>, columns: Int, byTitle: Boolean, room: Int, headings: Pair<Int, Int>, titleOf: (T) -> String): Int =
+        inFull(parts, columns, byTitle, room, headings, titleOf).size
+
+    /** The games [visible] counts; one that stands in two parts is in it twice (T-745). */
+    fun <T> inFull(parts: List<List<T>>, columns: Int, byTitle: Boolean, room: Int, headings: Pair<Int, Int>, titleOf: (T) -> String): List<T> {
         var left = room
-        var n = 0
+        val out = ArrayList<T>()
         parts.filter { it.isNotEmpty() }.forEachIndexed { i, part ->
             left -= if (i == 0) headings.first else headings.second
             for (line in lines(arrange(groups(part, byTitle, titleOf), columns), columns)) {
                 left -= ROW + if (line.heads.isEmpty()) 0 else HEAD
-                if (left < 0) return n
-                n += line.items.size
+                if (left < 0) return out
+                out.addAll(line.items)
                 if (line.last) left -= GAP
             }
         }
-        return n
+        return out
     }
 
     /**

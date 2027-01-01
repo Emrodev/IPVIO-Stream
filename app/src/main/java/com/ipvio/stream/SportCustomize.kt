@@ -42,6 +42,7 @@ private val OVERVIEW_SPOT = StudioLogic.sport("sec:all")
 
 private fun sectionName(s: SportHubLogic.Section): String = when (s) {
     SportHubLogic.Section.FEATURED -> "Topspiel"
+    SportHubLogic.Section.EXCITING -> SPORT_EXCITING
     SportHubLogic.Section.LIVE -> "Läuft jetzt"
     SportHubLogic.Section.UPCOMING -> "Als Nächstes"
     SportHubLogic.Section.FINALS -> "Ergebnisse von heute"
@@ -100,7 +101,7 @@ internal fun SportHubRail(st: StudioState) {
             StudioBlock(
                 "s:" + s.id, sectionName(s), on, canGrab = true, canHide = true, position = i,
                 info = StudioInfo(sectionName(s), StudioLogic.sport(SportHubLogic.sectionKey(s)), blockKeys(st)) {
-                    listOf(if (overview) "Abschnitt der Übersicht. Er erscheint, wenn es dafür etwas gibt." else "Der Reiter „Übersicht“ ist ausgeblendet. Deshalb ist dieser Abschnitt nicht zu sehen.")
+                    listOfNotNull(SPORT_EXCITING_HINT.takeIf { s == SportHubLogic.Section.EXCITING }, if (overview) "Abschnitt der Übersicht. Er erscheint, wenn es dafür etwas gibt." else "Der Reiter „Übersicht“ ist ausgeblendet. Deshalb ist dieser Abschnitt nicht zu sehen.")
                 },
                 onMove = { d ->
                     val ids = now().sectionOrder.map { it.id }
@@ -145,10 +146,10 @@ internal fun sampleNumbers(): SportFrameLogic.Numbers = sampleModel(0L, true).le
 private fun sampleModel(now: Long, more: Boolean): TodayModel {
     val h = 3600L
     val live = listOf(
-        sample(1, 1, now - h, "67'", sampleTeam("FC Halvern", "2"), sampleTeam("SV Grauwacht", "1")),
+        sample(1, 1, now - h, "82'", sampleTeam("FC Halvern", "2"), sampleTeam("SV Grauwacht", "1")),
         sample(2, 1, now - h, "31'", sampleTeam("TSV Ostermoor", "0"), sampleTeam("FC Kniephafen", "0"))
     ) + if (!more) emptyList() else listOf(
-        sample(9, 1, now - h, "58'", sampleTeam("SC Uferstadt", "1"), sampleTeam("FC Rantum", "1")),
+        sample(9, 1, now - h, "88'", sampleTeam("SC Uferstadt", "1"), sampleTeam("FC Rantum", "1")),
         sample(10, 1, now - h, "12'", sampleTeam("SV Pellworm", "0"), sampleTeam("TuS Ahlbeck", "2"))
     )
     val upcoming = listOf(
@@ -163,7 +164,8 @@ private fun sampleModel(now: Long, more: Boolean): TodayModel {
     )
     return TodayModel(
         live + upcoming + finals, live, upcoming, finals, live[0], listOf(live[1], upcoming[0]),
-        listOf(SportData.League(SAMPLE_LEAGUE, "preview", "Fußball")), emptyMap()
+        listOf(SportData.League(SAMPLE_LEAGUE, "preview", "Fußball")), emptyMap(),
+        exciting = listOfNotNull(live[0], live.getOrNull(2))   // T-745: the two in their last minutes
     )
 }
 
@@ -175,9 +177,11 @@ private fun sampleModel(now: Long, more: Boolean): TodayModel {
 internal fun HubPreview(hub: HubCtx, tab: SportHubLogic.Tab, layout: SportHubLogic.Layout) {
     val board = hubBoard()
     val m = remember(board) { sampleModel(System.currentTimeMillis() / 1000, board) }
-    val parts = remember(m, layout) { m.parts(layout, board) }
+    val hide = SportHubPrefs.hideResults
+    val base = hubLayout()
+    val parts = remember(m, layout, hide, base.per) { m.parts(layout, board, hide, base.per) }
     val pad = Modifier.padding(horizontal = DS.PageX)
-    val lay = hubLayout().fitting(parts, layout.sections)
+    val lay = base.fitting(parts, layout.sections)
     val list = rememberLazyListState()
     val mark = ViewLive.spot.keys.firstOrNull()
     LaunchedEffect(mark, tab, layout) {
@@ -187,6 +191,7 @@ internal fun HubPreview(hub: HubCtx, tab: SportHubLogic.Tab, layout: SportHubLog
         for (s in layout.sections) {
             if (mark == SportHubLogic.sectionKey(s)) { list.scrollToItem(at); return@LaunchedEffect }
             at += when (s) {
+                SportHubLogic.Section.EXCITING -> part(parts.exciting)
                 SportHubLogic.Section.LIVE -> part(parts.live)
                 SportHubLogic.Section.UPCOMING -> part(parts.upcoming)
                 SportHubLogic.Section.FINALS -> part(parts.finals)
