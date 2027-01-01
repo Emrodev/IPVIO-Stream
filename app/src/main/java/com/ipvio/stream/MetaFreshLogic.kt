@@ -8,6 +8,6 @@ package com.ipvio.stream
  * Since 1.4.5 only the detail page ([needAge]) fetches a missing age rating.
  */
 object MetaFreshLogic {
-    fun fresh(extended: Boolean, sameLang: Boolean, checked: Boolean, ageChecked: Boolean, needAge: Boolean): Boolean =
-        extended && sameLang && checked && (ageChecked || !needAge)
+    fun fresh(extended: Boolean, sameLang: Boolean, checked: Boolean, ageChecked: Boolean, needAge: Boolean, sameTrailer: Boolean = true): Boolean =
+        extended && sameLang && checked && sameTrailer && (ageChecked || !needAge)
 }

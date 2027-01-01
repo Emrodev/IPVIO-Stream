@@ -6,7 +6,7 @@ All settings are on the **Settings** tab of the sidebar. They are grouped into t
 
 | Tile | What it does |
 |---|---|
-| General | Start screen, exit behaviour and the "Exit app" button, autostart, landscape on phones, device performance (Automatic, Weak device, Strong device) |
+| General | Start screen, trailers (automatic playback, trailer language), exit behaviour and the "Exit app" button, autostart, landscape on phones, device performance (Automatic, Weak device, Strong device) |
 | Language & region | App language (16 languages), clock format, time zone |
 | View | Grid or cinema view, titles per row, default sorting, category view, with a live preview |
 | Design and color | Style (seven styles: corners, card size, header, menu, home screen and background in one step; the colour theme stays), ready-made designs (complete looks and colour designs), colour theme, background, focus, fonts (Outfit, Inter, system), text and display size, animations |

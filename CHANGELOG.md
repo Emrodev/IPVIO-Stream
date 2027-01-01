@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Trailers (T-768, #693, B-1185): new choice "Trailer language" under Settings > General > Trailer, "Same as app language" by default. If TMDB has no trailer in that language, an English one plays, with subtitles in the chosen language where YouTube offers them, otherwise one in the original language. For series the trailers of season 1 are looked at too. Needs a TMDB key. Not device tested.
+- Movies and Series (T-765, #696, B-1182): an opened list, for example a category, has "Search titles" in the filter row, next to "Sort". It narrows the list by title while you type; the search stands as a chip under the filters, and OK on it (or "Reset") brings back all titles. With a remote the keyboard of the app opens, or your device keyboard if that setting is on and on phones and tablets. Not device tested.
 - Movies and Series: an open list can be sorted and filtered by the rating of one platform ("Rating from": IMDb, Rotten Tomatoes, RT Audience, Metacritic, Letterboxd, Trakt, TMDB), each offered only with its API key. MDBList ratings are fetched in batches after a platform is chosen; the list says how many titles have a rating. Not device tested. (T-771)
 - Settings > General (T-767, #698, B-1184): new button "Exit app" below the settings of the tab with "Confirm exit"; it closes the app at once, as the second Back on the home screen does. It is also in the settings search. Back works as before. Not device tested.
 - Live TV (T-763, #694, B-1180): after opening the TV guide with the "TV guide" row of the category column, Back from the player returns to the category that was shown, not to an older one. Not device tested.
