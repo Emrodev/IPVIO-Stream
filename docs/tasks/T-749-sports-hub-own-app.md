@@ -678,10 +678,10 @@ hub and passed in the runs before and after. Pictures and key runs: `shots.sh` i
 
 ## Status
 
-Step 1: built on branch `feature/t-749-1-frame`, draft pull request into `dev`, **not device tested**; four decisions wait for the maintainer's confirmation.
-Step 2: built on branch `feature/t-749-2-game-row` (on top of step 1), draft pull request into `dev`, **not device tested**; four decisions wait for the maintainer's
+Step 1: merged into `dev` (pull request #692, 1 January 2027), **not device tested**; four decisions wait for the maintainer's confirmation.
+Step 2: merged into `dev` (pull request #692, 1 January 2027), **not device tested**; four decisions wait for the maintainer's
 confirmation.
-Step 3: built on branch `feature/t-749-3-tab-content` (on top of step 2), draft pull request into `dev`, **not device tested**; six decisions wait for the maintainer's
+Step 3: merged into `dev` (pull request #692, 1 January 2027), **not device tested**; six decisions wait for the maintainer's
 confirmation.
-Step 4: built on branch `feature/t-749-4-customize` (on top of T-745 step 1), draft pull request into `dev`, **not device tested**; seven decisions wait for the maintainer's
+Step 4: merged into `dev` (pull request #692, 1 January 2027), **not device tested**; seven decisions wait for the maintainer's
 confirmation.
