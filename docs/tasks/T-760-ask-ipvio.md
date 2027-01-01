@@ -96,6 +96,7 @@ sources, TV guide. The QR codes stay as they are.
 ## Decisions of the maintainer
 
 All five recommendations were accepted on 2027-01-01. Services: Gemini, Claude and Groq.
+The German guide and the German test questions may be in the repository (exception in CLAUDE.md section 4).
 
 1. Name and place. Recommendation: "Ask IPVIO" as the first entry of the help page in Settings; no entry in the main menu at first.
 2. Release T-760b on its own first. Recommendation: yes, it helps everyone and shows whether the search is good enough.
