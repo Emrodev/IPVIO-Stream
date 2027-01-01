@@ -102,6 +102,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Tastatur des Geräts in der Suche", 0, "suche tastatur keyboard", SettingsTabLogic.CONTROLS),
     SettingHit("Beenden bestätigen", 0, "zurück beenden exit", SettingsTabLogic.CONTROLS),
     SettingHit("Bildschirm beim Stöbern wach halten", 0, "bildschirmschoner ruhezustand", SettingsTabLogic.CONTROLS),
+    SettingHit(EXIT_APP, 0, "", SettingsTabLogic.CONTROLS),   // T-767
     SettingHit("Geräteleistung", 0, "performance schwaches gerät", SettingsTabLogic.CONTROLS),
     SettingHit("Trailer automatisch abspielen", 0, "trailer detail", SettingsTabLogic.TRAILER),
     SettingHit("Trailer auf der Startseite", 0, "trailer startseite", SettingsTabLogic.TRAILER),
@@ -906,6 +907,8 @@ private fun GeneralPage(ctx: Context) {
             if (act != null) MobilePrefs.set(act, it)
         }
     }
+    // T-767 (#698): full width like the rows above, so Up and Down cannot jump over it (T-762)
+    ListButton(Lang.tr(EXIT_APP), Modifier.fillMaxWidth().widthIn(max = settingsMetrics().rowMaxWidth.dp), chevron = false) { closeApp(ctx) }
     }
     // T-656: all trailer switches on a tab of their own
     if (tab == 2) {

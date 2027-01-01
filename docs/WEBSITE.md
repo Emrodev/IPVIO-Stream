@@ -29,6 +29,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 
 | Task | Page | What to change |
 |---|---|---|
+| T-767 | pages about the settings and about closing the app | New button "Exit app" under Settings > General, on the tab with "Confirm exit"; closes the app at once. Before, only Back twice on the home screen |
 | T-757 | pages about the Sports Hub | Several channels for a game: the ones in the audio languages (then the app language) come first, channels assigned by hand stay in front; the page "Channels for this game" shows the language |
 | T-747 | pages about the Live TV player, the Sports Hub and the color keys | New panel "Running games" (player menu, optional button "Games", color key): score, minute and channel of the running games, OK switches; no score for the running channel |
 | T-748 | pages about the Sports Hub | New tab "Knockout" on the page of a cup or tournament: rounds, pairs, both legs, who went through; "Hide results" behaviour there |
@@ -147,6 +148,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-749, step 2 | pages about the Sports Hub, and pictures of it | In the view "New" the games stand in one panel per competition, a row per game with both teams one below the other; the schedule is grouped by competition, not by time only; a game without a channel shows nothing in the list. Texts that mention "No channel" in a list and all pictures need a check |
 | T-749, step 3 | pages about the Sports Hub, and pictures of it | In the view "New" a game stands once on Overview; Live has "Up next" below the running games; Leagues is a list with the games and the table of the league beside it (rest the cursor on a league or press Right, OK opens its page; on touch the first tap chooses); "Today" on Favorites. Texts that mention the choice "Table" or the league tiles and all pictures need a check |
 | T-756 | pages about the Sports Hub | New view "Week" in the schedule: key "Day" / "Week", favorites by default, "All competitions" or one team, day keys jump; competitions from TheSportsDB only in "Day" |
+| T-765 | pages about Movies and Series, and pictures of the filter row | An opened title list has "Search titles" in the filter row, next to "Sort"; it narrows the list by title, the chip under the filters ends it |
 | T-745, step 1 | pages about the Sports Hub, and pictures of it | New part "Exciting now" on Overview: close games in their final phase, for now NBA, NHL and college football, without overtime; not shown while "Hide results" is on; order and visibility in "Customize Sports Hub" |
 | T-749, step 4 | pages about the Sports Hub, and pictures of "Customize Sports Hub" | "Customize Sports Hub" has four pages: "Arrangements" ("Everything", "Live first", "My teams", "TV guide"), "Layout", "Overview", "Games". New: tab labels, columns, games per section, groups, game row, and the sections "Watch again", "Sports channels now" and "Table", off at first. The size and the start tab are on "Layout", what a game row shows is on "Games" |
 
