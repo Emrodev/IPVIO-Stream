@@ -117,6 +117,10 @@ fun Guide(
     onPickIn: ((Item, List<Item>) -> Unit)? = null,
     /** T-387: opens Settings > Live TV (leaves the player). */
     onSettings: () -> Unit = {},
+    /** T-775: the category of the playing channel (key as in the player's channel list); the guide opens on it. */
+    startCat: String? = null,
+    /** T-775: a channel was chosen in this category, so the player's channel list shows it from now on. */
+    onCat: (String) -> Unit = {},
     onPick: (Item) -> Unit
 ) {
     val ctx = LocalContext.current
@@ -159,7 +163,18 @@ fun Guide(
         value = GuideCats.peek(all, key) ?: withContext(Dispatchers.Default) { GuideCats.build(all, key) }
     }
     val cats = remember(IdentityKey(list), IdentityKey(all), tail) { guideHead(list, all) + tail.orEmpty() }
-    var catIdx by remember { mutableIntStateOf(0) }
+    fun keyOfCat(c: GuideCat): String? = when (c.icon) {
+        AIcon.Star -> FAV_CAT
+        AIcon.Lists -> ChannelLists.lists.firstOrNull { it.name == c.name }?.let { ChannelListLogic.key(it) }
+        AIcon.Grid -> LIVE_ALL
+        AIcon.Play -> null
+        else -> c.name
+    }
+    fun startIdx() = GuideStartLogic.start(cats, startCat, ::keyOfCat, { it.icon == null }) { c -> c.items.any { it.id == curId } }
+    // T-775: open on the category of the playing channel. The categories are usually here at once ([GuideCatsPrewarm])
+    var catIdx by remember { mutableIntStateOf(if (tail != null) startIdx() else 0) }
+    var startDone by remember { mutableStateOf(tail != null) }
+    var switching by remember { mutableStateOf(false) }
     // T-764 (#695): one row per channel as in Live TV (setting "Combine duplicate channels"; not in favorites and own lists)
     val cat = cats.getOrNull(catIdx)
     val raw = cat?.items ?: list
@@ -184,7 +199,7 @@ fun Guide(
     fun programOf(ch: Item): Item = rows?.programs?.get(ch.id) ?: ch
     val shownNow by androidx.compose.runtime.rememberUpdatedState(shown)
     val catReq = remember { FocusRequester() }
-    val catState = rememberLazyListState()
+    val catState = rememberLazyListState(maxOf(catIdx - 1, 0))
     val idx = remember(shown, curId) { shown.indexOfFirst { it.id == curId }.coerceAtLeast(0) }
     val ls = key(catIdx) { rememberLazyListState(maxOf(idx - 1, 0)) }
     // Row with the focus (-1 = none yet) and the first/last row requesters for the Up/Down wrap-around (#107)
@@ -198,6 +213,21 @@ fun Guide(
         val at = GuideBundleLogic.rowOf(shown, bundled.variants, focusedId[0])
         if (at >= 0) { ls.scrollToItem(maxOf(at - 1, 0)); refocusId = shown[at].id }
     }
+    // T-775: the categories came late (a very big playlist): go to the category then, unless the viewer has moved already
+    LaunchedEffect(tail) {
+        if (startDone || tail == null) return@LaunchedEffect
+        val at = startIdx()
+        if (at == 0) return@LaunchedEffect   // not among these categories (yet): a later list tries again
+        startDone = true
+        if (inCats || inBlock || catIdx != 0 || (focusedIdx >= 0 && focusedIdx != idx)) return@LaunchedEffect
+        // The focused row of the old list goes away; the focus then passes the first category, which must not choose it
+        switching = true
+        catIdx = at
+        catState.scrollToItem(maxOf(at - 1, 0))
+        for (n in 0 until 20) { delay(30); if (focusGranted(focus)) break }
+        switching = false
+    }
+
     val wrapStartReq = remember { FocusRequester() }
     val wrapEndReq = remember { FocusRequester() }
 
@@ -307,7 +337,7 @@ fun Guide(
 
     if (showSearch) GuideSearchDialog(
         all,
-        onPick = { ch -> showSearch = false; val p = onPickIn; if (p != null) p(ch, all) else onPick(ch) },
+        onPick = { ch -> showSearch = false; onCat(ch.group); val p = onPickIn; if (p != null) p(ch, all) else onPick(ch) },
         onClose = { showSearch = false; GuideBack.mutedUntil = System.currentTimeMillis() + 400 }
     )
     // T-168 (#221): the preview sits behind the dark layer below, in its hole (where the running picture is), muted, no sound track
@@ -381,7 +411,7 @@ fun Guide(
             ) {
                 itemsIndexed(cats) { ci, c ->
                     GuideCatRow(c, ci == catIdx, if (ci == catIdx) Modifier.focusRequester(catReq) else Modifier,
-                        onFocus = { inCats = true; inBlock = false; if (catIdx != ci) catIdx = ci }, onLeft = onClose) {
+                        onFocus = { if (!switching) { inCats = true; inBlock = false; if (catIdx != ci) catIdx = ci } }, onLeft = onClose) {
                         // T-224h (V9): on touch a tap picks the category (the category follows the focus on TV; touch has no focus)
                         // T-601: the grid may be scrolled away from that row (it refuses then): scroll to it and ask again
                         if (touch) { inCats = true; catIdx = ci }
@@ -478,13 +508,14 @@ fun Guide(
                                 onBlock = { inB, r -> inBlock = inB; inCats = false; rowReq = r; if (inB) rowFocus.value = null },
                                 // Left from the channel column: to the categories (before: close)
                                 onClose = { if (!toCategories()) onClose() },
-                                onArchive = { e -> onArchive(programOf(ch), e) },
+                                onArchive = { e -> cat?.let(::keyOfCat)?.let(onCat); onArchive(programOf(ch), e) },
                                 setup = if (noData) setupReq else null,
                                 onData = { noData = false },
                                 onPick = {
                                     if (GuidePreviewLogic.onOk(previewOn, previewItem?.id, ch.id, curId) == GuidePreviewLogic.Action.PREVIEW) previewItem = ch
                                     else {
                                         LivePreviewHub.stopNow(); previewItem = null   // one connection at a time before the full player opens its own
+                                        cat?.let(::keyOfCat)?.let(onCat)
                                         val p = onPickIn; if (p != null) p(ch, shown) else onPick(ch)
                                     }
                                 }

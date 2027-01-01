@@ -160,3 +160,4 @@ The list was started on 2026-12-23 from the CHANGELOG since 1.5.8. The page text
 | T-771 | pages about Movies and Series and about API keys | New tile "Rating from" in an open list: sort and filter by IMDb, Rotten Tomatoes, RT Audience, Metacritic, Letterboxd, Trakt or TMDB, each only with its API key; the list says how many titles have a rating; MDBList is asked in batches, at most 300 requests a day |
 | T-766 | pages about favorites, if they name the move entries | New entry "Move to position …" in the favorites menu: a list of all places, pick one |
 | T-770 | pages about help, `privacy` | Settings > Help has a second QR code for an AI help notebook on NotebookLM (Google); answers can be wrong. |
+| T-777 | pages about the Sports Hub, if they name assigning a channel to a team | Several channels per team; "Watch" asks which one |

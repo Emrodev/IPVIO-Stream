@@ -545,7 +545,25 @@ private fun ListMode(
     val rowKeys = remember(entries) { val seen = HashSet<String>(); entries.mapIndexed { i, e -> if (seen.add(e.first)) e.first else e.first + "#" + i } }
     // After moving a category the selection follows it to its new place
     var movedName by remember { mutableStateOf<String?>(null) }
+    // T-776: favorite on or off, to the top or the end: the cursor stays at the place, on the neighbour of the row that left
+    var stayName by remember { mutableStateOf<String?>(null) }
+    val touchNow = isTouch()
+    fun keepPlace(moved: String) {
+        if (!touchNow) stayName = CatStayLogic.neighbour(entries.map { it.first }, moved) { !isTopEntry(it) }
+    }
     LaunchedEffect(entries) {
+        val stay = stayName
+        if (stay != null) {
+            stayName = null
+            kotlinx.coroutines.delay(60)   // the menu closes first and gives the cursor back to its row
+            val j = entries.indexOfFirst { it.first == stay }
+            if (j >= 0) {
+                sel = j
+                if (catState.layoutInfo.visibleItemsInfo.none { it.index == j }) catState.scrollToItem(maxOf(j - 3, 0))
+                focusSoon(FocusSwapLogic.MIN_WAIT_MS) { runCatching { firstFocus.requestFocus() }.getOrDefault(false) }
+            }
+            return@LaunchedEffect
+        }
         val m = movedName ?: return@LaunchedEffect
         movedName = null
         val j = entries.indexOfFirst { it.first == m }
@@ -671,7 +689,7 @@ private fun ListMode(
                         -1, { moveMenu = false }
                     ) { k0 ->
                         val k = k0 - head.size
-                        if (k < 0) { moveMenu = false; movedName = e.first; onFav?.invoke(e.first) }
+                        if (k < 0) { moveMenu = false; keepPlace(e.first); onFav?.invoke(e.first) }
                         else if (k >= moves.size || onMove == null) { moveMenu = false; privKind?.let { privateToggle(ctx, it, e.first) } }
                         else {
                             movedName = e.first
@@ -679,8 +697,8 @@ private fun ListMode(
                                 0 -> { moveMenu = false; floating = e.first }
                                 1 -> onMove(e.first, -1)
                                 2 -> onMove(e.first, 1)
-                                3 -> { moveMenu = false; onMove(e.first, MOVE_TOP) }
-                                else -> { moveMenu = false; onMove(e.first, MOVE_BOTTOM) }
+                                3 -> { moveMenu = false; if (i > 0) { movedName = null; keepPlace(e.first) }; onMove(e.first, MOVE_TOP) }
+                                else -> { moveMenu = false; if (i < entries.lastIndex) { movedName = null; keepPlace(e.first) }; onMove(e.first, MOVE_BOTTOM) }
                             }
                         }
                     }

@@ -7978,12 +7978,12 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 
 ### B-1186 Sports Hub: a channel given to a team, with "Watch" on the team page (T-769, #676)
 
-- Expected: the overview of a team page begins with "Assign channel", also while the details load or when there are none. The window lists channels named like the team first, then the sports channels; a search finds every channel by name or category; OK takes one and closes. Then "Watch" (main button) and "Choose another channel" stand there with the channel name below; "Watch" needs no TV guide entry, and the player's list is the category of the channel. The link stays over restarts and playlist reloads (found again by id and name, by name, or by id and category); when the playlist has no such channel, a line says so with the stored name and "Watch" is not offered. "Remove assignment" in the window removes it. One link per team and sport, per profile, part of backup and sync; "Reset all settings" keeps it. No stream address is stored.
+- Expected: the overview of a team page begins with "Assign channel", also while the details load or when there are none. The window lists channels named like the team first, then the sports channels; a search finds every channel by name or category; OK adds a channel or takes it away and the window stays open; "Done" closes it (T-777). Then "Watch" (main button) and "Assign channel" stand there with the channel names below; with several channels "Watch" asks which one; "Watch" needs no TV guide entry, and the player's list is the category of the channel. The link stays over restarts and playlist reloads (found again by id and name, by name, or by id and category); when the playlist has no such channel, a line says so with the stored name and "Watch" is not offered. "Remove assignment" in the window removes it. Any number of channels per team and sport (several lines of one key in `links`, the old single line reads the same), per profile, part of backup and sync; "Reset all settings" keeps it. No stream address is stored.
 - Cursor: Down from the tabs reaches the buttons; after the window closes it is on the assign button; when "Watch" goes away under the cursor, that button takes it.
 - Marker: `item(key = "channel") { TeamChannelRow(l, t, hub) }` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
 - Marker: `links.putAll(SportTeamLinkLogic.decode(p.getString("links", "") ?: ""))` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
 - Marker: `.putString("links", SportTeamLinkLogic.encode(links))` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
-- Marker: `SportTeamLinkLogic.resolve(link, hub.live` in `app/src/main/java/com/ipvio/stream/SportTeamChannel.kt`
+- Marker: `links.associateWith { x -> SportTeamLinkLogic.resolve(x, hub.live` in `app/src/main/java/com/ipvio/stream/SportTeamChannel.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-769-team-channel.md`.
 - Status: JVM `SportTeamLinkLogicTest`, `DictT769Test`; key runs and pictures with Robolectric (TV, phone width); **not device tested**.
 
@@ -7996,3 +7996,19 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `const val URL = "https://www.paypal.com/ncp/payment/EUSU4WAGRJNXY"` in `app/src/main/java/com/ipvio/stream/Donate.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-772-donation-text.md`.
 - Status: JVM `DictT772Test`, `RestTouchLogicTest`; pictures and key run with Robolectric (TV, phone upright); **not device tested**.
+
+### B-1190 TV guide and player channel list follow the category of the playing channel (T-775)
+
+- Expected: the TV guide opens with its category column on the category of the playing channel (group, favorites, own list or "All channels" as it was started), not on "Current list", which stays the first row. After a channel of another category was chosen in the guide, Left in the player shows that category. Back to Live TV is unchanged (B-1180).
+- Marker: `startCat = playCat, onCat = { playCat = it }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `GuideStartLogic.start(cats, startCat` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-775-guide-start-category.md`.
+- Status: JVM `GuideStartLogicTest`; **not device tested**.
+
+### B-1191 Categories: the cursor stays when a category jumps away (T-776)
+
+- Expected: Live TV, Movies and Series. After a category is made a favorite or no longer one, or moved to the top or the end, the cursor is on the category that followed it (at the end of the column: the one before), not on the moved one. "Move up", "Move down" and moving with Up/Down still carry the cursor along. On touch nothing changes.
+- Marker: `keepPlace(n); CatFavs.toggle` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `keepPlace(e.first); onFav?.invoke(e.first)` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-776-category-cursor-stays.md`.
+- Status: JVM `CatStayLogicTest`; **not device tested**.

@@ -2361,7 +2361,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             Guide(
                 zapSrc, cur.itemId, guideFocus, onClose = { showGuide = false }, onArchive = { ch, e -> playArchive(ch, e) },
                 all = overlayLive.ifEmpty { liveAll.ifEmpty { zapSrc } }, onPickIn = { ch, src -> switchTo(ch, src) },
-                onSettings = { SettingsNav.openPage = QuickPanelLogic.PAGE_LIVE; AppNav.settingsAfterPlayer = true; onBack() }
+                onSettings = { SettingsNav.openPage = QuickPanelLogic.PAGE_LIVE; AppNav.settingsAfterPlayer = true; onBack() },
+                startCat = playCat, onCat = { playCat = it }
             ) { switchTo(it, zapSrc) }
         }
 

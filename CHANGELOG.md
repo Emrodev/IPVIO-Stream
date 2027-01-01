@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- TV guide (T-775, B-1190): it opens on the category of the playing channel instead of "Current list". After choosing a channel of another category there, Left in the player shows that category. Not device tested.
+- Categories in Live TV, Movies and Series (T-776, B-1191): after "favorite" on or off, "Move to top" or "Move to end", the cursor stays at its place instead of jumping along with the category. Not device tested.
+- Sports Hub (T-777, B-1186): several channels can be given to a team. In "Assign channel", OK adds or removes a channel; with several, "Watch" asks which one. Existing assignments are kept. Going back to an older app version keeps only the last channel of a team. Not device tested.
 - Settings > Donate (T-772, B-1189): new donation text, "Support the project", in all 16 languages, and the same text in the README. The links and the QR code are unchanged. The links stand beside the QR code (below it on a phone held upright). Not device tested.
 - Settings > Help (T-770, #699, B-1187): a second QR code next to the help website opens an AI help notebook on NotebookLM, with its address as text (on a phone or tablet a button). It is a Google service, may ask for a Google sign-in, and answers can be wrong. Not device tested.
 
