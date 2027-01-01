@@ -54,9 +54,9 @@ internal class HubLayout(val per: Int, val board: Boolean, private val heads: Bo
     fun lines(games: List<SportData.Game>) = SportRowLogic.lines(SportRowLogic.arrange(groups(games), per), per)
     /** [games] in the order in which they stand on the screen, for the cursor rules ([rememberCellHeir]). [hubCells] gets the list as it is and arranges it itself. */
     fun order(games: List<SportData.Game>): List<SportData.Game> = if (board && heads) SportRowLogic.arrange(groups(games), per).flatMap { it.items } else games
-    /** For the parts [lists] of a page: without headings when most competitions have a single game ([SportRowLogic.mostlySingles]). */
-    fun fitting(lists: List<List<SportData.Game>>): HubLayout =
-        if (board && heads && SportRowLogic.mostlySingles(lists) { it.groupName }) HubLayout(per, board, false, gap, true) else this
+    /** The overview: without headings when they would push too many games out of sight ([SportOverviewLogic.headingsFit]). One column has no such limit. */
+    fun fitting(parts: OverviewGames, order: List<SportHubLogic.Section>): HubLayout =
+        if (!board || !heads || per < 2 || SportOverviewLogic.headingsFit(parts.lists(order), parts.beside) { it.groupName }) this else HubLayout(per, board, false, gap, true)
     /** Number of list items [hubCells] makes of [games]. */
     fun rows(games: List<SportData.Game>): Int = if (board) lines(games).size else SportFilterLogic.rows(games, per).size
 }

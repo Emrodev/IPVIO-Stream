@@ -143,7 +143,8 @@ internal fun HubToday(feed: SportFeed.State, hub: HubCtx, filter: HubFilter, onS
     val layout = SportHubPrefs.layout()
     val board = hubBoard()
     val parts = remember(m, layout, board) { m?.parts(layout, board) }
-    val lay = hubLayout().fitting(listOfNotNull(parts?.live, parts?.upcoming, parts?.finals))
+    val base = hubLayout()
+    val lay = remember(parts, base.per, base.board, SportHubPrefs.rowLeague) { parts?.let { base.fitting(it, layout.sections) } ?: base }
     // T-749: in the new view a part can end at any time (its games stand elsewhere then), so the cursor is always looked after
     val keep = filter.mine || board
     val cells = if (keep && state == SportStateLogic.Today.GAMES) parts?.cells(layout, lay).orEmpty() else emptyList()

@@ -128,12 +128,12 @@ class SportRowLogicTest {
     }
 
     @Test
-    fun headingsGoWhenMostCompetitionsHaveOneGame() {
-        fun singles(vararg lists: List<String>) = SportRowLogic.mostlySingles(lists.toList()) { it.takeWhile { c -> c.isUpperCase() } }
-        assertTrue(singles(games(1, 1, 1, 1), games(1, 1, 2)))
-        assertFalse(singles(games(2, 2), games(3, 1)))        // two games per competition
-        assertTrue(singles(games(2, 2), games(1, 1, 1, 1)))   // counted over all parts
-        assertFalse(singles(games(1)))                        // a single game keeps its heading
-        assertFalse(singles(emptyList()))
+    fun visibleCountsOnlyGamesThatStandInFull() {
+        fun seen(room: Int, byTitle: Boolean, vararg parts: List<String>) = SportRowLogic.visible(parts.toList(), 2, byTitle, room, 36 to 32) { it.takeWhile { c -> c.isUpperCase() } }
+        assertEquals(4, seen(36 + 2 * 39, false, games(4)))
+        assertEquals(2, seen(36 + 2 * 39 - 1, false, games(4)))
+        assertEquals(2, seen(36 + 2 * 39, true, games(4)))                               // the heading takes the room of the second line
+        assertEquals(6, seen(36 + 39 + 4 + 32 + 2 * 39, false, games(2), emptyList(), games(4)))
+        assertEquals(0, seen(500, true))
     }
 }

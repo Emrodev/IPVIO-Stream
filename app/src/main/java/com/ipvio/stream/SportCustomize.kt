@@ -177,7 +177,7 @@ internal fun HubPreview(hub: HubCtx, tab: SportHubLogic.Tab, layout: SportHubLog
     val m = remember(board) { sampleModel(System.currentTimeMillis() / 1000, board) }
     val parts = remember(m, layout) { m.parts(layout, board) }
     val pad = Modifier.padding(horizontal = DS.PageX)
-    val lay = hubLayout().fitting(listOf(parts.live, parts.upcoming, parts.finals))
+    val lay = hubLayout().fitting(parts, layout.sections)
     val list = rememberLazyListState()
     val mark = ViewLive.spot.keys.firstOrNull()
     LaunchedEffect(mark, tab, layout) {

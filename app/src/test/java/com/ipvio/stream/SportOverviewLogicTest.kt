@@ -130,40 +130,33 @@ class SportOverviewLogicTest {
         assertEquals(2, soon(listOf(h, 9 * h)).size)
     }
 
-    /**
-     * B-482: at least 14 different games on 960x540 in the size "Compact". Below the frame the page has 504 dp for them, 115 of it for the featured
-     * game with "Today for you", 36 and 32 for the headings of the parts (measured in the pictures).
-     */
-    private fun seen(yours: Int, live: List<String>, next: List<String>, finals: List<String>): Int {
+    private fun title(g: String) = g.substringBefore('-')
+    /** Different games in sight on the overview of a day, and whether the competitions are headings. */
+    private fun sight(yours: Int, live: List<String>, next: List<String>, finals: List<String>): Pair<Int, Boolean> {
         val p = once(all, "top", (1..yours).map { "y$it" }, live, next, finals)
-        val lists = listOf(p.live, p.upcoming, p.finals)
-        fun title(g: String) = g.substringBefore('-')
-        val heads = !SportRowLogic.mostlySingles(lists) { title(it) }
-        var room = 504 - 115
-        var n = 1 + p.yours.orEmpty().size
-        lists.forEachIndexed { i, l ->
-            if (l.isEmpty()) return@forEachIndexed
-            room -= if (i == 0) 36 else 32
-            for (line in SportRowLogic.lines(SportRowLogic.arrange(SportRowLogic.groups(l, heads) { title(it) }, 2), 2)) {
-                room -= SportRowLogic.ROW + if (line.heads.isEmpty()) 0 else SportRowLogic.HEAD
-                if (room < 0) return n
-                n += line.items.size
-                if (line.last) room -= SportRowLogic.GAP
-            }
-        }
-        return n
+        val heads = SportOverviewLogic.headingsFit(p.lists(all), p.beside, ::title)
+        return SportOverviewLogic.inSight(p.lists(all), p.beside, heads, ::title) to heads
     }
 
+    /** B-482: at least 14 different games on 960x540 in the size "Compact", whatever the competitions are. Heights measured in the pictures. */
     @Test fun atLeastFourteenGamesFitOnTheOverview() {
-        // Every competition has one game: the worst case of step 2 (about 13)
+        // Every competition has one game: about 13 before this step, doubles counted
         fun single(p: String, n: Int) = (1..n).map { "$p$it-1" }
-        println("SEEN single " + (0..3).map { y -> (0..8).map { l -> seen(y, single("L", l), single("N", 20), single("F", 20)) } })
+        for (y in 0..3) for (l in 0..8) sight(y, single("L", l), single("N", 20), single("F", 20)).first.let { n -> assertTrue("$y of the user, $l running: $n", n >= 14) }
         val r = java.util.Random(7)
-        val days = (1..2000).map {
+        repeat(2000) {
             val comps = 1 + r.nextInt(14)
             fun games(p: String, n: Int) = (1..n).map { i -> "C${r.nextInt(comps)}-$p$i" }
-            seen(r.nextInt(4), games("l", r.nextInt(10)), games("n", 4 + r.nextInt(20)), games("f", r.nextInt(20)))
+            val day = listOf(games("l", r.nextInt(10)), games("n", 8 + r.nextInt(20)), games("f", 8 + r.nextInt(20)))
+            val n = sight(r.nextInt(4), day[0], day[1], day[2]).first
+            assertTrue("$day: $n", n >= 14)
         }
-        println("SEEN days " + days.groupingBy { it }.eachCount().toSortedMap())
+    }
+
+    @Test fun theHeadingsStayWhileFourteenGamesAreInSight() {
+        assertFalse(sight(0, (1..6).map { "L$it-1" }, (1..8).map { "N$it-1" }, emptyList()).second)
+        fun of(c: String, p: String, n: Int) = (1..n).map { "$c-$p$it" }
+        assertEquals(14 to true, sight(3, of("A", "l", 6), of("B", "n", 8), of("B", "f", 8)).let { (n, h) -> minOf(n, 14) to h })
+        assertTrue(sight(0, of("A", "l", 1), of("B", "n", 2), emptyList()).second)   // a quiet day: everything is in sight anyway
     }
 }
