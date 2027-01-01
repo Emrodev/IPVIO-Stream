@@ -11,6 +11,13 @@
 - Test results: see `docs/tasks/T-752-ts-av-offset.md`.
 - Open: Lip sync on a repaired channel is approximate; subtitles when the video is moved, Fire TV and phones not device tested.
 - Next: the maintainer's approval (player core).
+## UPDATE 2026-12-31 - T-757 channels of a game by language (branch feature/t-751-channel-language)
+
+- Session 2 of the Sports Hub plan. Four decisions are **not yet confirmed by the maintainer** (task file). `docs/tasks/T-757-channel-language.md`, B-1175, TESTING T757, draft pull request into `dev`. Session 6 builds on this branch.
+- New `SportChannelLangLogic.kt`; order in `SportWatch.resolve` and `channelOrder`; language on the page "Channels for this game".
+- Tests and check scripts run in the cloud session (numbers in the pull request). Android Lint not run. **Not device tested.**
+- Found: `shots.sh` does not compile on `dev` (`AppShotTest.kt.txt` names `MainActivity::class`).
+- Next: the maintainer confirms the decisions; review, device steps of the task file.
 
 ## UPDATE 2026-12-31 - Sports Hub tasks merged into dev (T-742, T-743, T-746, T-747, T-748)
 

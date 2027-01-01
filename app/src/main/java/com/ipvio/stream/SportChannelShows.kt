@@ -105,10 +105,12 @@ internal fun rememberShowEntries(shows: SportShows): List<ShowEntry>? {
     return entries
 }
 
-/** The channels of [e] in the order they are offered: favorites, watched lately, better quality; for a running entry the running ones first. */
+/** The channels of [e] in the order they are offered: favorites, watched lately, language, better quality; for a running entry the running ones first. */
 internal fun orderedShows(e: ShowEntry, nowSec: Long): List<SportLogic.Slot> {
+    val langs = SportChannelLangLogic.preferred(LangVersions.pref())
     val ordered = SportShowGroupLogic.channelOrder(
-        e.shows, { Library.isFav(it.ch.id) }, { History.ids.indexOf(it.ch.id) }, { QualityLogic.rank(qualityOf(it.ch)) })
+        e.shows, { Library.isFav(it.ch.id) }, { History.ids.indexOf(it.ch.id) }, { SportChannelLangLogic.rank(it.ch.lang, langs) },
+        { QualityLogic.rank(qualityOf(it.ch)) })
     return if (!e.liveAt(nowSec)) ordered else ordered.sortedBy { if (it.prog.start <= nowSec) 0 else 1 }
 }
 
@@ -171,7 +173,10 @@ internal fun CalendarPick(g: SportData.Game, hub: HubCtx, onClose: () -> Unit) {
     if (hits.isEmpty()) return
     // T-490: the channels chosen by hand stay first, in their order; the found ones are sorted as before
     val (own, found) = hits.partition { it.why == 0 }
-    val ordered = own + SportShowGroupLogic.channelOrder(found, { Library.isFav(it.ch.id) }, { History.ids.indexOf(it.ch.id) }, { QualityLogic.rank(qualityOf(it.ch)) })
+    val langs = SportChannelLangLogic.preferred(LangVersions.pref())
+    val ordered = own + SportShowGroupLogic.channelOrder(
+        found, { Library.isFav(it.ch.id) }, { History.ids.indexOf(it.ch.id) }, { SportChannelLangLogic.rank(it.ch.lang, langs) },
+        { QualityLogic.rank(qualityOf(it.ch)) })
     val choices = ordered.map {
         ChannelChoice(it.ch, when (it.why) { 0 -> Lang.tr("Von dir zugeordnet"); 1 -> it.show; else -> Lang.tr("Sendername passt") })
     }

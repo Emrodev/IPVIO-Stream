@@ -123,8 +123,17 @@ class SportShowGroupLogicTest {
     }
 
     @Test fun favoriteFirstThenWatchedThenQuality() {
-        val r = SportShowGroupLogic.channelOrder(listOf("sd", "uhd", "seen", "fav"), { it == "fav" }, { if (it == "seen") 0 else -1 }, { if (it == "uhd") 4 else 1 })
+        val r = SportShowGroupLogic.channelOrder(listOf("sd", "uhd", "seen", "fav"), { it == "fav" }, { if (it == "seen") 0 else -1 }, { 0 }, { if (it == "uhd") 4 else 1 })
         assertEquals(listOf("fav", "seen", "uhd", "sd"), r)
+    }
+
+    /** T-757: the language counts after favorites and watched channels, before the quality. */
+    @Test fun languageComesAfterWatchedAndBeforeQuality() {
+        val r = SportShowGroupLogic.channelOrder(
+            listOf("foreignUhd", "ownSd", "ownHd", "foreignSeen", "foreignFav"),
+            { it == "foreignFav" }, { if (it == "foreignSeen") 0 else -1 }, { if (it.startsWith("own")) 0 else 2 },
+            { if (it.endsWith("Uhd")) 4 else if (it.endsWith("Hd")) 2 else 1 })
+        assertEquals(listOf("foreignFav", "foreignSeen", "ownHd", "ownSd", "foreignUhd"), r)
     }
 
     @Test fun searchFindsTeamLeagueAndChannelInAnySpelling() {
