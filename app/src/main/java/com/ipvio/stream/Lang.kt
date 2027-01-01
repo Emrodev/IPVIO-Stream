@@ -229,6 +229,7 @@ object Lang {
         // T-223: last, so these translations win over older columns for the same German key (applyColumns: later blocks win)
         loadT223Texts()
         loadT767Texts()  // T-767: "Exit app" in the settings
+        loadT774Texts()  // T-774: "Exit app" in the menu bar
         loadT770Texts()  // T-770: AI help notebook on Settings > Help
     }
 

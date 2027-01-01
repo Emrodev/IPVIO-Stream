@@ -35,6 +35,7 @@ object SettingsReset {
             SettingsResetLogic.GENERAL -> {
                 DevicePerf.set(ctx, DevicePerfLogic.AUTO)
                 resetPhoneOrientation(ctx)
+                SidebarPrefs.setExit(ctx, on = false, top = false)   // T-774: its switch is on the General page
                 PreviewRow.publish(ctx)   // the recommendations row of the TV home screen follows its switch at once
             }
             SettingsResetLogic.AUDIO -> AudioLevel.reset(ctx)

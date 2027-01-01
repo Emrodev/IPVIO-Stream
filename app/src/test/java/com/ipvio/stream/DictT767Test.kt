@@ -14,10 +14,4 @@ class DictT767Test {
     }
 
     @Test fun theKeyOfTheCodeHasItsRow() = assertEquals(listOf(EXIT_APP), rows.map { it[0] })
-
-    @Test fun theSettingsSearchLeadsToTheTabOfTheButton() {
-        val hit = SETTING_HITS.single { it.label == EXIT_APP }
-        assertEquals(0, hit.page)
-        assertEquals(SettingsTabLogic.CONTROLS, hit.row)
-    }
 }

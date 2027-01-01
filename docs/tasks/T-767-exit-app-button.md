@@ -38,4 +38,6 @@ Closes exactly like the double Back. Android may keep the process in memory; thi
 6. Home, Back twice: closes as before.
 
 ## Status
+Replaced by T-774: the maintainer meant a button in the menu bar, not a row in the settings.
+
 Done in code. Device test open (TV and phone).

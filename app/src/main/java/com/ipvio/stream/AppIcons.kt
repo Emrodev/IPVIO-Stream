@@ -48,7 +48,9 @@ enum class AIcon {
     // T-631: a picture struck through (hide the episode pictures of a series); not the eye, which is "Watched"
     PictureOff,
     // T-739: rating of a Discover result
-    ThumbUp, ThumbDown
+    ThumbUp, ThumbDown,
+    // T-774: power sign ("Exit app" in the menu bar)
+    Power
 }
 
 @Composable
@@ -179,6 +181,7 @@ private fun DrawScope.drawAIcon(icon: AIcon, c: Color) {
         AIcon.StarOutline -> drawPath(star(u), c, style = Stroke(width = 1.9f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
         AIcon.Check -> poly(c, u, 2.6f, false, 5f, 12.5f, 10f, 17.5f, 19f, 7f)
         AIcon.Close -> { l(c, u, 6.5f, 6.5f, 17.5f, 17.5f, 2.4f); l(c, u, 17.5f, 6.5f, 6.5f, 17.5f, 2.4f) }
+        AIcon.Power -> { arc(c, u, 12f, 13f, 7.5f, -55f, 290f); l(c, u, 12f, 3.5f, 12f, 11.5f, 2.2f) }
         AIcon.Plus -> { l(c, u, 12f, 5f, 12f, 19f, 2.4f); l(c, u, 5f, 12f, 19f, 12f, 2.4f) }
         AIcon.Warning -> {
             poly(c, u, 2f, true, 12f, 3.5f, 21.5f, 20f, 2.5f, 20f)
