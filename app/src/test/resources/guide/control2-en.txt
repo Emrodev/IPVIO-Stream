@@ -1,0 +1,18 @@
+# question => page > heading ; page > heading      (any of the named sections is a right answer)
+# Second control list: written for the guides of T-760a before the last change of the search, measured once after it.
+Can I type on the TV with my phone keyboard? => phone-setup > Type on the TV with the phone keyboard ; add-playlist > Typing takes too long?
+Give the yellow button another function => remote-keys > Give the keys your own function
+Can I record something that is on tonight? => rewind-record > Plan a recording
+My recording stopped in the middle => rewind-record > A recording stopped or does not start
+The subtitles come too late => audio-subtitles > Sound or subtitles come too early or too late
+I don't want to see the results => sports-hub > No spoilers
+How do I find my football team? => sports-hub > Find a team or look ahead ; sports-hub > Set it up
+Can I watch two channels at once? => live-tv > Watch something else at the same time
+Turn off the trailers => movies-series > Trailers ; best-setup > 9. A few settings that are worth a look
+Download an episode => movies-series > Downloads
+Make a profile for my kids => profiles-parental > Add a Kids profile
+The VPN server does not answer => vpn > "The VPN server does not answer"
+Can I use my Jellyfin library? => own-servers > Jellyfin: your own movies and series
+The picture freezes but the sound keeps going => channel-not-playing > The picture freezes, the sound goes on
+The voices don't match the lips => no-sound > Sound and picture do not match ; audio-subtitles > Sound or subtitles come too early or too late
+Delete my API key => posters-ratings > Change or delete a key

@@ -1,3 +1,25 @@
+## UPDATE 2027-01-01 - T-760d AI answers in "Ask IPVIO" (branch claude/t-760d-ask-ai-page)
+
+- Implemented, no pull request yet; the branch holds T-760b and T-760c as well. `docs/tasks/T-760-ask-ipvio.md` ("T-760d as built", device steps, results), B-1178, TESTING T760d.
+- New: `AskAiKeys.kt`, `AskPageLogic.kt`, `DictT760d.kt`, `docs/redesign/tools/AskAiShotTest.kt.txt`, tests. Changed: `AskUi.kt`, `AskAi.kt`, `AskAiLogic.kt`, `SettingsHub.kt`, `PhoneImport.kt`, `Config.kt`, `ApiKeyLogic.kt`, `SettingsTabLogic.kt`, `Lang.kt`.
+- Open: **the maintainer decides whether Gemini is offered in the release** (`AskAiLogic.GEMINI_OFFERED`, now on); live calls with a key; device steps; translations not checked by native speakers.
+- Next: review, device steps, pull request into `dev` after the go-ahead.
+
+## UPDATE 2027-01-01 - T-760b Ask IPVIO, search in the guides (branch claude/t-760b-ask-guide-search)
+
+- Implemented, no pull request yet: `docs/tasks/T-760-ask-ipvio.md` ("T-760b as built", device steps, measured hit rate), B-1177, TESTING T760.
+- New: `GuideLogic.kt`, `GuideWords.kt`, `AskGuide.kt`, `AskUi.kt`, `DictT760.kt`, `assets/guide/`, `.claude/scripts/guide-sync.py`. Changed: `HelpUi.kt`, `SettingsHub.kt`, `Ui.kt` (`ListButton` with `raw`), `Lang.kt`.
+- Open: where the German test questions go (CLAUDE.md section 4); the guides are copied from T-760a at `4129d559`, run `guide-sync.py` again when they change; translations not checked by native speakers; **not device tested**.
+- Seen, not changed: an input field keeps its white ring when Up or Down leaves it while typing (`Field` in `Ui.kt`, all pages).
+- Next: review, device steps, then T-760d.
+
+## UPDATE 2027-01-01 - T-760c AI services of "Ask IPVIO", no UI (branch claude/t-760c-ask-ai-services)
+
+- Built: `AskAiLogic.kt`, `AskAi.kt` (new), tests `AskAiLogicTest.kt`, `AskAiSendTest.kt`, line in `SettingsFilesBackupTest.kt`. New file `ipvio_askai`. No pull request yet.
+- Findings on the three services, functions for T-760d and test results: `docs/tasks/T-760-ask-ipvio.md`.
+- Open: the maintainer decides what the Gemini terms mean for the release; live calls with a key and the keystore are not tested.
+- Next: T-760d after T-760b.
+
 ## UPDATE 2027-01-01 - T-760 Ask IPVIO, plan only (branch claude/ecstatic-galileo-swzdfv)
 
 - Plan written: `docs/tasks/T-760-ask-ipvio.md` (search in the guides inside the app, then AI answers with the user's own key). No code.

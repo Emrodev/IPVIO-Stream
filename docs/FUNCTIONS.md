@@ -220,6 +220,7 @@ Scores, schedules, tables, teams and players come from ESPN, an unofficial sourc
 | TMDB | Posters, descriptions, cast, trailers, genres | free key |
 | OMDb | IMDb and Rotten Tomatoes ratings | free key |
 | MDBList | More ratings, up to 10 lists as categories | free key, not in backups |
+| Gemini, Claude, Groq | AI answers in "Ask IPVIO", one of them at a time | own key, not in backups; terms and costs of the service |
 | Trakt | Watched marks, history, watchlist. The app only reads | account |
 | Letterboxd, MyAnimeList | Import of an export file | file |
 | TheIntroDB | Times of intros and credits | none |
@@ -262,6 +263,8 @@ Everything is optional. Without keys the app shows what your provider sends.
 | Update check | **Settings > Updates** | once a day | – |
 | Diagnostics and report | **Settings > Diagnostics** | – | Contains no logins |
 | Help by QR code | **Settings > Help**, and at errors | – | Phone with internet |
+| Ask IPVIO: a question about the app, answered from the guides | **Settings > Help > Ask IPVIO** | – | Works without internet. No guides yet in Bosnian, Croatian, Serbian, Chinese, Hebrew and Ukrainian: English there. Speech input only where the device offers it (not on Fire TV) |
+| Ask IPVIO: answers written by an AI | **Settings > API keys > Ask IPVIO** | off | Own key for Gemini, Claude or Groq. Needs internet; can be wrong, the section of the guide stays below the answer |
 
 ## Phone, backup and sync
 

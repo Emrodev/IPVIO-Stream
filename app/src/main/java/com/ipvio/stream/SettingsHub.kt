@@ -175,6 +175,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Beim Start fragen: Wer schaut?", 10, "profil start"),
     SettingHit("TMDB-Schlüssel", 11, "api key tmdb schlüssel", SettingsTabLogic.FILM_KEYS),
     SettingHit("OMDb (IMDb, Rotten Tomatoes)", 11, "imdb rotten api", SettingsTabLogic.FILM_KEYS),
+    SettingHit(AI_TITLE, SettingsNav.API_KEYS, if (AskAiLogic.GEMINI_OFFERED) AI_WORDS_GEMINI else AI_WORDS, ASK_TITLE),   // T-760d
     SettingHit("PIN", 12, "pin passwort jugendschutz"),
     SettingHit("Inhalte ab 18", 12, "adult erwachsene jugendschutz"),
     SettingHit("Cache und Speicher", 13, "cache speicher storage"),
@@ -184,6 +185,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Google Drive", SettingsNav.BACKUP, "drive cloud google sync", BackupFlowLogic.TAB_DRIVE),
     SettingHit("Auf ein anderes Gerät übertragen", SettingsNav.BACKUP, "transfer handy wlan wifi", BackupFlowLogic.TAB_PHONE),
     SettingHit("Hilfe am Handy", SettingsNav.HELP, "faq anleitung problem qr support"),
+    SettingHit(ASK_TITLE, SettingsNav.HELP, ASK_WORDS, AskNav.ROW),   // T-760
     SettingHit("Diagnose und Bericht", 14, "log bericht fehler status"),
     SettingHit("Import von Letterboxd, Trakt, MyAnimeList", 15, "import trakt letterboxd"),
     SettingHit("Startseite anpassen (Reihen und Widgets)", 17, "home startseite reihen"),
@@ -422,9 +424,11 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(18))) {
-                SettingsBack(Modifier.focusRequester(backFocus)) { go(-1) }
+                // T-760: "Ask IPVIO" is a page inside Help; the arrow leads back to Help, as the Back key does
+                val asking = page == SettingsNav.HELP && AskNav.open
+                SettingsBack(Modifier.focusRequester(backFocus)) { if (asking) AskNav.open = false else go(-1) }
                 // T-440: page title below the hub title size, to leave room for the settings; harden: one line with an ellipsis for long titles
-                Text(CATS[page].title, color = Color.White, fontSize = spx(30), fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (asking) ASK_TITLE else CATS[page].title, color = Color.White, fontSize = spx(30), fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             // T-077: Down at the last control goes to the Back arrow (no wrap, no page jump); the page only moves when a control is cut off
             val fm = LocalFocusManager.current
@@ -2083,9 +2087,11 @@ private fun ApiKeysPage(ctx: Context) {
     var rev by remember { mutableIntStateOf(0) }
     val stored = remember(rev) { ApiKeyLogic.withKey(mapOf(ApiKeyLogic.TMDB to Config.ownTmdb(ctx), ApiKeyLogic.OMDB to Config.ownOmdb(ctx), ApiKeyLogic.OS to Config.OS_KEY, ApiKeyLogic.SD to Config.SD_KEY)) }
     var askDelete by remember { mutableStateOf<String?>(null) }
-    val fieldFocus = remember { ApiKeyLogic.SERVICES.associateWith { FocusRequester() } }
+    val fieldFocus = remember { (ApiKeyLogic.SERVICES + ApiKeyLogic.AI).associateWith { FocusRequester() } }
+    val ai = rememberAskAiKeys(ctx)   // T-760d
+    var openTab by remember { mutableIntStateOf(0) }
     fun ask(service: String): (() -> Unit)? =
-        if (if (service == ApiKeyLogic.MDB) MdbListApi.hasKey else service in stored) ({ if (!busy) askDelete = service }) else null
+        if (if (service == ApiKeyLogic.MDB) MdbListApi.hasKey else if (service in ApiKeyLogic.AI) ai.hasKey(service) else service in stored) ({ if (!busy) askDelete = service }) else null
     fun delete(service: String) {
         when (service) {
             ApiKeyLogic.TMDB -> { Config.save(ctx, "", Config.ownOmdb(ctx)); tmdb = ""; tmdbStatus = "" }
@@ -2093,6 +2099,7 @@ private fun ApiKeysPage(ctx: Context) {
             ApiKeyLogic.OS -> { Config.saveSubs(ctx, "", Config.SD_KEY); osKey = ""; osStatus = "" }
             ApiKeyLogic.SD -> { Config.saveSubs(ctx, Config.OS_KEY, ""); sdKey = ""; sdStatus = "" }
             ApiKeyLogic.MDB -> { MdbListApi.clearKey(ctx); mdbKey = ""; mdbStatus = "" }
+            else -> ai.delete(ctx, service)
         }
         rev++
     }
@@ -2106,6 +2113,7 @@ private fun ApiKeysPage(ctx: Context) {
         if ("os" in got) { osKey = Config.OS_KEY; osStatus = "" }
         if ("sd" in got) { sdKey = Config.SD_KEY; sdStatus = "" }
         got["mdb"]?.let { mdbKey = it; mdbStatus = "" }   // stored on its own thread
+        ai.show(got)   // the same
         rev++
     }
     DisposableEffect(Unit) { RemoteHub.keysPageShown = true; onDispose { RemoteHub.keysPageShown = false } }
@@ -2119,6 +2127,7 @@ private fun ApiKeysPage(ctx: Context) {
         got["sd"]?.let { sdKey = it; sdStatus = "" }
         // T-354: the MDBList key from the phone is stored at once (its own store)
         got["mdb"]?.let { if (MdbListApi.saveKey(ctx, it)) { mdbKey = MdbListApi.currentKey(ctx); mdbStatus = "" } }
+        ai.receive(ctx, got)   // T-760d: the same, never into "ipvio_keys"
         Config.save(ctx, tmdb, omdb)
         Config.saveSubs(ctx, osKey, sdKey)
         tmdb = Config.ownTmdb(ctx); omdb = Config.ownOmdb(ctx); osKey = Config.OS_KEY; sdKey = Config.SD_KEY
@@ -2126,6 +2135,7 @@ private fun ApiKeysPage(ctx: Context) {
     }
 
     SettingsTabs(SettingsTabLogic.API_KEYS, "apikeys") { tab ->
+    SideEffect { openTab = tab }
     if (tab == 0) {
     KeyEntry(
         "TMDB (Film-Infos)",
@@ -2173,6 +2183,7 @@ private fun ApiKeysPage(ctx: Context) {
     // T-211 (B-208): MDBList lists as categories in Movies and Series (only with a key)
     if (MdbListApi.hasKey) MdbListListsSection(ctx)
     }
+    if (tab == 3) AskAiKeysTab(ctx, ai, { ask(it) }, fieldFocus)
     }
 
     // Keys, restart and the two buttons in one box: the text says what happens after saving
@@ -2189,8 +2200,10 @@ private fun ApiKeysPage(ctx: Context) {
                 val mdbTyped = MdbListLogic.cleanKey(mdbKey)
                 // T-503: the field holds the stored key, which is only written again when it was changed
                 val mdbSaved = !ApiKeyLogic.isNewKey(mdbTyped, MdbListApi.currentKey(ctx)) || MdbListApi.saveKey(ctx, mdbTyped)
-                if (!mdbSaved) mdbStatus = "Dieses Gerät kann den Schlüssel nicht sicher speichern. Er wurde nicht gespeichert."
+                if (!mdbSaved) mdbStatus = KEY_NOT_STORED
                 if (mdbSaved) mdbKey = MdbListApi.currentKey(ctx)
+                // T-760d: a test is a real question to the service, so the other tabs only test what was changed
+                val aiCheck = ai.save(ctx, checkAll = openTab == 3)
                 rev++
                 scope.launch {
                     tmdbStatus = if (tmdb.isEmpty()) "" else KeyCheck.tmdb(tmdb) ?: "Schlüssel gültig"
@@ -2198,16 +2211,18 @@ private fun ApiKeysPage(ctx: Context) {
                     osStatus = if (osKey.isEmpty()) "" else KeyCheck.openSubtitles(osKey) ?: "Schlüssel gültig"
                     sdStatus = if (sdKey.isEmpty()) "" else KeyCheck.subdl(sdKey) ?: "Schlüssel gültig"
                     if (mdbTyped.isNotEmpty() && mdbSaved) mdbStatus = MdbListApi.check(mdbTyped) ?: "Schlüssel gültig"
+                    ai.check(ctx, aiCheck)
                     busy = false
                 }
             }
             val offRemoveKeys = rememberStepOff(FocusDirection.Up, FocusDirection.Left)   // S14-06
-            if (tmdb.isNotEmpty() || omdb.isNotEmpty() || osKey.isNotEmpty() || sdKey.isNotEmpty() || MdbListApi.hasKey) ConfirmPill("Schlüssel entfernen") {
+            if (tmdb.isNotEmpty() || omdb.isNotEmpty() || osKey.isNotEmpty() || sdKey.isNotEmpty() || MdbListApi.hasKey || AskAi.withKey.isNotEmpty()) ConfirmPill("Schlüssel entfernen") {
                 offRemoveKeys()
                 tmdb = ""; omdb = ""; tmdbStatus = ""; omdbStatus = ""; Config.save(ctx, "", "")
                 osKey = ""; sdKey = ""; osStatus = ""; sdStatus = ""; Config.saveSubs(ctx, "", "")
                 // T-211: "remove keys" also removes the MDBList key
                 mdbKey = ""; mdbStatus = ""; MdbListApi.clearKey(ctx)
+                ai.deleteAll(ctx)
                 rev++
             }
         }
@@ -2238,7 +2253,7 @@ private fun ApiKeysPage(ctx: Context) {
  * right; on a phone held upright below each other. [status] stands under the field it belongs to.
  */
 @Composable
-private fun KeyEntry(title: String, service: String, onDelete: (() -> Unit)?, field: @Composable () -> Unit, help: String, status: @Composable () -> Unit) {
+internal fun KeyEntry(title: String, service: String, onDelete: (() -> Unit)?, field: @Composable () -> Unit, help: String, status: @Composable () -> Unit) {
     val input: @Composable () -> Unit = {
         Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -2276,11 +2291,11 @@ private fun DeleteKeyButton(service: String, onClick: () -> Unit) {
 private val KEY_BOX_PAD = 4.dp
 
 @Composable
-private fun keyFieldHeight() = touchHeight(40.dp)
+internal fun keyFieldHeight() = touchHeight(40.dp)
 
 /** Result of a key check: valid in the accent colour, everything else as a warning. */
 @Composable
-private fun KeyStatus(status: String) {
+internal fun KeyStatus(status: String) {
     if (status.isNotBlank()) Text(status, color = if (status == "Schlüssel gültig") Accent2 else DS.Warning, fontSize = 15.sp)
 }
 
@@ -2337,7 +2352,7 @@ private fun MdbListListsSection(ctx: Context) {
 
 /**
  * "Enter on phone" for the API keys: reuses the local phone server ([PhoneImport]) with its /keys page.
- * [onKeys] runs on the main thread with the non-blank keys ("tmdb", "omdb", "os", "sd").
+ * [onKeys] runs on the main thread with the non-blank keys ([PhoneImportLogic.toKeys]).
  */
 @Composable
 private fun ApiKeysPhoneEntry(ctx: Context, intro: String, onKeys: (Map<String, String>) -> Unit) {
@@ -2379,7 +2394,10 @@ private fun ApiKeysPhoneEntry(ctx: Context, intro: String, onKeys: (Map<String, 
                     Text("Code", color = Muted, fontSize = 16.sp)
                     Text(server.code, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, raw = true)
                 }
-                if (received) StatusLine("Schlüssel vom Handy erhalten und gespeichert. Jetzt „Speichern und prüfen“ drücken.")
+                if (received) {
+                    if (AskAi.unsaved.isEmpty()) StatusLine("Schlüssel vom Handy erhalten und gespeichert. Jetzt „Speichern und prüfen“ drücken.")
+                    else Text(KEY_NOT_STORED, color = DS.Warning, fontSize = 16.sp)
+                }
             }
         }
     }

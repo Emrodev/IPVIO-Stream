@@ -4361,7 +4361,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 - Expected: the search field of the settings overview is as high as a button and stands beside the heading (below it on a phone held upright). The tiles of one row are equally high, name and description start on the same line, and every description is shown completely in all languages. Settings sub pages use lower rows, buttons, chips and fields than the rest of the app; the API keys stand with their explanation beside them. Phone and tablet keep tap targets of at least 48 dp. The studio and other places keep their sizes.
 - Marker: `CompositionLocalProvider(LocalDenseSettings provides true)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
-- Marker: `private fun KeyEntry(` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `internal fun KeyEntry(` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `fun tileRows(columns: List<List<Int>>)` in `app/src/main/java/com/ipvio/stream/SettingsDensityLogic.kt`
 - Test steps (**not device tested**, Fire TV and phone): 1. Settings: the overview is visible at once; move across all tiles and Up to the search field, also from the left columns; type "pin" and open the hit. 2. Open a page, Back: the same tile has the focus. 3. API keys: move through all fields, type a key, "Save and check"; "Enter on phone" shows address and code. 4. General, Player, Live TV & guide: Down through the whole page, the focused row stays visible. 5. "Font size" at the largest value: overview and API keys stay readable (the overview scrolls). 6. Phone: tap tiles, tabs, rows and fields.
 - Status: not device tested. JVM `SettingsDensityLogicTest`.
@@ -4571,7 +4571,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-596 API keys: one box per service (T-475)
 
 - Expected: each service (TMDB, OMDb, OpenSubtitles, SubDL, MDBList) has its own box with name, field, result of the check and where to get the key. The five boxes and "Save and check" are on one TV screen at the normal text size.
-- Marker: `private fun KeyEntry(title: String,` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `internal fun KeyEntry(title: String,` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps (**not device tested**): 1. Settings > API keys: the boxes are clearly apart. 2. Type a key, "Save and check": the result stands under its field. 3. "Enter on phone" still shows the QR code.
 - Status: pictures; not device tested.
 
@@ -7842,3 +7842,37 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `it.kind == SportData.KIND_TEAM && it.espn }.associateBy` in `app/src/main/java/com/ipvio/stream/SportSearch.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-755-search.md`.
 - Status: JVM `SportSearchLogicTest`, `DictT755Test`, `SportFrameLogicTest`; key runs and pictures with Robolectric (TV, phone, tablet); **not device tested**.
+
+### B-1177 Ask IPVIO: questions about the app answered from the guides (T-760b)
+
+- Expected: the first entry of Settings > Help is "Ask IPVIO", above the QR code to all guides, which stays as it was. There is no entry in the main menu. The settings search finds it ("Ask IPVIO", "question") and opens it directly. On TV the cursor starts on the field. "Done" on the keyboard, "Find answer" and a spoken question search; "Speak question" is there only where the device has speech input.
+- The best section is shown as plain text (title, name of the guide, text; no markup of the website) with the QR code to that guide, on touch the button "Open full guide". Up to two other sections stand below it, OK shows them instead. On TV the cursor goes to the answer and moves through a long text with Up and Down.
+- No match: "Nothing found about that.", a tip and the QR code to all guides. Without an AI key nothing is sent in any case and it works in flight mode; with one see B-1178.
+- In Bosnian, Croatian, Serbian, Chinese, Hebrew and Ukrainian the page says that the guides are in English and asks for an English question.
+- Back and the arrow at the top lead from "Ask IPVIO" to Help with the cursor on its entry, then to the overview.
+- The guides are read only while the page is open, never at app start.
+- Marker: `ListButton(ASK_TITLE, Modifier.fillMaxWidth().padding(horizontal = ASK_ZOOM_ROOM).focusRequester(entry)) { show(true) }` in `app/src/main/java/com/ipvio/stream/HelpUi.kt`
+- Marker: `BackHandler(AskNav.open) { show(false) }` in `app/src/main/java/com/ipvio/stream/HelpUi.kt`
+- Marker: `SettingHit(ASK_TITLE, SettingsNav.HELP, ASK_WORDS, AskNav.ROW)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `r.hits.isEmpty() -> AskNothing(ctx, answer)` in `app/src/main/java/com/ipvio/stream/AskUi.kt`
+- Marker: `Hint(if (GuideLogic.langFor(app) == app) ASK_INTRO else if (service == null) ASK_ENGLISH else ASK_AI_ENGLISH)` in `app/src/main/java/com/ipvio/stream/AskUi.kt`
+- Test steps (**not device tested**): "Device steps T-760b" in `docs/tasks/T-760-ask-ipvio.md`.
+- Status: not device tested. JVM `GuideLogicTest`, `DictT760Test`.
+
+### B-1178 Ask IPVIO: answers of an AI service with the user's own key (T-760d)
+
+- Expected: Settings > API keys has the tab "Ask IPVIO": "AI service" (Gemini, Claude or Groq), then one box per service with key, model and what its terms say. An empty model field uses the model named in it. The first key chooses its service; further keys do not change the choice. "Save and check" stores what was typed and asks a short test question: on this tab to every service with a key, on the other tabs only to a service whose key or model was changed. The red X deletes one key after a question, "Remove keys" deletes all.
+- On a device without a keystore nothing is stored, and the tab, the box of "Enter on phone" and, with the phone remote, a short message say so.
+- The phone page "API keys" has a field per AI service behind the same code. AI keys go to `ipvio_askai` only, never to `ipvio_keys`, a backup or a sync.
+- "Ask IPVIO" with a key: the found section appears at once. Before the first question to a service a window says what is sent; "Do not send" sends nothing, and the window comes again with the next question. After "Send question" the box "Answer from ..." stands above the section, the cursor is on it and stays there when the answer arrives. One question is one request; the same question is not sent twice while it waits. No section found: nothing is sent.
+- The answer is plain text with the note that an AI wrote it and can be wrong. The section stays below it, the others under "The AI also read these sections:". Every failure says why, and the section stays.
+- Without a key, or with a chosen service that has none, the page is the one of B-1177.
+- `AskAiLogic.GEMINI_OFFERED` = false hides Gemini in the settings, their search and on the phone page; a chosen Gemini then does not answer, and no other service takes its place.
+- Marker: `const val GEMINI_OFFERED` in `app/src/main/java/com/ipvio/stream/AskAiLogic.kt`
+- Marker: `val service: AskAiLogic.Service? get() = AskAiLogic.active(chosen)` in `app/src/main/java/com/ipvio/stream/AskAi.kt`
+- Marker: `if (tab == 3) AskAiKeysTab(ctx, ai, { ask(it) }, fieldFocus)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `val ai = AskAiLogic.phoneKeys(got)` in `app/src/main/java/com/ipvio/stream/Config.kt`
+- Marker: `AskPageLogic.Step.NOTICE -> { land(answer); notice = s?.let { r to it } }` in `app/src/main/java/com/ipvio/stream/AskUi.kt`
+- Marker: `is AskAiLogic.Failed -> Hint(ASK_AI_BELOW)` in `app/src/main/java/com/ipvio/stream/AskUi.kt`
+- Test steps (**not device tested**): "Device steps T-760d" in `docs/tasks/T-760-ask-ipvio.md`.
+- Status: not device tested, no live call with a key. JVM `AskPageLogicTest`, `AskAiKeysTest`, `DictT760dTest`, `PhoneImportTest`; pictures with a stand-in for service and keystore (`AskAiShotTest`).

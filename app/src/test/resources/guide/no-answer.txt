@@ -1,0 +1,13 @@
+# language: question that has nothing to do with the app; the search must find nothing
+en: What will the weather be like tomorrow?
+en: How do I bake a pizza?
+en: Who won the world cup in 1998?
+en: asdfgh qwertz
+en: how do I
+tr: Yarın hava nasıl olacak?
+tr: Pizza nasıl yapılır?
+en: What is the capital of France?
+en: How much does a new car cost?
+en: Write me a poem about the sea
+tr: Fransa'nın başkenti neresi?
+tr: Yeni araba ne kadar?
