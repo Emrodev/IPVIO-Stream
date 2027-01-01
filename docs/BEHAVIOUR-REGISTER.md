@@ -4530,7 +4530,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-590 Rating filter of the title lists is a selection list (T-474)
 
 - Expected: the "Rating" tile opens a list under the tile with "All" and 5 to 9 and up, the cursor on the chosen value; OK takes it and closes the list, Back closes it. No window of its own. The year filter keeps its window (B-470).
-- Marker: `DropdownTile("Rating", RATING_LABELS[state.minRi]` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `DropdownTile("Rating", rl[state.minRi]` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Test steps (**not device tested**, Fire TV): 1. "All movies" > "Rating" > "≥ 7": the list closes, the count and the chip follow. 2. Open again: the cursor is on "≥ 7"; Back. 3. The same in a category list and for series.
 - Status: not device tested.
 
@@ -5529,7 +5529,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 - Expected: the sort "Last modified" looks up each date once; a filter that is off reads nothing. The titles and their order are the same as before, equal dates keep the "Recently added" order. With "Last modified" as the global default sort, movie lists open with "Recently added"; series lists open with "Last modified".
 - Marker: `RecentSortLogic.newestFirst(items, added).map { it to modOf(it) }` in `app/src/main/java/com/ipvio/stream/SeriesModLogic.kt`
-- Marker: `BrowseFilterLogic.keep(RATING_VALUES[k.minRi]` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `BrowseFilterLogic.keep(if (p == null) RATING_VALUES[k.minRi] else 0.0` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `SeriesModLogic.sortFor(defaultSort(req.sort)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `priv && PrivateLogic.isPrivate(i, privKeys, privParental)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Test steps (**not device tested**, Fire TV first): 1. Large Xtream playlist, "All Series", sort "Last modified": series with new episodes are first; compare the first titles with the version before. 2. Set rating, years, genre, country and language one after the other and together: the number of titles is the same as before. 3. Set the default sort to "Last modified": "All Movies" opens with "Recently added", "All Series" with "Last modified". 4. Make a movie category private: its titles are not in "All Movies", but in the category itself.
@@ -7862,6 +7862,47 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `fun liveRemembersForGuide(sel: String)` in `app/src/main/java/com/ipvio/stream/LiveLogic.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-763-guide-return-category.md`.
 - Status: `LiveGuideReturnTest`, key runs with Robolectric; **not device tested**.
+
+### B-1182 Movies and Series: search inside an opened list (T-765, #696)
+
+- Expected: every opened title list of Movies or Series (a category, a genre, "All movies" and the like) has the tile "Search titles" in the filter row, second after "Sort". OK opens a window with the input of the Live TV search (the app keyboard; the device keyboard with that setting and on touch), the number of titles and "Reset" / "Done". The list behind follows the text. A title stays when every typed word is in its name; case, accents, punctuation and spaces do not matter. The order and the other filters stay. While a search is on, the tile shows the text and a chip stands under the filters; OK on the chip, "Reset" or "Reset filters" ends it. Back in the window closes it and keeps the text. Back from a detail page keeps the search; choosing another category in the "Category" filter or leaving the list ends it. With no hit: "No title in this list matches the search." Nothing is stored. "Sort" stays where Back, Menu and the first Up arrive.
+- Marker: `if (searching) BrowseSearchWindow(state.query, hits` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `val found = BrowseSearchLogic.matcher(k.query) ?: return filter` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `search = BrowseSearchLogic.matcher(k.query) != null` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `w.ignored || w.privateWhole || w.search` in `app/src/main/java/com/ipvio/stream/BrowseDbLogic.kt`
+- Marker: `internal fun BrowseSearchWindow(` in `app/src/main/java/com/ipvio/stream/BrowseSearch.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-765-browse-search.md`.
+- Status: `BrowseSearchLogicTest`, `DictT765Test`, key runs and pictures with Robolectric (TV); **not device tested**.
+
+### B-1184 "Exit app" button in the settings (T-767, #698)
+
+- Expected: Settings > General, tab with "Confirm exit": below "Device performance" (on a phone below the landscape switch), above "Reset", is the row "Exit app". OK or a tap closes the app at once, without a question. The settings search finds it. Back on the home screen quits as before.
+- Marker: `ListButton(Lang.tr(EXIT_APP)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `internal fun closeApp(ctx: Context)` in `app/src/main/java/com/ipvio/stream/ExitApp.kt`
+- Marker: `fun exitApp() = closeApp(ctx)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-767-exit-app-button.md`.
+- Status: `DictT767Test`, key run with Robolectric (TV); **not device tested**.
+
+### B-1185 Trailers in the chosen language (T-768, #693)
+
+- Expected: a TMDB trailer is taken in the language of "Trailer language" (Settings > General > Trailer; default: the app language), else English, else the original language, else any. For a series the videos of the show and of season 1 count. A trailer in another language asks YouTube for subtitles in the chosen one. Xtream trailers without a TMDB key are not affected.
+- Marker: `fun wanted(setting: String, app: String)` in `app/src/main/java/com/ipvio/stream/TrailerLangLogic.kt`
+- Marker: `TrailerLogic.pick(vids, trailerFor` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `"season/1/videos"` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `General.setTrailerLang(ctx` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-768-trailer-language.md`.
+- Status: `TrailerLangLogicTest`, key run with Robolectric; **not device tested**.
+
+### B-1188 Films and Series: sort and filter by the rating of one platform (T-771)
+
+- Expected: an open Movies or Series list has the tile "Rating from" ("Automatic" = as before). It lists only platforms whose API key is set (TMDB key: TMDB; OMDb or MDBList key: IMDb, Rotten Tomatoes; MDBList key: also RT Audience, Metacritic, Letterboxd, Trakt). Choosing one sorts best first, "Rating" filters on that platform's scale, titles without that rating are at the end (left out while a minimum is set) and the chip row says "N of M titles with a rating". MDBList is asked only after a platform was chosen, in batches, at most 300 requests a day. New ratings re-sort at once while the cursor is on the filters, else only on "New info · refresh".
+- Marker: `PlatformRatingLogic.offered(` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `PlatformRatings.fill(ctx, titles)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `if (inFilters) { state.ratingVer = PlatformRatings.version` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `PlatformRatings.clear(c)` in `app/src/main/java/com/ipvio/stream/MdbListApi.kt`
+- Marker: `const val DAILY_REQUESTS = 300` in `app/src/main/java/com/ipvio/stream/PlatformRatingLogic.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-771-platform-ratings.md`.
+- Status: JVM `PlatformRatingLogicTest`, key run on Robolectric (IMDb from stored values). No live MDBList call was made.
 
 ### B-1183 Favorites: move an entry to any place in one step (T-766, #697)
 

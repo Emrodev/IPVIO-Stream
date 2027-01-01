@@ -49,12 +49,12 @@ object TrailerLogic {
     class Video(val key: String, val site: String, val type: String, val lang: String?, val official: Boolean)
 
     /**
-     * The trailer to play: YouTube only, a trailer before a teaser, then the language (app language, English, any other),
-     * then official before fan uploads, then TMDB's order. Returns the video or null.
+     * The trailer to play: YouTube only, a trailer before a teaser, then the language ([wanted], English, the [original]
+     * language of the title, any other), then official before fan uploads, then TMDB's order. Returns the video or null.
      */
-    fun pick(videos: List<Video>, ui: String): Video? {
+    fun pick(videos: List<Video>, wanted: String, original: String? = null): Video? {
         val yt = videos.filter { it.site.equals("YouTube", true) && validKey(it.key) && (it.type == "Trailer" || it.type == "Teaser") }
-        fun langRank(v: Video) = when (v.lang?.lowercase()) { ui.lowercase() -> 0; "en" -> 1; else -> 2 }
+        fun langRank(v: Video) = when (v.lang?.lowercase()) { wanted.lowercase() -> 0; "en" -> 1; null -> 3; original?.lowercase() -> 2; else -> 3 }
         return yt.withIndex().minWithOrNull(compareBy<IndexedValue<Video>>(
             { if (it.value.type == "Trailer") 0 else 1 }, { langRank(it.value) }, { if (it.value.official) 0 else 1 }, { it.index }
         ))?.value
@@ -62,15 +62,16 @@ object TrailerLogic {
 
     /**
      * Player language and subtitles: the YouTube interface in the app language ([ui]); with [captions] subtitles are switched
-     * on with the app language preferred (shown only if the video has such a track, possibly an automatic one).
+     * on with the trailer language ([sub]) preferred (shown only if the video has such a track, possibly an automatic one).
      */
-    fun langParams(ui: String?, captions: Boolean): String {
-        val l = ui?.lowercase()?.takeIf { Regex("^[a-z]{2}$").matches(it) } ?: return ""
-        return "&hl=$l" + if (captions) "&cc_load_policy=1&cc_lang_pref=$l" else ""
+    fun langParams(ui: String?, captions: Boolean, sub: String? = ui): String {
+        fun code(s: String?) = s?.lowercase()?.takeIf { Regex("^[a-z]{2}$").matches(it) }
+        val l = code(ui) ?: return ""
+        return "&hl=$l" + if (captions) "&cc_load_policy=1&cc_lang_pref=${code(sub) ?: l}" else ""
     }
 
-    /** Subtitles are wanted when the trailer is not in the app language (unknown language counts as foreign). */
-    fun wantCaptions(trailerLang: String?, ui: String): Boolean = !trailerLang.equals(ui, ignoreCase = true)
+    /** Subtitles are wanted when the trailer is not in the chosen language (unknown language counts as foreign). */
+    fun wantCaptions(trailerLang: String?, wanted: String): Boolean = !trailerLang.equals(wanted, ignoreCase = true)
 
     fun embedHtml(key: String?, host: String = NOCOOKIE, origin: String = host, preview: Boolean = false, lang: String = ""): String? {
         if (!validKey(key)) return null

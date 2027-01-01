@@ -1121,11 +1121,7 @@ fun HomeScreen(
     // Quit: back twice within 2.5 s. Independent of where the focus currently is (otherwise the second
     // back led to the home screen again instead of quitting).
     var lastBack by remember { mutableLongStateOf(0L) }
-    fun exitApp() {
-        val act = generateSequence<android.content.Context>(ctx) { (it as? android.content.ContextWrapper)?.baseContext }
-            .filterIsInstance<android.app.Activity>().firstOrNull()
-        act?.finishAffinity()
-    }
+    fun exitApp() = closeApp(ctx)
     // T-069b: no Back handling while hidden under a page (the page handles Back)
     BackHandler(enabled = !hidden && !inSidebar && all.isNotEmpty()) {
         val now = System.currentTimeMillis()

@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** Small line icons for the filter bars (drawn, not font characters – look the same on every device). */
-enum class FIcon { Sort, Rating, Year, Genre, Country, Language, View, Grid, Reset }
+enum class FIcon { Sort, Rating, Year, Genre, Country, Language, View, Grid, Reset, Search }
 
 @Composable
 fun FilterIcon(icon: FIcon, color: Color, size: Dp = 20.dp) {
@@ -75,6 +75,10 @@ fun FilterIcon(icon: FIcon, color: Color, size: Dp = 20.dp) {
                 drawRoundRect(color, o(3.5f, 16.5f), Size(4f * u, 3.5f * u), CornerRadius(1f * u), style = st)
                 drawRoundRect(color, o(10f, 16.5f), Size(4f * u, 3.5f * u), CornerRadius(1f * u), style = st)
                 drawRoundRect(color, o(16.5f, 16.5f), Size(4f * u, 3.5f * u), CornerRadius(1f * u), style = st)
+            }
+            FIcon.Search -> {
+                drawCircle(color, 6.5f * u, o(10.5f, 10.5f), style = st)
+                drawLine(color, o(15.5f, 15.5f), o(20f, 20f), 2f * u, StrokeCap.Round)
             }
             FIcon.Grid -> {
                 for (cx in listOf(3.5f, 13.5f)) for (cy in listOf(3.5f, 13.5f))

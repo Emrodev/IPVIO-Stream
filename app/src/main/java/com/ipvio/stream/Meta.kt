@@ -50,7 +50,9 @@ data class Meta(
     /** The age rating was asked for (also true when none exists), so older cache entries load it once. */
     val ageChecked: Boolean = false,
     /** Language of the trailer video (TMDB iso_639_1), null = unknown. */
-    val trailerLang: String? = null
+    val trailerLang: String? = null,
+    /** T-768: language the trailer was chosen for, null = stored before that (the app language, show videos only). */
+    val trailerFor: String? = null
 ) {
     /** Rating for sorting and filtering (0 to 10): first IMDb, then Rotten Tomatoes, then TMDB, last the provider's value. */
     fun score(): Double? =
@@ -81,6 +83,8 @@ object MetaRepo {
     private const val FULL_CAP = 400
     /** T-587: seasons in memory (texts of all episodes; not stored on the device). */
     private const val SEASON_CAP = 100
+    /** T-768: the videos of the first season, appended to the details of a series. */
+    private const val SEASON_VIDEOS = "season/1/videos"
     private val mem = object : LinkedHashMap<String, Meta>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Meta>?) = size > FULL_CAP
     }
@@ -425,6 +429,7 @@ object MetaRepo {
             j.put("countries", m.countries.joinToString(",")); j.put("ui", m.uiLang)
             j.put("chk", m.checked); j.put("v", MATCH_V)
             j.put("age", m.age); j.put("agec", m.ageChecked)
+            j.put("trailerFor", m.trailerFor)
             File(dir(c), k.hashCode().toString()).writeText(j.toString())
         } catch (e: Exception) {
         }
@@ -453,7 +458,7 @@ object MetaRepo {
                 countries = (j.str("countries") ?: "").split(",").filter { it.isNotBlank() },
                 uiLang = j.optString("ui", "de"),
                 checked = j.optBoolean("chk"),
-                age = j.str("age"), ageChecked = j.optBoolean("agec"), trailerLang = j.str("trailerLang")
+                age = j.str("age"), ageChecked = j.optBoolean("agec"), trailerLang = j.str("trailerLang"), trailerFor = j.str("trailerFor")
             )
         } catch (e: Exception) {
             null
@@ -683,11 +688,13 @@ object MetaRepo {
      * [needAge] = true only on the detail page (the title was opened): only then is the age rating asked for. In 1.4.4
      * it was asked for every title that got the focus (slideshow, billboard, rows, search), and every detail stored before
      * counted as outdated, which made browsing slow. Elsewhere the details come without the age rating.
+     * [needTrailer] (T-768): the trailer is about to be shown (detail page, Discover), see [TrailerLangLogic.fits].
      */
-    suspend fun extended(ctx: Context, i: Item, rematched: Boolean = false, needAge: Boolean = false): Meta? {
+    suspend fun extended(ctx: Context, i: Item, rematched: Boolean = false, needAge: Boolean = false, needTrailer: Boolean = needAge): Meta? {
         if (!enabled()) return providerMeta(ctx, i, needAge)
         val b = basic(ctx, i) ?: return providerMeta(ctx, i, needAge)
-        if (MetaFreshLogic.fresh(b.extended, b.uiLang == Lang.code(), b.checked, b.ageChecked, needAge)) return b
+        val trailerOk = TrailerLangLogic.fits(b.trailerFor, TrailerLangLogic.wanted(General.trailerLang, Lang.code()), Lang.code(), b.trailerLang, b.isTv, needTrailer)
+        if (MetaFreshLogic.fresh(b.extended, b.uiLang == Lang.code(), b.checked, b.ageChecked, needAge, trailerOk)) return b
         return offMain { details(ctx, i, b, rematched, needAge) }
     }
 
@@ -697,9 +704,13 @@ object MetaRepo {
         // The age rating parts of the TMDB answer only when the title was opened
         val ratings = if (!needAge) "" else if (b.isTv) ",content_ratings" else ",release_dates"
         val country = AgeRatingLogic.country(Lang.tmdb())
+        // T-768: TMDB keeps videos of a series per season too, asked for in the same request
+        val seasonVideos = if (b.isTv) ",$SEASON_VIDEOS" else ""
+        val trailerFor = TrailerLangLogic.wanted(General.trailerLang, Lang.code())
         val body = getNow(
             "https://api.themoviedb.org/3/$type/${b.tmdbId}?api_key=${Config.TMDB_KEY}" +
-                "&language=${Lang.tmdb()}&append_to_response=external_ids,videos$ratings&include_video_language=${Lang.code()},en,null"
+                "&language=${Lang.tmdb()}&append_to_response=external_ids,videos$seasonVideos$ratings" +
+                "&include_video_language=${TrailerLangLogic.videoLanguages(trailerFor, b.lang)}"
         ) ?: return b
         var m = b
         try {
@@ -725,16 +736,16 @@ object MetaRepo {
                 o.optJSONArray("episode_run_time")?.let { if (it.length() > 0) it.getInt(0) else null }
             else o.optInt("runtime").takeIf { it > 0 }
             val imdb = if (b.isTv) o.optJSONObject("external_ids")?.str("imdb_id") else o.str("imdb_id")
-            // Trailer in the app language if TMDB has one, otherwise English, otherwise any (TrailerLogic.pick)
+            // Trailer in the chosen language if TMDB has one, otherwise English, the original language, any (TrailerLogic.pick)
             val vids = ArrayList<TrailerLogic.Video>()
-            o.optJSONObject("videos")?.optJSONArray("results")?.let { v ->
+            for (part in listOf("videos", SEASON_VIDEOS)) o.optJSONObject(part)?.optJSONArray("results")?.let { v ->
                 for (x in 0 until v.length()) {
                     val e = v.getJSONObject(x)
                     vids.add(TrailerLogic.Video(e.optString("key"), e.optString("site"), e.optString("type"),
                         e.optString("iso_639_1").takeIf { it.isNotBlank() && it != "null" }, e.optBoolean("official")))
                 }
             }
-            val chosen = TrailerLogic.pick(vids, Lang.code())
+            val chosen = TrailerLogic.pick(vids, trailerFor, o.str("original_language"))
             val trailer: String? = chosen?.key
             var ov = o.str("overview")?.takeIf { it.isNotBlank() }
             if (ov == null && Lang.code() != "en") {
@@ -754,7 +765,7 @@ object MetaRepo {
             else o.optJSONArray("production_countries")?.let { a -> for (x in 0 until a.length()) countries.add(a.getJSONObject(x).getString("iso_3166_1")) }
             m = b.copy(countries = if (countries.isNotEmpty()) countries else b.countries.ifEmpty { listOf("--") },
                 overview = ov ?: b.overview.takeIf { b.uiLang == Lang.code() }, genres = genres, runtime = runtime,
-                trailerKey = trailer, trailerLang = chosen?.lang, imdbId = imdb, uiLang = Lang.code(), checked = true, age = age, ageChecked = needAge || b.ageChecked)
+                trailerKey = trailer, trailerLang = chosen?.lang, trailerFor = trailerFor, imdbId = imdb, uiLang = Lang.code(), checked = true, age = age, ageChecked = needAge || b.ageChecked)
         } catch (e: CancellationException) {
             throw e   // T-587: left half-way: not stored as complete
         } catch (e: Exception) {

@@ -8,7 +8,7 @@ Not a fault: the button did not exist. The quit itself was a local function in `
 
 ## Change
 - `ExitApp.kt`: `closeApp(ctx)` (`finishAffinity()`), moved out of `HomeScreen.kt`, which now calls it.
-- `SettingsHub.kt`: button "Exit app" at the end of Settings > General, on the tab with "Confirm exit"; an entry in the settings search.
+- `SettingsHub.kt`: button "Exit app" under the settings of the tab with "Confirm exit" (Settings > General), above "Reset"; an entry in the settings search.
 - `DictT767.kt`, `Lang.kt`: the text in all app languages.
 
 ## Decisions
@@ -24,10 +24,13 @@ B-1184.
 Closes exactly like the double Back. Android may keep the process in memory; this is not a "Force stop".
 
 ## Test results
-See below. Closing the activity is Android only, so no JVM test for it; `DictT767Test` covers the text and the search entry.
+- `./gradlew testDebugUnitTest` with `DictT767Test`, the settings search, dictionary, coverage, settings tab and `HomeTouchLogicTest` tests: 443 run, 0 failed.
+- behaviour-check, protected-check, ui-check, focus-check, untranslated-check: clean.
+- Key run on Robolectric (TV, not a device): Down goes "Device performance", "Exit app", "Reset this page"; Up returns to "Exit app"; OK finishes the activity. Picture looked at.
+- Closing the app is Android only, so no JVM test for it.
 
 ## Device steps
-1. Settings > General, tab with "Confirm exit": with the remote go down to the last row. "Exit app" takes the cursor.
+1. Settings > General, tab with "Confirm exit": with the remote go down past "Device performance". "Exit app" takes the cursor.
 2. OK: the app closes at once and the TV home screen shows. Start the app again: it starts normally.
 3. Down and Up across the button: no row is skipped.
 4. Phone: the same tab, tap "Exit app": the app closes.
@@ -35,4 +38,4 @@ See below. Closing the activity is Android only, so no JVM test for it; `DictT76
 6. Home, Back twice: closes as before.
 
 ## Status
-Done: code. Next: checks. Open: device test.
+Done in code. Device test open (TV and phone).

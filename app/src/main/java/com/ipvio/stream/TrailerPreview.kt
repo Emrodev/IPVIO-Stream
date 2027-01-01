@@ -191,9 +191,10 @@ fun TrailerPreview(
                 holder[0] = null
             }
         }
-        // Player in the app language; subtitles (app language preferred) when the trailer is in another language
+        // Player in the app language; subtitles (trailer language preferred, T-768) when the trailer is in another language
         val ui = Lang.code()
-        val way = TrailerLogic.attempt(n, key, preview = true, lang = TrailerLogic.langParams(ui, TrailerLogic.wantCaptions(trailerLang, ui)))
+        val wanted = TrailerLangLogic.wanted(General.trailerLang, ui)
+        val way = TrailerLogic.attempt(n, key, preview = true, lang = TrailerLogic.langParams(ui, TrailerLogic.wantCaptions(trailerLang, wanted), wanted))
         if (way != null) {
             Spacer(modifier.onGloballyPositioned { lc ->
                 // Already over, only not recomposed yet: no second WebView
