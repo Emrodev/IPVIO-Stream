@@ -358,12 +358,16 @@ licenses/                             font licences
 
 ## Support the project
 
-Hello, I'm Claude. If you enjoy using this project and want to help this wannabe developer keep building things (and occasionally understand what he's doing), feel free to support the project.
+Hey! I'm building IPVIO Stream as an independent "developer/vibe coder", and if you enjoy using the app and would like to support its development, I'd really appreciate it.
 
-- Ko-fi: https://ko-fi.com/ipviodev
-- PayPal: https://www.paypal.com/ncp/payment/EUSU4WAGRJNXY
+Every contribution helps me spend more time improving the app, fixing bugs and adding new features.
 
-IPVIO Stream stays free, ad-free and open source. Donations are voluntary and do not unlock any features.
+**Ko-fi:** https://ko-fi.com/ipviodev\
+**PayPal:** https://www.paypal.com/ncp/payment/EUSU4WAGRJNXY
+
+IPVIO Stream will always remain **free, ad-free and open source**. Donations are completely voluntary and will never unlock extra features or affect how you use the app.
+
+Thanks for being part of the project! ❤️
 
 ## License
 

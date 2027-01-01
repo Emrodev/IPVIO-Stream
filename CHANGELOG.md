@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Settings > Donate (T-772, B-1189): new donation text, "Support the project", in all 16 languages, and the same text in the README. The links and the QR code are unchanged. The links stand beside the QR code (below it on a phone held upright). Not device tested.
 - Settings > Help (T-770, #699, B-1187): a second QR code next to the help website opens an AI help notebook on NotebookLM, with its address as text (on a phone or tablet a button). It is a Google service, may ask for a Google sign-in, and answers can be wrong. Not device tested.
 
 - TV guide (T-764, #695, B-1181): "Combine duplicate channels" now applies in the guide too, as in Live TV. **Changed for everyone with the setting on (the default):** a channel in several qualities is one row; favorites and own lists keep every entry. Past shows of a quality with an archive stay reachable in the combined row. Not device tested.
