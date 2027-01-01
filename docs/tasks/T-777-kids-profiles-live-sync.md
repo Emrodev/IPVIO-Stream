@@ -19,8 +19,8 @@ Name, picture, age, "unrated titles" switch, picked Live TV channel ids. **Not:*
 area, encrypted), age ratings, favorites and history of the profile (older live sync, unchanged).
 
 ## Rules
-- Joining: two Kids profiles with the same name, each made on its own device, become one; the smaller uid is kept, with its
-  settings. Different names: both stay.
+- Joining: two Kids profiles with the same name become one, unless one device has both. The smaller uid is kept with its age
+  and channels, which is effectively random: set them the same on the devices first. Different names: both stay.
 - A change made later on one device reaches the others at their next start, also a higher age.
 - Removing is never synced. A Kids profile removed here stays removed here.
 - Without consent for the age ratings on a device, the profile there stays empty until a parent allows them.

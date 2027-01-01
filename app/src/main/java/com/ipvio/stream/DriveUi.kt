@@ -138,6 +138,11 @@ internal fun DriveTab(ctx: Context) {
             PillRow {
                 PillButton(if (LiveSync.syncing) "Wird synchronisiert …" else "Jetzt synchronisieren", icon = AIcon.Refresh) { LiveSync.syncNow() }
             }
+            // T-778: right under the button, so it is seen after "Sync now"
+            if (ExtSync.pending) SettingBox {
+                Hint("Änderungen von anderen Geräten warten.")
+                PillRow { PillButton("Jetzt neu starten") { Profiles.restart(ctx) } }
+            }
             ExtSyncRows(ctx)
         }
         SyncUndoRow(ctx)
@@ -184,10 +189,6 @@ private fun ExtSyncRows(ctx: Context) {
         ExtSyncLogic.KidsWait.PIN -> Hint("Ein Kinderprofil eines anderen Geräts wartet: Lege zuerst eine PIN für das Hauptprofil fest.")
         ExtSyncLogic.KidsWait.ROOM -> Hint("Ein Kinderprofil eines anderen Geräts wartet: Hier ist kein Platz für ein weiteres Profil.")
         ExtSyncLogic.KidsWait.NONE -> {}
-    }
-    if (ExtSync.pending) SettingBox {
-        Hint("Änderungen von anderen Geräten warten.")
-        PillRow { PillButton("Jetzt neu starten") { Profiles.restart(ctx) } }
     }
 }
 

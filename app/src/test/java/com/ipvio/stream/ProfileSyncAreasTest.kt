@@ -151,6 +151,43 @@ class ProfileSyncAreasTest {
         assertEquals(6, b.kids.single().age)
     }
 
+    /** Every device records and then starts, [rounds] times. */
+    private fun rounds(devices: List<Device>, from: Long, rounds: Int = 3) {
+        var now = from
+        repeat(rounds) {
+            for (d in devices) {
+                val others = devices.filter { it !== d }.toTypedArray()
+                d.record(cats, ++now, *others)
+                d.start(cats, ++now, *others)
+            }
+        }
+    }
+
+    private fun assertOneEverywhere(uid: String, devices: List<Device>) {
+        for (d in devices) assertEquals(listOf(uid), d.kids.map { it.uid })
+        for (d in devices) {
+            val others = devices.filter { it !== d }.toTypedArray()
+            assertTrue(d.start(cats, 10_000, *others).writes.isEmpty())
+        }
+    }
+
+    @Test fun threeDevicesWithTheSameNameEndWithOneProfile() {
+        val all = listOf(device(3, kid("bbb")), device(3, kid("aaa")), device(3, kid("ccc")))
+        rounds(all, 0)
+        assertOneEverywhere("aaa", all)
+    }
+
+    @Test fun aThirdDeviceJoiningLaterAddsNoSecondProfile() {
+        for (late in listOf("aaa", "ccc")) {
+            val a = device(3, kid("bbb"))
+            val b = device(3)
+            rounds(listOf(a, b), 0)
+            val c = device(3, kid(late))
+            rounds(listOf(a, b, c), 100)
+            assertOneEverywhere(minOf(late, "bbb"), listOf(a, b, c))
+        }
+    }
+
     @Test fun aSecondKidsProfileWithTheSameNameIsKept() {
         val a = device(3, kid("aaa"))
         val b = device(4)

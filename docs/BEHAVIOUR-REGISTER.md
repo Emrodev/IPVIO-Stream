@@ -8019,12 +8019,12 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `class KidsProfiles : Codec` in `app/src/main/java/com/ipvio/stream/ExtSyncLogic.kt`
 - Marker: `if (list.size >= MAX || !Kids.mainHasPin(c)) return` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
 - Marker: `val room = if (Kids.mainHasPin(c))` in `app/src/main/java/com/ipvio/stream/ExtSync.kt`
-- Test steps: Two devices A and B, same Google account, live sync with "Profiles" on. 1. B's main profile has no PIN; add a Kids profile on A: B shows the note about the PIN and no new profile. 2. Set the PIN on B, restart when asked: the Kids profile is in "Who's watching?", leaving it asks for B's PIN. 3. Settings > Profiles on B: same age and channels; allow the age ratings. 4. Change the age on A, restart B: it follows. 5. Remove it on B: A keeps it, B does not get it back. 6. A device with the previous release sees no new profile.
+- Test steps: Two devices A and B, same Google account, live sync with "Profiles" on. 1. B's main profile has no PIN; add a Kids profile on A: B shows the note about the PIN and no new profile. 2. Set the PIN on B, restart when asked: the Kids profile is in "Who's watching?", leaving it asks for B's PIN. 3. Settings > Profiles on B: same age and channels; allow the age ratings. 4. Change the age on A, restart B: it follows. 5. Remove it on B: A keeps it, B does not get it back. 6. A device with the previous release sees no new profile. 7. Three devices, each with its own Kids profile of the same name: each ends with one.
 - Status: JVM `ProfileSyncAreasTest`; **not device tested**.
 
 ### B-1193 Google Drive: "Sync now" (T-778)
 
-- Expected: With live sync on, "Sync now" under "Last synced" fetches the changes of the other devices and uploads the own ones. "Last synced" shows the new time; a failure is shown under "Last error". Changes in the areas under "Sync more areas" wait for the next start as before.
+- Expected: With live sync on, "Sync now" under "Last synced" fetches the changes of the other devices and uploads the own ones. "Last synced" shows the new time; a failure is shown under "Last error". Changes in the areas under "Sync more areas" wait for the next start as before; the note with "Restart now" stands right under the button.
 - Marker: `fun syncNow()` in `app/src/main/java/com/ipvio/stream/LiveSync.kt`
 - Marker: `LiveSync.syncNow()` in `app/src/main/java/com/ipvio/stream/DriveUi.kt`
 - Test steps: 1. D-pad: the button is reached from "History and continue watching" and left again downwards. 2. Add a favorite on A, "Sync now" on A, then on B: it shows on B. 3. Offline: "Last error" shows a reason.

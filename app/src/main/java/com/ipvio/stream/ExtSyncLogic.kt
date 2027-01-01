@@ -341,10 +341,10 @@ object ExtSyncLogic {
 
     /**
      * The Kids profiles as the virtual file [KIDS_FILE]: "list" ([kidsJson]), "room" (how many may be added now, 0 while the
-     * main profile has no PIN) and [KIDS_THEIRS] (the uids other devices publish, set by [plan]). An area of its own, so a
+     * main profile has no PIN) and [KIDS_THEIRS] (one set of uids per other device, set by [plan]). An area of its own, so a
      * version without it never sees a Kids profile, and one profile is one entry, so it never arrives without its limits.
      * The id is a random uid, not the profile number: the numbers of two devices say nothing about each other. Two profiles
-     * with the same name that were each made on their own device become one; the smaller uid is kept.
+     * with the same name become one, unless one device publishes both (then they are two children); the smaller uid is kept.
      */
     class KidsProfiles : Codec {
         override fun read(all: Map<String, Any?>) =
@@ -352,7 +352,7 @@ object ExtSyncLogic {
 
         override fun write(all: Map<String, Any?>, want: Map<String, String>): Map<String, Any?> {
             val list = kidsList(all["list"] as? String).toMutableList()
-            val theirs = all[KIDS_THEIRS] as? Set<*> ?: emptySet<String>()
+            val theirs = (all[KIDS_THEIRS] as? List<*>).orEmpty().filterIsInstance<Set<*>>()
             var room = all["room"] as? Int ?: 0
             var changed = false
             val known = list.mapTo(HashSet()) { it.uid }
@@ -364,7 +364,8 @@ object ExtSyncLogic {
             }
             for (uid in want.keys.filter { it !in known }.sorted()) {
                 val new = kidsProfile(uid, want.getValue(uid)) ?: continue
-                val twin = list.indexOfFirst { it.uid in known && it.uid !in theirs && sameName(it.name, new.name) }
+                // The same name and no device that has both: one and the same child. The smaller uid is kept.
+                val twin = list.indexOfFirst { old -> sameName(old.name, new.name) && theirs.none { old.uid in it && uid in it } }
                 if (twin >= 0) {
                     if (uid < list[twin].uid) { list[twin] = new.copy(was = list[twin].uid); changed = true }
                 } else if (room > 0) {
@@ -601,7 +602,7 @@ object ExtSyncLogic {
             val key = x.logKey
             val stored = files.get(x.file)
             val remote = others.mapNotNull { it[key] }
-            if (x.file == KIDS_FILE) stored[KIDS_THEIRS] = remote.flatMapTo(HashSet()) { it.items.keys }
+            if (x.file == KIDS_FILE) stored[KIDS_THEIRS] = remote.map { it.items.keys }
             val current = x.ch.codec.read(stored)
             val local = track(bases[key], current, remote, now)
             val removals = x.ch.removals && key !in keepRemovals
