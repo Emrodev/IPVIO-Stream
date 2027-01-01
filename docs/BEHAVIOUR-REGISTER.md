@@ -7914,3 +7914,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `fun deltaTo(` in `app/src/main/java/com/ipvio/stream/FavOrderLogic.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-766-favorite-move-to-position.md`.
 - Status: `FavOrderLogicTest`, `DictT766Test`, key runs with Robolectric (TV); **not device tested**.
+
+### B-1186 Sports Hub: a channel given to a team, with "Watch" on the team page (T-769, #676)
+
+- Expected: the overview of a team page begins with "Assign channel", also while the details load or when there are none. The window lists channels named like the team first, then the sports channels; a search finds every channel by name or category; OK takes one and closes. Then "Watch" (main button) and "Choose another channel" stand there with the channel name below; "Watch" needs no TV guide entry, and the player's list is the category of the channel. The link stays over restarts and playlist reloads (found again by id and name, by name, or by id and category); when the playlist has no such channel, a line says so with the stored name and "Watch" is not offered. "Remove assignment" in the window removes it. One link per team and sport, per profile, part of backup and sync; "Reset all settings" keeps it. No stream address is stored.
+- Cursor: Down from the tabs reaches the buttons; after the window closes it is on the assign button; when "Watch" goes away under the cursor, that button takes it.
+- Marker: `item(key = "channel") { TeamChannelRow(l, t, hub) }` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Marker: `links.putAll(SportTeamLinkLogic.decode(p.getString("links", "") ?: ""))` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Marker: `.putString("links", SportTeamLinkLogic.encode(links))` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Marker: `SportTeamLinkLogic.resolve(link, hub.live` in `app/src/main/java/com/ipvio/stream/SportTeamChannel.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-769-team-channel.md`.
+- Status: JVM `SportTeamLinkLogicTest`, `DictT769Test`; key runs and pictures with Robolectric (TV, phone width); **not device tested**.

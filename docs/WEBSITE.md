@@ -27,6 +27,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 
 ## Open
 
+| T-769 | pages about the Sports Hub | Team page: "Assign channel" gives a club its own channel, "Watch" opens it; "Choose another channel", "Remove assignment" |
 | Task | Page | What to change |
 |---|---|---|
 | T-767 | pages about the settings and about closing the app | New button "Exit app" under Settings > General, on the tab with "Confirm exit"; closes the app at once. Before, only Back twice on the home screen |
