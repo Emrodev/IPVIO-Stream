@@ -4391,6 +4391,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Expected: games stand in two columns (one on a phone held upright or beside an open page): time or minute, both teams with the score, below competition and channel. The featured game is a low strip. On a 960x540 TV the overview shows at least 14 games at once and the schedule at least 16. OK opens the page of the game, Menu or long OK its menu; on touch a play or bell key stands in the cell.
 - T-749: the limits of 14 and 16 games hold in both views in the size "Compact" (counted in pictures of the new view: overview 15, schedule 20 since step 2, before 17 and 22; "Classic" 19 and 24). In the new view the number depends on the competitions of the day (B-1168).
 - T-749 (step 3): the overview in the view "New" counts different games only: 16 in the picture (before 12 different ones among 15). The names of the competitions stand as headings only while at least 14 games stay in sight, otherwise each row names its competition (B-1171).
+- T-745: while "Exciting now" is there, its games stand twice, so on some days fewer than 14 different games are in sight (B-1157).
 - Marker: `internal fun HubGameCell(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `internal fun <T> LazyListScope.hubCells(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `internal fun hubColumns(): Int` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
@@ -7628,13 +7629,31 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `fun <G> once(` in `app/src/main/java/com/ipvio/stream/SportOverviewLogic.kt`
 - Marker: `fun <G> headingsFit(` in `app/src/main/java/com/ipvio/stream/SportOverviewLogic.kt`
 - Marker: `fun <G> soon(` in `app/src/main/java/com/ipvio/stream/SportOverviewLogic.kt`
-- Marker: `if (once) SportOverviewLogic.once(layout.sections, top, layout.yours, yours, live, upcoming, finals)` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Marker: `if (once) SportOverviewLogic.once(layout.sections, top, layout.yours, yours, live, upcoming, finals, close, columns)` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
 - Marker: `LaunchedEffect(at) { if (at != null && at != path) { delay(SportLeagueLogic.REST_MS); chosen = at } }` in `app/src/main/java/com/ipvio/stream/SportLeaguePane.kt`
 - Marker: `if (hubBoard() && !narrow && ordered.isNotEmpty()) return HubLeaguePanes(top, other, feed, hub)` in `app/src/main/java/com/ipvio/stream/SportMine.kt`
 - Marker: `SportFilterLogic.todayFirst(all,` in `app/src/main/java/com/ipvio/stream/SportMine.kt`
 - Marker: `hubStandingsItems(g, groups.size, onTeam, id = "t$i")` in `app/src/main/java/com/ipvio/stream/SportLeaguePane.kt`
 - Test steps (**not device tested**): see "Step 3: device steps" in `docs/tasks/T-749-sports-hub-own-app.md`.
 - Status: JVM `SportOverviewLogicTest`, `SportLeagueLogicTest`, `SportRowLogicTest`, `SportFilterLogicTest`; key runs and pictures with Robolectric (TV, phone, tablet); **not device tested**.
+
+### B-1157 Sports Hub: "Exciting now", close games in their final phase (T-745, step 1)
+
+- Expected: Overview has the part "Exciting now" below the featured game and above "On now", in both views, only while a game qualifies. It appears and goes with the refresh of the running games (30 s), without a request of its own.
+- A game qualifies in its last regular period with 5:00 or less: NBA (4th quarter, at most 6 points apart), college football (4th quarter, at most 8), NHL (3rd period, at most 1 goal). At the end of the regular time it stays only when it is level. Breaks before the last period, overtime, postponed or delayed games and a clock, period or score that cannot be read: not exciting.
+- Only competitions in `SportTensionLogic.RECORDED` take part. The rules for soccer, NFL, WNBA, men's college basketball and baseball are there but off until their running answers are recorded.
+- At most four games: favorites first, then games with a channel, popular competitions, the smallest gap. In "New" only two when four would leave fewer than 14 different games in sight on a TV. The games also stay in "On now"; a game on the featured card or in "Today for you" is not repeated here ("New").
+- With few games of the user today or only one more running game, fewer than 14 different games (10 to 13) are in sight while the part is there (B-482).
+- "Hide results" on: the part is not shown, at once after switching it on.
+- Cursor: when its game leaves the part and goes on, the cursor follows it into "On now" (when that part stands right below); when it ended, a neighbour takes it, at last the tab. When the part appears above, the cursor stays on its game. This also holds in "Classic".
+- "Customize Sports Hub": row "Exciting now" with an explanation and its place in the preview; it can be moved and hidden. A stored order or an older backup keeps its order, the part stands behind the featured game.
+- Marker: `val RECORDED: Set<String> = setOf("basketball/nba", "hockey/nhl", "football/college-football")` in `app/src/main/java/com/ipvio/stream/SportTensionLogic.kt`
+- Marker: `if (left == 0 || detail.startsWith("End of")) return gap == 0` in `app/src/main/java/com/ipvio/stream/SportTensionLogic.kt`
+- Marker: `EXCITING("exciting")` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
+- Marker: `val close = if (hide || SportHubLogic.Section.EXCITING !in layout.sections) emptyList() else exciting` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Marker: `if (twins && it.startsWith("x")) "l" + it.drop(1) else null` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Test steps (**not device tested**): see "Step 1: device steps" in `docs/tasks/T-745-exciting-now.md`.
+- Status: JVM `SportTensionLogicTest`, `SportOverviewLogicTest`, `SportLayoutTest`, `SportGamePageLogicTest`, `DictT745Test`; key runs and pictures with Robolectric (TV, phone, tablet); **not device tested**.
 
 ### B-1158 Sports Hub: conference, several running games side by side (T-746)
 

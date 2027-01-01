@@ -437,10 +437,11 @@ class SportFocusExcitingTest : SportFocusBase() {
         fun set(s: String, l: List<Int>, c: List<Int>) { feed = state(l, c); pump(60); say("exciting, $s") }
         val filter = HubFilter(emptySet(), false) { _, _ -> }
         run({ (SportData.LEAGUES as MutableList<SportData.League>).apply { clear(); add(SportData.League("Nordliga", "basketball/nba", "Basketball", "basketball")) } }, { HubToday(feed, hub(), filter, {}, {}) }) {
-            pump(60); note("exciting, heading shown " + exact("Exciting now")); key(R); say("exciting, first"); key(D); say("exciting, Down"); key(D); say("exciting, Down"); key(U); say("exciting, Up")
+            pump(60); note("exciting, heading shown " + exact("Exciting now")); key(R); say("exciting, first"); key(D); say("exciting, Down")
             set("game 3 is decided", (1..6).toList(), listOf(4, 5)); set("it gets close again", (1..6).toList(), listOf(3, 4, 5))
-            key(U); say("exciting, Up"); set("the first of the part ends", listOf(1, 2, 4, 5, 6), listOf(4, 5)); set("only one is close", listOf(1, 2, 4, 5, 6), listOf(5)); set("none is close", listOf(1, 2, 4, 5, 6), emptyList())
-            note("exciting, heading shown " + exact("Exciting now")); set("one gets close above the cursor", listOf(1, 2, 4, 5, 6), listOf(6)); key(U); say("exciting, Up")
+            set("game 4 is decided and goes on", (1..6).toList(), listOf(3, 5)); key(U); say("exciting, Up")
+            set("games 3 and 5 end", listOf(1, 2, 4, 6), emptyList()); note("exciting, heading shown " + exact("Exciting now"))
+            set("game 6 gets close above the cursor", listOf(1, 2, 4, 6), listOf(6)); key(U); say("exciting, Up")
             SportHubPrefs.setHideResults(RuntimeEnvironment.getApplication(), true); pump(40); say("exciting, results hidden"); note("exciting, heading shown " + exact("Exciting now"))
         }
     }
