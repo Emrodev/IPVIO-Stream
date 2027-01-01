@@ -45,4 +45,22 @@ class FavOrderLogicTest {
 
     @Test fun duplicatesInStoredList_areDroppedWhenSomethingMoves() =
         assertEquals(listOf("a", "c", "b"), FavOrderLogic.move(listOf("a", "b", "b", "c"), listOf("b", "c"), "b", 1))
+
+    @Test fun placeRowsNumberTheNamesFromOne() =
+        assertEquals(listOf("1  ·  A", "2  ·  B"), FavOrderLogic.placeRows(listOf("A", "B")))
+
+    @Test fun deltaToPutsTheEntryOnThePickedPlace() {
+        val shown = listOf("m1", "m2", "m3")
+        assertEquals(2, FavOrderLogic.deltaTo(shown, "m1", 2))
+        assertEquals(-1, FavOrderLogic.deltaTo(shown, "m2", 0))
+        assertEquals(0, FavOrderLogic.deltaTo(shown, "m2", 1))
+        assertEquals(0, FavOrderLogic.deltaTo(shown, "x9", 1))
+        assertEquals(0, FavOrderLogic.deltaTo(shown, "m1", 3))
+    }
+
+    @Test fun movingToAPlaceInsertsAndShiftsTheOthers() {
+        val four = listOf("a", "b", "c", "d")
+        val out = FavOrderLogic.move(four, four, "d", FavOrderLogic.deltaTo(four, "d", 1))
+        assertEquals(listOf("a", "d", "b", "c"), out)
+    }
 }

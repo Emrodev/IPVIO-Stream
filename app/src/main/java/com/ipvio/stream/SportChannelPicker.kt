@@ -117,7 +117,7 @@ internal fun ChannelPicker(g: SportData.Game, live: List<Item>, onClose: () -> U
 
 /** One channel: logo, name and category, the running show with time and progress, the next one; a tick when it is chosen. */
 @Composable
-private fun PickRow(c: Item, chosen: Boolean, nowSec: Long, onClick: () -> Unit) {
+internal fun PickRow(c: Item, chosen: Boolean, nowSec: Long, onClick: () -> Unit) {
     val epg = remember(c.id, Xmltv.channelCount, nowSec / 60) { Xmltv.forItem(c) }
     val now = epg.firstOrNull { it.start <= nowSec && it.end > nowSec }
     val next = epg.firstOrNull { it.start >= (now?.end ?: nowSec) }

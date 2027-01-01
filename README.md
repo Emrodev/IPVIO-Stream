@@ -111,7 +111,7 @@ Say the title instead of typing it with the remote.
 
 ### Your favourites in your order
 
-Sort your favourite channels, movies and series by hand: press the menu key (or hold OK) and choose *Move up*, *Move down* or *Move to top*. The order also decides the zapping order in Live TV.
+Sort your favourite channels, movies and series by hand: press the menu key (or hold OK) and choose *Move up*, *Move down*, *Move to top* or *Move to position …* (a list of all places). The order also decides the zapping order in Live TV.
 
 ### Automatic genres
 
@@ -149,7 +149,7 @@ Ukrainian is almost complete: a few texts still show English. Some newer texts a
 ### Lists and cards
 
 - **Long OK** (hold about 0.35 s) or the **menu key** on a card opens a menu. A short OK still opens the title or channel.
-- On **favourites**, the menu holds Move up, Move down and Move to top. In the Favourites tab it also holds *Remove from favourites*. Fire TV remotes have no menu key: use long OK there.
+- On **favourites**, the menu holds Move up, Move down, Move to top and Move to position. In the Favourites tab it also holds *Remove from favourites*. Fire TV remotes have no menu key: use long OK there.
 - Long OK on a series page marks an episode as seen.
 
 ### Movies and series (playing a title)
@@ -230,7 +230,7 @@ The app ships **without any API keys**. You can add your own free keys under **S
 2. Open **Preferences > API** and create a key.
 3. Copy the key.
 
-In the app, paste it under *Settings > API keys > MDBList (more ratings)* and press **Save MDBList key**. The detail page then also shows Metacritic, Letterboxd and Trakt ratings. Without a key nothing changes.
+In the app, paste it under *Settings > API keys > MDBList (more ratings)* and press **Save MDBList key**. The detail page then also shows Metacritic, Letterboxd and Trakt ratings, and an open Movies or Series list can be sorted and filtered by a platform ("Rating from"). Without a key nothing changes.
 
 Under *Settings > API keys > MDBList lists* you can add up to 10 public MDBList lists, by address or by number. Each list appears under Movies and Series as a category "MDBList · name" with the titles that are in your playlist, refreshed once a day or with "Refresh lists now". The free MDBList account has a daily request limit; the app keeps results in a cache to stay within it.
 
@@ -245,6 +245,7 @@ Under *Settings > API keys > MDBList lists* you can add up to 10 public MDBList 
 
 ## Privacy and security
 
+- **Platform ratings:** when you sort or filter a list by a platform in "Rating from", the TMDB or IMDb IDs of the titles in that list are sent to MDBList (only with your MDBList key).
 - **API keys** are stored only on the device. The MDBList key is encrypted on the device and is not part of backups.
 - **MDBList** (optional): with a key, the app sends title IDs and list addresses to api.mdblist.com to get ratings and list items. Without a key nothing is sent.
 - **Xtream backup servers** receive the login of their playlist. Add only addresses you trust.

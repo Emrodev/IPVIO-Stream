@@ -72,6 +72,7 @@ object MdbListApi {
         prefs(c).edit().remove(KEY).commit()
         key = null; hasKey = false; inited = true; pausedUntil = 0L
         clearCache(c)
+        PlatformRatings.clear(c)   // T-771
         MdbListLists.clearAll(c)
     }
 
@@ -140,6 +141,7 @@ object MdbListApi {
                 Diag.note("MDBList: HTTP $code, no ratings")
                 if (MdbListLogic.pausesAll(outcome)) pausedUntil = now + MdbListLogic.NEGATIVE_MS
             }
+            if (parsed != null) PlatformRatings.noted(c, isTv, tmdbId, imdbId, body)   // T-771: also counts for the lists
             // Success for 7 days, failure only as a short negative entry (1 hour)
             val entry = MdbListLogic.CacheEntry(now, parsed != null, parsed.orEmpty())
             mem[name] = entry

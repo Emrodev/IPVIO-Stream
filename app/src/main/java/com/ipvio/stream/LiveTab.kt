@@ -338,6 +338,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     val firstChan = remember { FocusRequester() }
     // Back from the player: the last watched channel gets the focus (not the sidebar)
     val chanState = remember { LazyListState() }
+    if (sel == FAV_CAT) FollowMovedRow(list, chanState)   // T-766
     val restoreReq = remember { FocusRequester() }
     // Up/Down wrap-around at the ends of the channel list (#107): last row requester and the focused row index
     val lastChan = remember { FocusRequester() }
@@ -1167,7 +1168,9 @@ fun ChannelMenu(item: Item, inList: ChList?, onNewList: (() -> Unit)?, variants:
     if (choices.size > 1) for (v in choices) acts.add(Triple(Lang.tr("Qualität") + ": " + (v.quality ?: v.title), AIcon.Play) { onVariant(v) })
     acts.add(Triple(if (Library.isFav(item.id)) "Aus Favoriten entfernen" else "Zu Favoriten", AIcon.Star) { toggleFavKeepingCursor(Library.isFav(item.id), beforeUnfav) { Library.toggleFav(ctx, item.id) } })
     // In the favorites category of the Live tab: move the channel (favShown = the favorites on screen)
-    if (favShown != null) acts.addAll(favMoveActions(ctx, item, favShown))
+    var placing by remember { mutableStateOf(false) }
+    if (placing && favShown != null) { FavPlaceMenu(item, favShown, onClose); return }
+    if (favShown != null) acts.addAll(favMoveActions(ctx, item, favShown) { placing = true })
     if (inList != null) {
         acts.add(Triple("Nach oben", AIcon.Up) { ChannelLists.move(ctx, inList.id, item.id, -1) })
         acts.add(Triple("Nach unten", AIcon.Down) { ChannelLists.move(ctx, inList.id, item.id, 1) })
@@ -1208,7 +1211,7 @@ fun ChannelMenu(item: Item, inList: ChList?, onNewList: (() -> Unit)?, variants:
     acts.add(Triple("Eigenes Logo …", AIcon.Edit) { ChannelLogos.asking = (listOf(item) + variants).distinctBy { it.id } })
     // T-636: from any row; last, so the other entries keep their place
     if (onSearch != null) acts.add(Triple("Sender suchen", AIcon.Search, onSearch))
-    OptionPopup(acts.map { it.first }, -1, onClose, acts.map { it.second }) { i -> onClose(); acts[i].third() }
+    OptionPopup(acts.map { it.first }, -1, onClose, acts.map { it.second }) { i -> if (acts[i].first != FAV_PLACE) onClose(); acts[i].third() }
 }
 
 /**

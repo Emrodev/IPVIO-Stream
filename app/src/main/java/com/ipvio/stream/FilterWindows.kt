@@ -33,7 +33,7 @@ import kotlinx.coroutines.delay
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FilterWindow(title: String, hits: Int?, onReset: () -> Unit, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun FilterWindow(title: String, hits: Int?, onReset: () -> Unit, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     AppDialog(onDismissRequest = onDismiss, dim = QuickPanelLogic.DIM) {
         WindowCard(560.dp, scroll = true, gap = 10.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {

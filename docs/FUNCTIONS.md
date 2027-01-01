@@ -96,6 +96,7 @@ Order, visibility and position: **Settings > Menu**. At the top right: quick set
 | Jump to episode | Long series | – | – |
 | Cast, director, their titles in your playlist | Page of the title | – | TMDB key |
 | Trailer in the app or on YouTube | **Trailer** | – | TMDB or provider data |
+| Language of trailers | **Settings > General** | app language | TMDB key |
 | Trailers start by themselves | **Settings > General** | on | TMDB key, not on phones |
 | Similar titles | Bottom of the page | – | TMDB key |
 | New episodes notice | Bell | – | – |
@@ -252,6 +253,7 @@ Everything is optional. Without keys the app shows what your provider sends.
 | Start page | same page | **Home** | – |
 | Play last channel on start, resume last title | same page | off | – |
 | Confirm exit | same page | on | – |
+| Exit app (button that closes the app) | same page | – | – |
 | Keep the screen awake while browsing | same page | on | – |
 | Device performance | same page | **Automatic** | Plain look by itself on devices with about 1.5 GB memory or less |
 | DNS server | same page | **System default** | Not for the video stream |
