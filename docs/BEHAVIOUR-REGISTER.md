@@ -7843,31 +7843,36 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-755-search.md`.
 - Status: JVM `SportSearchLogicTest`, `DictT755Test`, `SportFrameLogicTest`; key runs and pictures with Robolectric (TV, phone, tablet); **not device tested**.
 
-### B-1177 Ask IPVIO: questions about the app answered from the guides (T-760b)
+### B-1177 Ask Vio: questions about the app answered from the guides (T-760b)
 
-- Expected: the first entry of Settings > Help is "Ask IPVIO", above the QR code to all guides, which stays as it was. There is no entry in the main menu. The settings search finds it ("Ask IPVIO", "question") and opens it directly. On TV the cursor starts on the field. "Done" on the keyboard, "Find answer" and a spoken question search; "Speak question" is there only where the device has speech input.
+- Expected: the first entry of Settings > Help is "Ask Vio", above the QR code to all guides, which stays as it was. There is no entry in the main menu. Until the first question the page greets: "Hi, I'm Vio. What can I help you with?". The name Vio is the same in every language (constant `VIO`). The settings search finds the page ("Ask Vio", "Ask IPVIO", "question") and opens it directly. On TV the cursor starts on the field. "Done" on the keyboard, "Find answer" and a spoken question search; "Speak question" is there only where the device has speech input.
 - The best section is shown as plain text (title, name of the guide, text; no markup of the website) with the QR code to that guide, on touch the button "Open full guide". Up to two other sections stand below it, OK shows them instead. On TV the cursor goes to the answer and moves through a long text with Up and Down.
-- No match: "Nothing found about that.", a tip and the QR code to all guides. Without an AI key nothing is sent in any case and it works in flight mode; with one see B-1178.
+- No match: "I found nothing about that.", a tip and the QR code to all guides. Without an AI key nothing is sent in any case and it works in flight mode; with one see B-1178.
 - In Bosnian, Croatian, Serbian, Chinese, Hebrew and Ukrainian the page says that the guides are in English and asks for an English question.
-- Back and the arrow at the top lead from "Ask IPVIO" to Help with the cursor on its entry, then to the overview.
+- Back and the arrow at the top lead from "Ask Vio" to Help with the cursor on its entry, then to the overview.
 - The guides are read only while the page is open, never at app start.
 - Marker: `ListButton(ASK_TITLE, Modifier.fillMaxWidth().padding(horizontal = ASK_ZOOM_ROOM).focusRequester(entry)) { show(true) }` in `app/src/main/java/com/ipvio/stream/HelpUi.kt`
 - Marker: `BackHandler(AskNav.open) { show(false) }` in `app/src/main/java/com/ipvio/stream/HelpUi.kt`
+- Marker: `internal const val VIO` in `app/src/main/java/com/ipvio/stream/DictT760.kt`
+- Marker: `if (result == null) Text(ASK_HELLO,` in `app/src/main/java/com/ipvio/stream/AskUi.kt`
 - Marker: `SettingHit(ASK_TITLE, SettingsNav.HELP, ASK_WORDS, AskNav.ROW)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `r.hits.isEmpty() -> AskNothing(ctx, answer)` in `app/src/main/java/com/ipvio/stream/AskUi.kt`
 - Marker: `Hint(if (GuideLogic.langFor(app) == app) ASK_INTRO else if (service == null) ASK_ENGLISH else ASK_AI_ENGLISH)` in `app/src/main/java/com/ipvio/stream/AskUi.kt`
 - Test steps (**not device tested**): "Device steps T-760b" in `docs/tasks/T-760-ask-ipvio.md`.
 - Status: not device tested. JVM `GuideLogicTest`, `DictT760Test`.
 
-### B-1178 Ask IPVIO: answers of an AI service with the user's own key (T-760d)
+### B-1178 Ask Vio: answers of an AI service with the user's own key (T-760d)
 
-- Expected: Settings > API keys has the tab "Ask IPVIO": "AI service" (Gemini, Claude or Groq), then one box per service with key, model and what its terms say. An empty model field uses the model named in it. The first key chooses its service; further keys do not change the choice. "Save and check" stores what was typed and asks a short test question: on this tab to every service with a key, on the other tabs only to a service whose key or model was changed. The red X deletes one key after a question, "Remove keys" deletes all.
+- Expected: Settings > API keys has the tab "Ask Vio": "AI service" (Gemini, Claude or Groq), then one box per service with key, model and what its terms say. An empty model field uses the model named in it. The first key chooses its service; further keys do not change the choice. "Save and check" stores what was typed and asks a short test question: on this tab to every service with a key, on the other tabs only to a service whose key or model was changed. The red X deletes one key after a question, "Remove keys" deletes all.
 - On a device without a keystore nothing is stored, and the tab, the box of "Enter on phone" and, with the phone remote, a short message say so.
 - The phone page "API keys" has a field per AI service behind the same code. AI keys go to `ipvio_askai` only, never to `ipvio_keys`, a backup or a sync.
-- "Ask IPVIO" with a key: the found section appears at once. Before the first question to a service a window says what is sent; "Do not send" sends nothing, and the window comes again with the next question. After "Send question" the box "Answer from ..." stands above the section, the cursor is on it and stays there when the answer arrives. One question is one request; the same question is not sent twice while it waits. No section found: nothing is sent.
+- "Ask Vio" with a key: the found section appears at once. Before the first question to a service a window says what is sent; "Do not send" sends nothing, and the window comes again with the next question. After "Send question" the box "Answer from ..." stands above the section, the cursor is on it and stays there when the answer arrives. One question is one request; the same question is not sent twice while it waits. No section found: nothing is sent.
 - The answer is plain text with the note that an AI wrote it and can be wrong. The section stays below it, the others under "The AI also read these sections:". Every failure says why, and the section stays.
 - Without a key, or with a chosen service that has none, the page is the one of B-1177.
+- The conditions of Gemini (EEA, Switzerland and UK: a Google project with billing; from 18 years on; the app cannot check it) stand in the warning colour at its key field on the TV and above its field on the phone page, before a key can be saved.
 - `AskAiLogic.GEMINI_OFFERED` = false hides Gemini in the settings, their search and on the phone page; a chosen Gemini then does not answer, and no other service takes its place.
+- Marker: `AskAiTexts.help(s), notice = AskAiTexts.notice(s),` in `app/src/main/java/com/ipvio/stream/AskAiKeys.kt`
+- Marker: `AskAiTexts.notice(it)?.let` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
 - Marker: `const val GEMINI_OFFERED` in `app/src/main/java/com/ipvio/stream/AskAiLogic.kt`
 - Marker: `val service: AskAiLogic.Service? get() = AskAiLogic.active(chosen)` in `app/src/main/java/com/ipvio/stream/AskAi.kt`
 - Marker: `if (tab == 3) AskAiKeysTab(ctx, ai, { ask(it) }, fieldFocus)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`

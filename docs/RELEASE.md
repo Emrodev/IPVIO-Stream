@@ -50,7 +50,7 @@ Run `/pre-release-check` in Claude Code, or `python3 .claude/scripts/pre-release
 
 ### Guides inside the app (run before every release)
 
-"Ask IPVIO" (T-760b) answers from a copy of the website guides in `app/src/main/assets/guide/`. Update the copy after the guides of the release are final:
+"Ask Vio" (T-760b) answers from a copy of the website guides in `app/src/main/assets/guide/`. Update the copy after the guides of the release are final:
 
 1. `git fetch origin gh-pages`, then `.claude/scripts/guide-sync.py --check`. Exit code 1 means that the copy is old.
 2. `.claude/scripts/guide-sync.py` copies the ten files. If the guides of the release are still on another branch, name it: `--ref origin/<branch>`. Never edit the copy by hand.

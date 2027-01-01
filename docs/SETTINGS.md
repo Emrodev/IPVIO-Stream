@@ -17,7 +17,7 @@ All settings are on the **Settings** tab of the sidebar. They are grouped into t
 | Live TV & guide | TV guide source, channel lists, reminders, rewind live TV (on-device buffer), recordings and their storage |
 | Playlists | Add, edit, remove playlists, show several at the same time (playlist button per section), language filter, refresh interval or fixed time |
 | Profiles | Per-person history, favourites and parental controls |
-| API keys | Your own TMDB, OMDb, subtitle and MDBList keys and the AI service for "Ask IPVIO", with a connection test; a red X behind a stored key deletes it after a question |
+| API keys | Your own TMDB, OMDb, subtitle and MDBList keys and the AI service for "Ask Vio", with a connection test; a red X behind a stored key deletes it after a question |
 | Parental controls | PIN, hide adult content |
 | Memory | Cache, history, resume points; one row leads to Downloads |
 | Downloads | Download location, delete automatically, only on Wi-Fi, the list of downloads (also reached with **Settings** on the Downloads page of the menu) |
@@ -28,15 +28,15 @@ All settings are on the **Settings** tab of the sidebar. They are grouped into t
 | Sports Hub | Sports, competitions, alerts, tabs |
 | Simple Mode | Very simple screen with large tiles, optional PIN when leaving |
 | Customize home | Start page style, card size and pictures, rows and widgets, with a live preview |
-| Help | Small button on the overview: "Ask IPVIO", a question about the app answered from the guides without internet, with your own key also by an AI service (T-760); below it the QR code and address of the help website with all guides (T-481) |
+| Help | Small button on the overview: "Ask Vio", a question about the app answered from the guides without internet, with your own key also by an AI service (T-760); below it the QR code and address of the help website with all guides (T-481) |
 | Diagnostics | Status and troubleshooting information |
 | About | Version and sources; one row leads to Updates |
 
 ## API keys
 Step-by-step instructions for the free TMDB and OMDb keys are in the [README](../README.md#your-own-api-keys-optional). Enter them under *Settings > API keys* and press **Save and check**. Without keys the app uses the information of your Xtream provider.
 
-### AI answers for "Ask IPVIO" (optional)
-*Settings > API keys > Ask IPVIO* (T-760d). Without a key "Ask IPVIO" shows the guides only.
+### AI answers for "Ask Vio" (optional)
+*Settings > API keys > Ask Vio* (T-760d). Without a key "Ask Vio" shows the guides only.
 
 | Setting | What it does |
 |---|---|
@@ -44,7 +44,7 @@ Step-by-step instructions for the free TMDB and OMDb keys are in the [README](..
 | Key | One per service, stored encrypted on this device only and in no backup. A device without secure storage does not store it and says so |
 | Model | Empty = the model named in the field. Enter another model of the service if it is switched off or you prefer one |
 
-**Save and check** sends each service with a key a short test question, which counts against your limit. The services describe their interfaces as not meant for consumers; read their terms. Gemini and Groq are for people from 18 years on. Gemini in the European Economic Area, Switzerland and the United Kingdom: only with a key of a project with billing switched on. This is not legal advice. What is sent: [PRIVACY.md](PRIVACY.md#answers-from-an-ai-service-optional).
+**Save and check** sends each service with a key a short test question, which counts against your limit. The services describe their interfaces as not meant for consumers; read their terms. Gemini and Groq are for people from 18 years on. Gemini in the European Economic Area, Switzerland and the United Kingdom: only with a key of a Google project with billing switched on; the app cannot check this. This is not legal advice. What is sent: [PRIVACY.md](PRIVACY.md#answers-from-an-ai-service-optional).
 
 ## Device performance
 *Settings > General > Device performance* (T-070). **Automatic** (default) uses the plain version by itself on devices with

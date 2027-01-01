@@ -14,7 +14,7 @@ It has no accounts and no backend of its own. It does open network connections i
 - **Local Wi-Fi:** the phone-remote pages and the Wi-Fi transfer. The TV app runs a small HTTP server on ports 8765–8775 (`PhoneImport.kt:195`).
 - **Playlist providers entered by the user:** Xtream Codes, M3U (URL or file) and Stalker/Ministra portals.
 - **Optional metadata services with user-supplied keys:** TMDB and OMDb. TheIntroDB needs no key.
-- **Optional AI services with a user-supplied key (T-760c):** Gemini, Claude or Groq. Used by "Ask IPVIO" only, one request per question (T-760d).
+- **Optional AI services with a user-supplied key (T-760c):** Gemini, Claude or Groq. Used by "Ask Vio" only, one request per question (T-760d).
 - **GitHub Releases:** in-app update check and download.
 
 ## 2. Reporting
@@ -125,7 +125,7 @@ ClearKey keys come from the playlist and are stored in plain text on the device,
 logged, not shown, and not part of backups or sync. A ClearKey license server named by a playlist gets a request with the key IDs and
 the headers the playlist gives for it; playlist input is untrusted, only `http` and `https` addresses are accepted.
 
-## AI services of "Ask IPVIO" (T-760c, T-760d)
+## AI services of "Ask Vio" (T-760c, T-760d)
 
 `AskAi.kt` (storage, sending), `AskAiLogic.kt` (rules), `AskUi.kt` (page), `AskAiKeys.kt` (settings). No live call and no device test so far.
 

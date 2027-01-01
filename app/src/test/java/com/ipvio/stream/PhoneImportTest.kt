@@ -250,6 +250,8 @@ class PhoneImportTest {
     @Test fun keysPage_hasAFieldPerOfferedAiService() {
         fun fields(ai: List<AskAiLogic.Service>) = PhoneImportLogic.keysPage(0, "1234", ai).let { p -> AskAiLogic.Service.entries.filter { p.contains("name=\"${it.id}\"") } }
         assertEquals(AskAiLogic.Service.entries.toList(), fields(AskAiLogic.offered(gemini = true)))
+        val with = PhoneImportLogic.keysPage(0, "1234", AskAiLogic.offered(gemini = true))
+        assertTrue("the conditions stand before the field", with.indexOf(AI_GEMINI_NOTICE) in 0 until with.indexOf("name=\"gemini\""))
         val without = PhoneImportLogic.keysPage(0, "1234", AskAiLogic.offered(gemini = false))
         assertFalse(without.contains("gemini", ignoreCase = true))
         assertTrue(without.contains(AI_HELP_GROQ))

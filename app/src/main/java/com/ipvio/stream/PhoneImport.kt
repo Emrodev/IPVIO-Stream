@@ -190,7 +190,7 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
         fun t(a: String, b: String) = tr(li, a, b)
         val verified = code.filter { it.isDigit() }.take(6)
         val aiFields = if (ai.isEmpty()) "" else "<h1>" + tr(li, AI_TITLE) + "</h1>\n<p>" + tr(li, AI_TERMS) + "</p>\n" + ai.joinToString("") {
-            "<h2>" + it.label + "</h2><p>" + tr(li, AskAiTexts.help(it)) + "</p><input name=\"" + it.id + "\" placeholder=\"" +
+            "<h2>" + it.label + "</h2>" + (AskAiTexts.notice(it)?.let { n -> "<p style=\"border-left:4px solid #F59E0B;padding-left:10px;font-weight:700\">" + tr(li, n) + "</p>" } ?: "") + "<p>" + tr(li, AskAiTexts.help(it)) + "</p><input name=\"" + it.id + "\" placeholder=\"" +
                 tr(li, AI_KEY).replace("{0}", it.label) + "\" autocapitalize=\"off\" autocomplete=\"off\" spellcheck=\"false\">\n"
         }
         return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IPVIO Stream</title><style>$CSS</style></head><body>

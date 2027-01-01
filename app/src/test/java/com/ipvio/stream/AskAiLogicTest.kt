@@ -93,6 +93,8 @@ class AskAiLogicTest {
     @Test fun language_onlyAppLanguagesGetIntoTheRequest() {
         for (l in I18nCore.CODES) assertEquals(l, l == "en", AskAiLogic.instructions(l).contains("Answer in English"))
         assertEquals(AskAiLogic.instructions("en"), AskAiLogic.instructions("http://private.example"))
+        // it has a name, but is no person
+        assertTrue(AskAiLogic.instructions("en").let { it.contains("You are $VIO,") && it.contains("You are an AI. Never claim or suggest that you are a person.") })
     }
 
     @Test fun textForm_ofARequest_showsNoKeyAndNoQuestion() {

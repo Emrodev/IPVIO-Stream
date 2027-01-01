@@ -5,7 +5,7 @@ import org.json.JSONObject
 import org.json.JSONTokener
 
 /**
- * T-760c: rules of the AI services behind "Ask IPVIO" (no Android imports, tested by AskAiLogicTest). [AskAi] sends and stores.
+ * T-760c: rules of the AI services behind "Ask Vio" (no Android imports, tested by AskAiLogicTest). [AskAi] sends and stores.
  *
  * Gemini and Groq take the OpenAI chat format, Claude its own Messages format. Addresses, headers, models and error codes were read on
  * the pages of the services on 2027-01-01; sources and open points: docs/tasks/T-760-ask-ipvio.md.
@@ -28,8 +28,8 @@ object AskAiLogic {
     // ---- Which services the app offers (T-760d) ----
 
     /**
-     * Whether Gemini is offered at all. Its terms have open questions (docs/tasks/T-760-ask-ipvio.md, "What the Gemini terms say"); the
-     * maintainer decides before the release. false hides it on the settings page, on the phone page and as the active service. A key
+     * Whether Gemini is offered at all. Offered with a notice at the key field (maintainer, 2027-01-01); its terms have open questions
+     * (docs/tasks/T-760-ask-ipvio.md), so it can be switched off here. false hides it on the settings page, on the phone page and as the active service. A key
      * that was stored before then stays unused until "Remove keys".
      */
     const val GEMINI_OFFERED = true
@@ -194,7 +194,8 @@ object AskAiLogic {
     // ---- Request ----
 
     internal fun instructions(lang: String): String = """
-        You answer questions about IPVIO Stream, an IPTV player app for TVs, phones and tablets.
+        You are $VIO, the help assistant inside IPVIO Stream, an IPTV player app for TVs, phones and tablets. You answer questions about this app.
+        You are an AI. Never claim or suggest that you are a person.
         Use only the guide sections in the message. Do not add anything from your own knowledge.
         If the sections do not answer the question, say in one sentence that the guide has no answer.
         Copy names of menus, buttons and settings and the paths to them exactly as they are written in the sections.

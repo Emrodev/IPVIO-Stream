@@ -1,6 +1,6 @@
 # T-760 – Ask IPVIO: questions answered inside the app
 
-Working title "Ask IPVIO". 
+Working title "Ask IPVIO"; on screen "Ask Vio" since the decision below. 
 
 ## Goal
 
@@ -184,6 +184,25 @@ The German guide and the German test questions may be in the repository (excepti
 4. The six languages without guides. Recommendation: show English and say so; with a key the AI answers in the app language.
 5. Keep the key out of the backup. Recommendation: yes, as with MDBList; it has to be entered again on a new device.
 
+### Name of the helper (2027-01-01)
+
+Passed on by the session that coordinates T-760: the helper is called **"Vio"**. The page is "Ask Vio", in every app language with the name untranslated.
+
+- It greets on the empty page and speaks in the first person when it finds nothing or gets no answer. Calm tone, no jokes in error messages.
+- The trademark check is open, so the name stands in one constant (`VIO` in `DictT760.kt`); documents quote it as text. Files, classes, stored names and this
+  file keep their names. The settings search still finds "Ask IPVIO".
+- The AI is told its name and that it must never claim to be a person.
+- No picture of a character: that needs a design decision of its own.
+
+### Gemini in the release (2027-01-01)
+
+Passed on by the session that coordinates T-760: **Gemini is offered in the release, with a notice.** `AskAiLogic.GEMINI_OFFERED` stays `true`; constant and tests for
+both states stay, so that it can be switched off quickly. The notice stands out before a Gemini key is saved, on the TV and on the phone page: in the EEA,
+Switzerland and the UK only with a key of a Google project with billing switched on, from 18 years on. It says that the app cannot check this.
+
+**Still open:** Google's terms do not name the case of an app in which users bring their own key, and they exclude apps that are likely to be used by people
+under 18. The notice does not settle either point.
+
 ## Acceptance criteria
 
 1. A list of at least 50 real questions (from issues and task files, in at least English, German and Turkish, with everyday wording) is a
@@ -228,29 +247,29 @@ The German guide and the German test questions may be in the repository (excepti
 
 ### Device steps T-760b
 
-1. Settings > Help: the first entry is "Ask IPVIO", below it the QR code as before. OK opens the page, the cursor is on the field.
+1. Settings > Help: the first entry is "Ask Vio", below it the QR code as before. OK opens the page, the cursor is on the field.
 2. Type "How do I record a show" and press "Done" on the keyboard: the answer appears, the cursor stands on it. The text has no brackets, stars or links.
 3. Scan the QR code beside it: the matching guide opens on the phone.
 4. Press Down through the answer to the buttons below, OK on one: the other section is shown and the cursor is on it.
-5. Ask for something else ("pizza"): "Nothing found about that." and the QR code to all guides.
-6. Back: Help with the cursor on "Ask IPVIO". Back again: the overview. The same with the arrow at the top.
+5. Ask for something else ("pizza"): "I found nothing about that." and the QR code to all guides.
+6. Back: Help with the cursor on "Ask Vio". Back again: the overview. The same with the arrow at the top.
 7. Flight mode or network unplugged: steps 2 and 5 work the same.
 8. App language Hebrew or Ukrainian: the page says that the guides are in English; an English question works, the English text reads from the left.
 9. Google TV: "Speak question" opens the speech input and searches by itself. Fire TV: the button is not there.
 10. Phone page > keyboard: text typed on the phone arrives in the field, "Done" searches.
 11. Phone and tablet, upright and across: nothing is cut off, "Open full guide" opens the browser.
 12. Settings > Design and color > text size at the largest: nothing is cut off. Focus looks "Accent colour" and "Outline only": the cursor is always visible.
-13. Settings search "ask": "Ask IPVIO" opens the page directly.
+13. Settings search "ask": "Ask Vio" opens the page directly.
 14. Weak stick: the answer comes without a noticeable wait; the start of the app is as fast as before.
 
 ## T-760d as built (2027-01-01)
 
-- Settings > API keys has a fourth tab "Ask IPVIO": choice of the service, then a box per service with key, model and notice. The common button "Save and
+- Settings > API keys has a fourth tab "Ask Vio": choice of the service, then a box per service with key, model and notice. The common button "Save and
   check" is the test button, as for the other services. A test is a real request, so the other tabs test only an AI service that was changed.
 - The chosen service is the only one that answers. If its key is deleted, the page is without AI until another service is chosen; a key that is stored
   while the chosen service has none chooses its own service.
 - New names in `ipvio_askai`: `notice_<service>` = the user agreed to what is sent. It goes with the key.
-- "Ask IPVIO": section at once, then the window before the first question, then the box of the answer above the section. All found sections (up to three) are
+- "Ask Vio": section at once, then the window before the first question, then the box of the answer above the section. All found sections (up to three) are
   sent, each with the name of its guide.
 - Gemini: one constant, `AskAiLogic.GEMINI_OFFERED` (now `true`). `false` hides it in settings, settings search and phone page and stops it as the active service.
 - New files: `AskAiKeys.kt`, `AskPageLogic.kt`, `DictT760d.kt`, tests, `docs/redesign/tools/AskAiShotTest.kt.txt`. Changed beside the plan: `Config.kt` (keys from
@@ -261,8 +280,8 @@ The German guide and the German test questions may be in the repository (excepti
 
 Use a key of your own account and never post it anywhere.
 
-1. No key stored: Settings > Help > Ask IPVIO looks and works as in "Device steps T-760b"; no window, no mention of AI.
-2. Settings > API keys > "Ask IPVIO": the notices can be read. Type a key for one service, "Save and check": "Key valid" below it, and "AI service" names it.
+1. No key stored: Settings > Help > Ask Vio looks and works as in "Device steps T-760b"; no window, no mention of AI.
+2. Settings > API keys > "Ask Vio": the notices can be read. Type a key for one service, "Save and check": "Key valid" below it, and "AI service" names it.
 3. Change one letter of the key, "Save and check": "... rejected the key". Enter the right key again.
 4. Type a model that does not exist, "Save and check": "... does not know the model". Empty the field, check again: valid.
 5. Steps 2 to 4 with each of the three services. Choose each one under "AI service" and ask a question.
@@ -270,7 +289,7 @@ Use a key of your own account and never post it anywhere.
    Ask again, "Send question": "... is answering" with the cursor on it, then the answer in the app language. Ask again: no window.
 7. Down through answer, section and the buttons below; OK on one shows that section, the answer stays.
 8. Network unplugged: "... cannot be reached" and the section. The same with the VPN kill switch on and the VPN off.
-9. Ask for "pizza": "Nothing found about that.", no answer box.
+9. Ask for "pizza": "I found nothing about that.", no answer box.
 10. Phone page > Setup > API keys (code): send a key for an AI service; it is on the TV page. "Enter on phone" on the TV page does the same. An empty field keeps the key.
 11. Red X: question with the cursor on "Cancel"; after "Delete" the field is empty and the cursor on it. "Remove keys" removes all.
 12. Create a backup and open the file: neither the key nor "askai" is in it. Restore it: the keys on the device are unchanged. Diagnostics report: no key, no question.
@@ -283,8 +302,8 @@ Use a key of your own account and never post it anywhere.
 
 ### T-760d (2027-01-01)
 
-- `testDebugUnitTest`: 5,679 tests, 0 failed, 3 skipped; `assembleDebug` built. The tests of this task also ran with `GEMINI_OFFERED = false`: 0 failed.
-- `behaviour-check.sh` 2,770 markers, 0 missing; `ui-check.sh` nothing over the baseline; `focus-check.py` and `untranslated-check.py` no finding;
+- `testDebugUnitTest` (with the name Vio and the Gemini notice): 5,681 tests, 0 failed, 3 skipped; `assembleDebug` built. The tests of this task also ran with `GEMINI_OFFERED = false`: 0 failed.
+- `behaviour-check.sh` 2,774 markers, 0 missing; `ui-check.sh` nothing over the baseline; `focus-check.py` and `untranslated-check.py` no finding;
   `protected-check.sh origin/dev` only the new name `ipvio_askai`; `english-check.sh` against T-760b: nothing in texts or comments, 2 code lines with existing keys.
 - Pictures and key runs of the real app code (`AskAiShotTest`, service and keystore are stand-ins): TV with waiting, answer, way down, notice with both answers,
   rejected key, keys page with test and delete question, no keystore on a weak device, largest text size; phone upright (Hebrew, English) and across. They also

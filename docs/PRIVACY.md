@@ -45,13 +45,13 @@ Only when you sign in (*Settings > Playlists > Own servers*). The app talks to t
 
 Only when you set it up (*Settings > Live TV > Network folder (WebDAV)*). The app sends your recordings, their file names and your login to the server you enter. The password is stored encrypted and is in no backup. With `http` the transfer is not encrypted.
 
-## Ask IPVIO
+## Ask Vio
 
-*Settings > Help > Ask IPVIO* searches the guides that are part of the app. Without an AI key your question is not sent anywhere, not stored and not logged. If you use speech input, the speech service of your device turns your voice into text; what it does with the recording is up to its provider, as with the voice search.
+*Settings > Help > Ask Vio* searches the guides that are part of the app. Without an AI key your question is not sent anywhere, not stored and not logged. If you use speech input, the speech service of your device turns your voice into text; what it does with the recording is up to its provider, as with the voice search.
 
 ### Answers from an AI service (optional)
 
-Off until you enter your own key for **Gemini** (Google), **Claude** (Anthropic) or **Groq** under *Settings > API keys > Ask IPVIO*. Before the first question to a service the app says what is sent and asks.
+Off until you enter your own key for **Gemini** (Google), **Claude** (Anthropic) or **Groq** under *Settings > API keys > Ask Vio*. Before the first question to a service the app says what is sent and asks.
 
 - **What is sent, only when you ask:** your question, the sections the app found in its guides, the app language, fixed instructions, your key, and the name and version of the app. The service also sees your device's IP address. If the guides hold nothing about your question, nothing is sent. "Save and check" sends a short fixed test question.
 - **What is not sent:** playlists, logins, channel names from the app, history, device model.

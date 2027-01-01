@@ -1,6 +1,6 @@
 package com.ipvio.stream
 
-/** T-760d: rules of the AI answer on the page "Ask IPVIO" (no Android imports). What is sent and how: [AskAiLogic]. */
+/** T-760d: rules of the AI answer on the page "Ask Vio" (no Android imports). What is sent and how: [AskAiLogic]. */
 internal object AskPageLogic {
     /** The sections found for a question as the AI gets them, best first. */
     fun sections(hits: List<GuideSection>): List<AskAiLogic.Section> =

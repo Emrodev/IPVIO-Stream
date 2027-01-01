@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-760d: texts of the AI answers in "Ask IPVIO". */
+/** T-760d: texts of the AI answers in "Ask Vio". */
 class DictT760dTest {
     private val rows = DictT760d.lineSequence().filter { it.isNotBlank() }.map { it.split("¦") }.toList()
     private val holes = Regex("""\{\d}""")
@@ -23,7 +23,7 @@ class DictT760dTest {
             ASK_AI_FAILED, ASK_AI_BELOW, ASK_AI_USED
         )
         val settings = listOf(AI_TITLE, AI_SERVICE, AI_NO_SERVICE, AI_SERVICE_HELP, AI_NO_KEY, AI_KEY, AI_MODEL, AI_STORED, AI_TERMS, AI_TEST, AI_WORDS, AI_WORDS_GEMINI)
-        val expected = page + AskAiLogic.Error.entries.map { AskAiTexts.error(it) } + settings + AskAiLogic.Service.entries.map { AskAiTexts.help(it) }
+        val expected = page + AskAiLogic.Error.entries.map { AskAiTexts.error(it) } + settings + AskAiLogic.Service.entries.flatMap { listOfNotNull(AskAiTexts.help(it), AskAiTexts.notice(it)) }
         assertEquals(expected.toSet(), rows.map { it[0] }.toSet())
         assertEquals("no row twice", rows.size, rows.map { it[0] }.toSet().size)
     }

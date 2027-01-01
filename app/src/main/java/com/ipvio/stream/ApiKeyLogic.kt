@@ -9,7 +9,7 @@ internal object ApiKeyLogic {
     const val MDB = "mdb"
     val SERVICES = listOf(TMDB, OMDB, OS, SD, MDB)
 
-    /** T-760d: the AI services of "Ask IPVIO" under their [AskAiLogic.Service.id]. Their keys go to [AskAi] only, never into "ipvio_keys". */
+    /** T-760d: the AI services of "Ask Vio" under their [AskAiLogic.Service.id]. Their keys go to [AskAi] only, never into "ipvio_keys". */
     val AI = AskAiLogic.offered().map { it.id }
 
     /** The name shown in the question; names of services are not translated. */

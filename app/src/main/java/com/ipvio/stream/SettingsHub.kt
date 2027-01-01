@@ -424,7 +424,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(18))) {
-                // T-760: "Ask IPVIO" is a page inside Help; the arrow leads back to Help, as the Back key does
+                // T-760: "Ask Vio" is a page inside Help; the arrow leads back to Help, as the Back key does
                 val asking = page == SettingsNav.HELP && AskNav.open
                 SettingsBack(Modifier.focusRequester(backFocus)) { if (asking) AskNav.open = false else go(-1) }
                 // T-440: page title below the hub title size, to leave room for the settings; harden: one line with an ellipsis for long titles
@@ -2250,12 +2250,14 @@ private fun ApiKeysPage(ctx: Context) {
 
 /**
  * One service of the API keys page, one box (T-475, B-596): name, field and result on the left, where to get the key on the
- * right; on a phone held upright below each other. [status] stands under the field it belongs to.
+ * right; on a phone held upright below each other. [notice] = conditions to know before a key is saved, under the name or above the help. [status] stands under the field it belongs to.
  */
 @Composable
-internal fun KeyEntry(title: String, service: String, onDelete: (() -> Unit)?, field: @Composable () -> Unit, help: String, status: @Composable () -> Unit) {
+internal fun KeyEntry(title: String, service: String, onDelete: (() -> Unit)?, field: @Composable () -> Unit, help: String, notice: String? = null, status: @Composable () -> Unit) {
+    val conditions: @Composable () -> Unit = { if (notice != null) Text(notice, color = DS.Warning, fontSize = DS.TextHint, lineHeight = settingsMetrics().hintLine.sp) }
     val input: @Composable () -> Unit = {
         Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        if (Design.narrow) conditions()
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.weight(1f)) { field() }
             if (onDelete != null) DeleteKeyButton(service, onDelete)
@@ -2266,7 +2268,7 @@ internal fun KeyEntry(title: String, service: String, onDelete: (() -> Unit)?, f
         if (Design.narrow) { input(); Hint(help) }
         else Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             Column(Modifier.width(340.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { input() }
-            Box(Modifier.weight(1f)) { Hint(help) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) { conditions(); Hint(help) }
         }
     }
 }

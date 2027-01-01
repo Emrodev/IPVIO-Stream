@@ -414,13 +414,13 @@ Open the game and choose **Assign channel**. ESPN has no streams: the app compar
 | **The list was not found.** | The list is private or deleted |
 | **At most 10 lists.** | Remove one first |
 
-### Messages of "Ask IPVIO" with an AI key
+### Messages of "Ask Vio" with an AI key
 
 "…" is the name of the service. The section of the guide stays on the page in every case.
 
 | Message | What to do |
 |---|---|
-| **… rejected the key.** | Enter the key again under **Settings > API keys > Ask IPVIO**, without spaces, or create a new one |
+| **… rejected the key.** | Enter the key again under **Settings > API keys > Ask Vio**, without spaces, or create a new one |
 | **The limit at … is reached.** | Wait a minute or until the next day, or choose another service |
 | **Your account at … needs attention** | Check credit, billing and spending limit in the account on the page of the service |
 | **… does not know the model.** | Empty the model field, then **Save and check** |

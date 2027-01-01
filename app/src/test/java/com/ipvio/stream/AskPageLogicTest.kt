@@ -8,7 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-760d: the AI answer on the page "Ask IPVIO", the choice of the service and the switch for Gemini. */
+/** T-760d: the AI answer on the page "Ask Vio", the choice of the service and the switch for Gemini. */
 class AskPageLogicTest {
     private fun hit(title: String, text: String, page: String = "Recording") = GuideSection(title, text, "rewind-record", page, "en")
 
@@ -118,7 +118,7 @@ class AskPageLogicTest {
     @Test fun theNoticesAtTheKeyFieldsSayWhatTheTermsSay() {
         I18nCore.load(DictT760d)
         fun en(t: String) = I18nCore.translate(t, 1)
-        for (w in listOf("European Economic Area", "Switzerland", "United Kingdom", "billing", "18 years")) assertTrue(w, en(AskAiTexts.help(Service.GEMINI)).contains(w))
+        for (w in listOf("European Economic Area", "Switzerland", "United Kingdom", "Google project", "billing", "18 years", "cannot check")) assertTrue(w, en(AskAiTexts.notice(Service.GEMINI)!!).contains(w))
         assertTrue(en(AskAiTexts.help(Service.GROQ)).contains("18 years"))
         assertTrue(en(AI_TERMS).contains("not meant for consumers") && en(AI_TERMS).contains("not legal advice"))
     }
