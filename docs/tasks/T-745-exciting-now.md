@@ -248,6 +248,8 @@ Every row was read from a live answer. No value is made up. Only the first examp
 Preparation only (31 December 2026): `testDebugUnitTest` 5,397 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean.
 Android Lint not run. The rules of this task are not implemented.
 Step 1, 2027-01-01: `testDebugUnitTest` 5,464 tests, 0 failed, 3 skipped; `assembleDebug`; the check scripts clean. Android Lint not run locally. **Not device tested.**
+Step 1, more sports, 2027-01-01: `testDebugUnitTest` 5,608 tests, 0 failed, 3 skipped; `assembleDebug`; the check scripts clean; key runs and pictures in both views. Android Lint not
+run locally. **Not device tested.**
 
 ## Status
 
