@@ -7634,3 +7634,10 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `.setMediaCodecSelector(VideoDecoderSwitch())` in `app/src/main/java/com/ipvio/stream/SoftAudio.kt`
 - Test steps (device with an FFmpeg H.264 decoder, for example a Raspberry Pi 4): 1. Settings > Player > Source & quality: switch "FFmpeg decoder for H.264 video" on. 2. Start an H.264 channel that showed no picture or stuttered: `adb logcat` shows `allocate(c2.ffmpeg.h264.decoder)` and the picture moves. 3. Switch the option off, start the channel again: the platform's own decoder is used.
 - Status: JVM test `H264DecoderLogicTest`. Steps 1 and 2 on a Raspberry Pi 4 (Android TV); step 3, the preview and the second picture not device tested.
+### B-1167 Transport streams with far apart audio and video timestamps play (T-752)
+
+- Expected: when audio and video of a transport stream are more than 10 s apart from the start of a connection, the track further from the start of the timeline is moved next to the other, using the median gap over 3 s of audio; playback runs at the full frame rate. Samples are held back while this is decided, none are dropped. Streams within 10 s keep their timestamps. Jumps in mid-stream stay with T-268. A line in Settings > Diagnostics names the correction. Lip sync on a repaired stream is approximate (the audio delay setting can fine-tune it).
+- Marker: `class TsClockLogic<T>(` in `app/src/main/java/com/ipvio/stream/TsClockLogic.kt`
+- Marker: `is TsExtractor -> TsAvSyncExtractor(a[i])` in `app/src/main/java/com/ipvio/stream/CuelessMkvExtractor.kt`
+- Test steps: 1. Play a normal transport stream channel: picture and sound as before, `adb logcat -s IPVIO-AVSYNC` stays silent. 2. Play a channel with broken timestamps: one "moved audio by" line, and the picture moves smoothly.
+- Status: JVM test `TsClockLogicTest`. Device tested on a Raspberry Pi 4 (Android TV).

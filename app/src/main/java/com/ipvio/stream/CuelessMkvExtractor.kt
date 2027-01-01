@@ -13,6 +13,7 @@ import androidx.media3.extractor.PositionHolder
 import androidx.media3.extractor.SeekMap
 import androidx.media3.extractor.SeekPoint
 import androidx.media3.extractor.mkv.MatroskaExtractor
+import androidx.media3.extractor.ts.TsExtractor
 import androidx.media3.extractor.text.SubtitleParser
 
 /**
@@ -139,7 +140,7 @@ class CuelessMkvExtractor(private val delegate: Extractor) : Extractor {
             SeekMap.SeekPoints(SeekPoint(timeUs, if (timeUs <= 0) 0L else MkvSeekLogic.estimate(timeUs, durationUs, length)))
     }
 
-    /** Extractors as by default; only Matroska ones get the wrapper. Settings are passed on to the default factory. */
+    /** Extractors as by default; only Matroska ones and transport streams ([TsAvSyncExtractor]) get a wrapper. Settings are passed on to the default factory. */
     class Factory(private val inner: DefaultExtractorsFactory = DefaultExtractorsFactory()) : ExtractorsFactory {
         override fun createExtractors(): Array<Extractor> = wrap(inner.createExtractors())
         override fun createExtractors(uri: Uri, responseHeaders: Map<String, List<String>>): Array<Extractor> =
@@ -157,7 +158,13 @@ class CuelessMkvExtractor(private val delegate: Extractor) : Extractor {
             inner.setParseHagcMetadata(parse); return this
         }
         private fun wrap(a: Array<Extractor>) =
-            Array(a.size) { i -> if (a[i].underlyingImplementation is MatroskaExtractor) CuelessMkvExtractor(a[i]) else a[i] }
+            Array(a.size) { i ->
+                when (a[i].underlyingImplementation) {
+                    is MatroskaExtractor -> CuelessMkvExtractor(a[i])
+                    is TsExtractor -> TsAvSyncExtractor(a[i])
+                    else -> a[i]
+                }
+            }
     }
 
     private companion object {

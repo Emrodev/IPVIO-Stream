@@ -4,6 +4,12 @@
 - Changed files: `H264DecoderLogic.kt`, `DictT751.kt` (new), `VideoDecoderSwitch.kt`, `SoftAudio.kt`, `Playback.kt`, `SettingsExtra.kt`, `SettingsReset.kt`, `Lang.kt`; tests `H264DecoderLogicTest.kt`, `BackupCheckLogicTest.kt`, `SettingsResetCoverageTest.kt`, and the documents.
 - Test results: see `docs/tasks/T-751-ffmpeg-h264-decoder.md`.
 - Open: Preview, second picture and Fire TV not device tested; translations not checked by native speakers.
+## UPDATE 2026-12-31 - T-752, audio and video far apart in transport streams (branch fix/t-752-ts-av-offset)
+
+- Implemented. Pull request into `dev` opened.
+- Changed files: `TsAvSyncExtractor.kt`, `TsClockLogic.kt` (new), `CuelessMkvExtractor.kt`; test `TsClockLogicTest.kt`, and the documents.
+- Test results: see `docs/tasks/T-752-ts-av-offset.md`.
+- Open: Lip sync on a repaired channel is approximate; subtitles when the video is moved, Fire TV and phones not device tested.
 - Next: the maintainer's approval (player core).
 
 ## UPDATE 2026-12-31 - Sports Hub tasks merged into dev (T-742, T-743, T-746, T-747, T-748)
