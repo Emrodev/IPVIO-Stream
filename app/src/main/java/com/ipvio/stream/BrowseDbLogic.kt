@@ -371,13 +371,16 @@ object BrowseDbLogic {
     class Want(
         val sort: Int, val ratingFilter: Boolean, val yearFilter: Boolean, val genre: Boolean, val country: Boolean,
         val lang: Boolean, val source: Boolean, val severalPlaylists: Boolean, val sublist: Boolean, val stalker: Boolean,
-        val hideAdult: Boolean, val hideBroken: Boolean, val ignored: Boolean, val privateWhole: Boolean
+        val hideAdult: Boolean, val hideBroken: Boolean, val ignored: Boolean, val privateWhole: Boolean,
+        /** T-765: the search inside the list. */
+        val search: Boolean = false
     )
 
     fun oldPathReason(w: Want): String? = when {
         orderOf(w.sort) == null -> "sort"
         w.ratingFilter || w.yearFilter || w.genre || w.country -> "filter"
         w.lang -> "language filter"
+        w.search -> "search"
         w.source || w.severalPlaylists -> "several playlists"
         w.sublist -> "sublist"
         w.stalker -> "portal"
@@ -420,7 +423,7 @@ object BrowseDbLogic {
 
     fun needsPass(w: Want): Boolean =
         orderOf(w.sort) == null || w.ratingFilter || w.yearFilter || w.genre || w.country ||
-            w.hideAdult || w.hideBroken || w.ignored || w.privateWhole
+            w.hideAdult || w.hideBroken || w.ignored || w.privateWhole || w.search
 
     /**
      * E15: the language filter: [ids] (selected with the language first in [select]'s preferred languages, so a title with a
