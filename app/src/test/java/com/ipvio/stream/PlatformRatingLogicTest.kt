@@ -93,6 +93,8 @@ class PlatformRatingLogicTest {
         assertNull(one.score(Platform.TRAKT))
         assertFalse(PlatformRatingLogic.Entry(0, got.getValue("m:2")).rated)
         assertNull(PlatformRatingLogic.parseBatch("""{"error":"x"}""", refs(1)))
+        assertNull(PlatformRatingLogic.parseBatch("""[{"id":1}]""", refs(1)))
+        assertEquals(emptyMap<String, List<Int?>>(), PlatformRatingLogic.parseBatch("[]", refs(1)))
     }
 
     @Test fun anAnswerCutToTenIsRecognised() {

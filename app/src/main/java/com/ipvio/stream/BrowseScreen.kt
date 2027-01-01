@@ -753,7 +753,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     val shownPlatform = state.platform
                     val cover = ratingCover
                     if (shownPlatform != null && cover != null) item(key = "rating-cover") {
-                        Text(ratingCoverText(cover.first, cover.second, PlatformRatings.state), color = Muted, fontSize = 15.sp, maxLines = 1)
+                        Text(ratingCoverText(cover.first, cover.second, if (PlatformRatingLogic.asksMdbList(shownPlatform, MdbListApi.hasKey)) PlatformRatings.state else PlatformRatings.State.IDLE), color = Muted, fontSize = 15.sp, maxLines = 1)
                     }
                     item(key = "reset-all") {
                         ActiveChip("Zurücksetzen", close = false) {

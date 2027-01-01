@@ -4530,7 +4530,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-590 Rating filter of the title lists is a selection list (T-474)
 
 - Expected: the "Rating" tile opens a list under the tile with "All" and 5 to 9 and up, the cursor on the chosen value; OK takes it and closes the list, Back closes it. No window of its own. The year filter keeps its window (B-470).
-- Marker: `DropdownTile("Rating", RATING_LABELS[state.minRi]` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `DropdownTile("Rating", rl[state.minRi]` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Test steps (**not device tested**, Fire TV): 1. "All movies" > "Rating" > "≥ 7": the list closes, the count and the chip follow. 2. Open again: the cursor is on "≥ 7"; Back. 3. The same in a category list and for series.
 - Status: not device tested.
 
@@ -5529,7 +5529,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 - Expected: the sort "Last modified" looks up each date once; a filter that is off reads nothing. The titles and their order are the same as before, equal dates keep the "Recently added" order. With "Last modified" as the global default sort, movie lists open with "Recently added"; series lists open with "Last modified".
 - Marker: `RecentSortLogic.newestFirst(items, added).map { it to modOf(it) }` in `app/src/main/java/com/ipvio/stream/SeriesModLogic.kt`
-- Marker: `BrowseFilterLogic.keep(RATING_VALUES[k.minRi]` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `BrowseFilterLogic.keep(if (p == null) RATING_VALUES[k.minRi] else 0.0` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `SeriesModLogic.sortFor(defaultSort(req.sort)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `priv && PrivateLogic.isPrivate(i, privKeys, privParental)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Test steps (**not device tested**, Fire TV first): 1. Large Xtream playlist, "All Series", sort "Last modified": series with new episodes are first; compare the first titles with the version before. 2. Set rating, years, genre, country and language one after the other and together: the number of titles is the same as before. 3. Set the default sort to "Last modified": "All Movies" opens with "Recently added", "All Series" with "Last modified". 4. Make a movie category private: its titles are not in "All Movies", but in the category itself.
@@ -7871,3 +7871,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `fun exitApp() = closeApp(ctx)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-767-exit-app-button.md`.
 - Status: `DictT767Test`, key run with Robolectric (TV); **not device tested**.
+
+### B-1188 Films and Series: sort and filter by the rating of one platform (T-771)
+
+- Expected: an open Movies or Series list has the tile "Rating from" ("Automatic" = as before). It lists only platforms whose API key is set (TMDB key: TMDB; OMDb or MDBList key: IMDb, Rotten Tomatoes; MDBList key: also RT Audience, Metacritic, Letterboxd, Trakt). Choosing one sorts best first, "Rating" filters on that platform's scale, titles without that rating are at the end (left out while a minimum is set) and the chip row says "N of M titles with a rating". MDBList is asked only after a platform was chosen, in batches, at most 300 requests a day. New ratings re-sort at once while the cursor is on the filters, else only on "New info · refresh".
+- Marker: `PlatformRatingLogic.offered(` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `PlatformRatings.fill(ctx, titles)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `if (inFilters) { state.ratingVer = PlatformRatings.version` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `PlatformRatings.clear(c)` in `app/src/main/java/com/ipvio/stream/MdbListApi.kt`
+- Marker: `const val DAILY_REQUESTS = 300` in `app/src/main/java/com/ipvio/stream/PlatformRatingLogic.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-771-platform-ratings.md`.
+- Status: JVM `PlatformRatingLogicTest`, key run on Robolectric (IMDb from stored values). No live MDBList call was made.

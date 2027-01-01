@@ -35,5 +35,41 @@ request for free accounts: **unverified**, handled by falling back to 10.
 `PlatformRatingLogic.kt`, `PlatformRatings.kt`, `DictT771.kt` (new); `BrowseScreen.kt`, `BrowseFilterLogic.kt`,
 `MdbListApi.kt`, `Lang.kt`.
 
+## Decisions (not confirmed by the maintainer)
+1. Choosing a platform also sets the sort "Rating: best first".
+2. At most 300 batch requests a day (`DAILY_REQUESTS`).
+3. The choice is not remembered when the list is left for the categories; cards show no platform rating.
+4. The cache is not in the backup (fetched again; costs only requests).
+5. Metacritic comes from MDBList only; the Metascore in OMDb answers is not stored.
+
+## Acceptance criteria
+B-1188.
+
+## Risks
+- The batch request was never sent to the real service. A different answer shape shows "No connection to the server." or no new
+  ratings; nothing else changes. Free accounts may take only 10 ids per request: then 3,000 titles a day instead of 60,000.
+- Sorting re-reads the list when new ratings arrive (only while the cursor is on the filters; speed on a stick not measured).
+- The ratings need the TMDB id from the genre detection (or an IMDb id from the provider): without a TMDB key few titles get one.
+- IMDb and Rotten Tomatoes with only an OMDb key: only titles that were opened or shown with details have them.
+
+## Test results
+2027-01-01, cloud session:
+- `testDebugUnitTest` for `*PlatformRating*`, `*DictT7*`, `*BrowseFilter*`, `*MdbList*`, `*Dict*`, `*Coverage*`, `*Browse*`: 505 tests, 0 failed. Whole suite: not run here.
+- behaviour, protected, ui, focus and untranslated checks: clean.
+- Key run on Robolectric (demo list of 24 titles, TMDB and OMDb key set): "Rating from" > IMDb sorts best first, "≥ 7" leaves 8 titles, the
+  row says "16 of 24 titles with a rating". No MDBList key, so the loading from MDBList did not run.
+- Android Lint, speed on large lists, device: not run.
+
+## Device steps
+1. Settings > API keys: TMDB, OMDb and MDBList keys entered. Movies > open a large category. Nothing new happens on opening.
+2. Press Up to the filters, "Rating from" > "Letterboxd". The sort says "Rating: best first"; the row below counts up "N of M
+   titles with a rating" and the list re-sorts while the cursor stays on the filters. No "daily limit" or "no connection" text.
+3. Down to the titles while it still loads: the order must not change under the cursor; "New info · refresh" appears.
+4. "Rating" > "≥ 3.5": only rated titles remain. "Rating: weakest first": titles without a rating are still at the end.
+5. Open a title and go back: same platform, same order; loading goes on with the missing titles only.
+6. Check three titles against letterboxd.com. Then the same with IMDb, Metacritic, Trakt, TMDB.
+7. mdblist.com > account: how many requests did step 2 use for how many titles (10 or 200 ids per request)?
+8. Remove the MDBList key: the MDBList platforms are gone from the list.
+
 ## Status
-Code built, its tests pass. Next: key run with pictures, documents.
+Done in code. Open: device test, one live look at the request count (step 7), confirmation of the decisions.

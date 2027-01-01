@@ -85,7 +85,7 @@ object PlatformRatings {
         return refOf(m)?.let { entries[it.key]?.score(p) }
     }
 
-    /** The answer for one opened title (detail page) also counts for the lists. */
+    /** The answer for one opened title (detail page) also counts for the lists (written to the file with the next batch). */
     internal fun noted(c: Context, isTv: Boolean, tmdbId: Int?, imdbId: String?, body: String) {
         runCatching {
             load(c)
@@ -134,6 +134,7 @@ object PlatformRatings {
                     Diag.note("MDBList batch: HTTP $code, ${asked.size} ids, no ratings")
                     // The account may take fewer ids than asked: once more with ten, before the key or the server is blamed
                     if (code in 400..499 && code != 429 && asked.size > PlatformRatingLogic.SMALL_BATCH) { batch = PlatformRatingLogic.SMALL_BATCH; continue }
+                    batch = PlatformRatingLogic.BATCH   // ten did not help either: the size was not the reason
                     MdbListApi.pauseFor(outcome, System.currentTimeMillis())
                     end = if (outcome == MdbListLogic.Outcome.LIMIT) State.DAY_LIMIT else State.FAILED
                     break

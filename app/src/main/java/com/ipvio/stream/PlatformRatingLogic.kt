@@ -122,12 +122,13 @@ object PlatformRatingLogic {
 
     /**
      * The scores in one answer, by [Ref.key], for the titles of [asked] only. A title the answer names without a usable rating
-     * has an all-empty list. null = the body is not the expected array (nothing is stored then).
+     * has an all-empty list. null = the body is not the expected array of titles with `ids` (nothing is stored then).
      */
     fun parseBatch(body: String, asked: List<Ref>): Map<String, List<Int?>>? {
         val arr = runCatching { JSONArray(body) }.getOrNull() ?: return null
         val byTmdb = asked.filter { it.byTmdb }.associateBy { it.tmdbId }
         val byImdb = asked.filter { !it.byTmdb }.associateBy { it.imdbId }
+        if (arr.length() > 0 && (0 until arr.length()).none { arr.optJSONObject(it)?.has("ids") == true }) return null
         val out = HashMap<String, List<Int?>>()
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue

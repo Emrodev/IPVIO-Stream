@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Movies and Series: an open list can be sorted and filtered by the rating of one platform ("Rating from": IMDb, Rotten Tomatoes, RT Audience, Metacritic, Letterboxd, Trakt, TMDB), each offered only with its API key. MDBList ratings are fetched in batches after a platform is chosen; the list says how many titles have a rating. Not device tested. (T-771)
 - Settings > General (T-767, #698, B-1184): new button "Exit app" below the settings of the tab with "Confirm exit"; it closes the app at once, as the second Back on the home screen does. It is also in the settings search. Back works as before. Not device tested.
 - Live TV (T-763, #694, B-1180): after opening the TV guide with the "TV guide" row of the category column, Back from the player returns to the category that was shown, not to an older one. Not device tested.
 - Settings > Live TV & guide > "TV guide" (T-762, #675, B-1179): with a remote, "Save & load" and "Reload" under the XMLTV address field can be reached again, so an own address can be saved on a TV; "Choose country" further down is no longer jumped over. A text field left with Up or Down while typing no longer keeps its white frame. On phones and tablets a tap on the text line of a text field opens it; before, only a tap just above or below did. Not device tested.

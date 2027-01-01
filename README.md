@@ -230,7 +230,7 @@ The app ships **without any API keys**. You can add your own free keys under **S
 2. Open **Preferences > API** and create a key.
 3. Copy the key.
 
-In the app, paste it under *Settings > API keys > MDBList (more ratings)* and press **Save MDBList key**. The detail page then also shows Metacritic, Letterboxd and Trakt ratings. Without a key nothing changes.
+In the app, paste it under *Settings > API keys > MDBList (more ratings)* and press **Save MDBList key**. The detail page then also shows Metacritic, Letterboxd and Trakt ratings, and an open Movies or Series list can be sorted and filtered by a platform ("Rating from"). Without a key nothing changes.
 
 Under *Settings > API keys > MDBList lists* you can add up to 10 public MDBList lists, by address or by number. Each list appears under Movies and Series as a category "MDBList · name" with the titles that are in your playlist, refreshed once a day or with "Refresh lists now". The free MDBList account has a daily request limit; the app keeps results in a cache to stay within it.
 
@@ -245,6 +245,7 @@ Under *Settings > API keys > MDBList lists* you can add up to 10 public MDBList 
 
 ## Privacy and security
 
+- **Platform ratings:** when you sort or filter a list by a platform in "Rating from", the TMDB or IMDb IDs of the titles in that list are sent to MDBList (only with your MDBList key).
 - **API keys** are stored only on the device. The MDBList key is encrypted on the device and is not part of backups.
 - **MDBList** (optional): with a key, the app sends title IDs and list addresses to api.mdblist.com to get ratings and list items. Without a key nothing is sent.
 - **Xtream backup servers** receive the login of their playlist. Add only addresses you trust.
