@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -192,6 +193,14 @@ internal class HubFilter(
     fun pickMine(on: Boolean) { onMine = on; mineChanged(on); if (!on && lang) pickLang(false) }
     fun pickLang(on: Boolean) { lang = on; langChanged(on) }
     fun reset() { pick(emptySet(), false); pickMine(false) }
+    /** T-754: everything that is chosen, with the switches as the user set them. */
+    val choice: SportSavedFilterLogic.Choice get() = SportSavedFilterLogic.Choice(sports, favOnly, onMine, lang)
+    /** [pickLang] last: [pickMine] can switch it off. */
+    fun choose(c: SportSavedFilterLogic.Choice) { pick(c.sports, c.favOnly); pickMine(c.mine); pickLang(c.lang) }
+    /** T-754: the saved filters; null = none are offered here. */
+    var saved: HubSavedFilters? = null
+    /** T-754: the open list, menu or window of the filter button; null = closed. */
+    var step by mutableStateOf<FilterStep?>(null)
 
     @Composable
     fun Counts(now: Map<String, Int>) = SideEffect { if (counts != now) counts = now }
@@ -208,17 +217,16 @@ internal fun sportName(key: String): String = if (key == SPORT_OTHER) "Sonstige"
 /**
  * T-403: the one sport filter of the hub, several sports at once (like the playlist choice). The button names the choice or counts it;
  * its list has "All sports", the sports with a check box each and "Favorites only", and stays open until Back.
+ * T-754: a saved filter that is on gives its name; the saved ones stand on top of the list ([HubSavedFilters]).
  * T-749: [compact] = the icon alone with the number of choices, where the line has no room for the name (phone held upright).
  */
 @Composable
 internal fun HubFilterButton(filter: HubFilter, compact: Boolean = false) {
-    var open by remember { mutableStateOf(false) }
-    val label = SportFilterLogic.filterLabel(
-        filter.sports.map { Lang.tr(sportName(it)) }, filter.favOnly, Lang.tr("Alle Sportarten"), Lang.tr("Sportarten"), Lang.tr("Nur Favoriten"), Lang.tr("Favoriten"),
-        filter.mine, Lang.tr(ONLY_MINE), Lang.tr(ONLY_MINE_SHORT), filter.lang, Lang.tr(MINE_LANG))
+    val open = { filter.step = FilterStep.Choices() }
+    val label = filter.saved?.activeName ?: choiceText(filter.choice)
     Box {
         if (compact) HubKey(
-            { open = true }, Modifier.height(touchHeight(30.dp)).widthIn(min = touchHeight(30.dp)).semantics { contentDescription = label },
+            open, Modifier.height(touchHeight(30.dp)).widthIn(min = touchHeight(30.dp)).semantics { contentDescription = label },
             fill = Surf2, line = if (filter.active) AccentMark else Color.Transparent, edge = true
         ) {
             val ink = if (LocalHubFocus.current) Color.White else if (filter.active) Accent2 else Tok.TextHi
@@ -227,19 +235,29 @@ internal fun HubFilterButton(filter: HubFilter, compact: Boolean = false) {
                 SportFrameLogic.filterCount(filter.sports.size, filter.favOnly, filter.mine)?.let { HubNum(it, ink, 13.sp) }
             }
         }
-        else HubChip(label, null, filter.active, Modifier.widthIn(max = SportFrameLogic.FILTER_MAX.dp), icon = FIcon.Genre, caret = true) { open = true }
-        if (open) SportPopup(filter) { open = false }
+        else HubChip(label, null, filter.active, Modifier.widthIn(max = SportFrameLogic.FILTER_MAX.dp), icon = FIcon.Genre, caret = true, onClick = open)
+        when (val step = filter.step) {
+            is FilterStep.Choices -> SportPopup(filter, step.at) { filter.step = null }
+            is FilterStep.Menu -> filter.saved?.let { SavedFilterMenu(filter, it, step.i) }
+            else -> {}   // the windows: [SavedFilterWindows]
+        }
     }
 }
 
 /** The check mark of a row for a screen reader. */
-private fun Modifier.ticked(on: Boolean): Modifier = this.semantics { toggleableState = ToggleableState(on) }
+internal fun Modifier.ticked(on: Boolean): Modifier = this.semantics { toggleableState = ToggleableState(on) }
 
-/** The list of the filter button: check boxes, stays open; Back, Left or Right close it. */
+/**
+ * The list of the filter button: check boxes, stays open; Back, Left or Right close it. T-754: the cursor starts on the saved filter [at], else
+ * on the one that is on, else on the first; without saved filters on "All sports" as before.
+ */
 @Composable
-private fun SportPopup(filter: HubFilter, onDismiss: () -> Unit) {
+private fun SportPopup(filter: HubFilter, at: Int?, onDismiss: () -> Unit) {
     val sports = offeredSports(filter, every = false)
     val first = remember { FocusRequester() }
+    val saved = filter.saved
+    val start = remember { saved?.list?.lastIndex?.takeIf { it >= 0 }?.let { last -> (at ?: saved.active).coerceIn(0, last) } ?: -1 }
+    val state = rememberLazyListState(maxOf(start - 2, 0))
     AppPopup(belowAnchor, onDismiss) {
         LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(50)) { runCatching { first.requestFocus() }.getOrDefault(false) } }
         Column(
@@ -247,8 +265,9 @@ private fun SportPopup(filter: HubFilter, onDismiss: () -> Unit) {
                 if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionLeft || e.key == Key.DirectionRight)) { onDismiss(); true } else false
             }
         ) {
-            LazyColumn(Modifier.weight(1f, fill = false)) {
-                item(key = "all") { OptionRow(Lang.tr("Alle Sportarten"), filter.sports.isEmpty(), Modifier.focusRequester(first).ticked(filter.sports.isEmpty())) { filter.pick(emptySet()) } }
+            LazyColumn(Modifier.weight(1f, fill = false), state = state) {
+                if (saved != null) savedFilterRows(filter, saved, start, Modifier.focusRequester(first))
+                item(key = "all") { OptionRow(Lang.tr("Alle Sportarten"), filter.sports.isEmpty(), (if (start < 0) Modifier.focusRequester(first) else Modifier).ticked(filter.sports.isEmpty())) { filter.pick(emptySet()) } }
                 items(sports, key = { it }) { k ->
                     OptionRow(Lang.tr(sportName(k)) + (SportFilterLogic.chipCount(filter.counts[k] ?: 0)?.let { "  ·  $it" } ?: ""), k in filter.sports, Modifier.ticked(k in filter.sports)) { filter.toggle(k) }
                 }
@@ -256,6 +275,7 @@ private fun SportPopup(filter: HubFilter, onDismiss: () -> Unit) {
                 item(key = "mine") { OptionRow(Lang.tr(ONLY_MINE), filter.mine, Modifier.ticked(filter.mine), icon = AIcon.Live) { filter.pickMine(!filter.mine) } }
                 item(key = "lang") { OptionRow(Lang.tr(MINE_LANG), filter.lang, Modifier.ticked(filter.lang), icon = AIcon.Globe, note = SportChannelLangLogic.names(SportOnlyMine.userLangs())) { filter.pickLang(!filter.lang) } }
             }
+            if (start >= 0) Text(if (isTouch()) SAVED_HINT_TOUCH else SAVED_HINT, color = Muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
         }
     }
 }

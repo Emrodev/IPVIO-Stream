@@ -175,6 +175,7 @@ Scores, schedules, tables, teams and players come from ESPN, an unofficial sourc
 | Assign a channel to a game | Page of the game | automatic |
 | Only games on your channels | Filter button of the hub: "On my channels" | off |
 | Only games on a channel in your languages (audio languages and app language) | Filter button of the hub: "In my languages" | off |
+| Saved filters: keep a choice of the sport filter under a name and call it up with one press | Filter button of the hub: "Save this filter"; long OK on a saved one renames, replaces or deletes it | none |
 | Several channels for a game: your audio languages and the app language first; the page "Channels for this game" names the language | **Settings** audio language and second audio language | follows the app language |
 | Knockout rounds of a cup or tournament: pairs, both legs, who went through | Page of the competition > **Knockout** | shown once a knockout round has started |
 | Hide results (scores of finished games, their game page and the phone remote) | **Settings > Sports Hub** | off |

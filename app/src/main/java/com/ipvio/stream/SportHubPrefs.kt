@@ -57,6 +57,9 @@ object SportHubPrefs {
     /** T-753: "In my languages" (new key `mineLang`, additive, off by default). */
     var mineLang by mutableStateOf(false)
         private set
+    /** T-754: the saved filters (new key `filters`, additive, see [SportSavedFilterLogic]). The user's own data: "Reset all settings" keeps them. */
+    var savedFilters by mutableStateOf<List<SportSavedFilterLogic.Saved>>(emptyList())
+        private set
     /** Only games with a channel: chosen itself, or included in [mineLang]. */
     var mine: Boolean
         get() = onMine || mineLang
@@ -76,6 +79,7 @@ object SportHubPrefs {
         startTab = p.getInt("start", 0).coerceIn(0, SportHubLogic.TAB_COUNT - 1)
         hiddenTabs.clear(); hiddenTabs.addAll(SportHubLogic.decode(p.getString("hidden", "")))
         sports = SportHubLogic.decodeSports(p.getString("sports", ""), SPORT_KEYS)
+        savedFilters = SportSavedFilterLogic.decode(p.getString("filters", ""), SPORT_KEYS)
         ownOrder = SportHubLogic.ownOrder(p.getString("taborder", ""))
         look = SportHubLogic.lookOf(p.getInt("look", 0)).id
         sectionOrder = SportHubLogic.sectionOrder(p.getString("sections", ""))
@@ -134,6 +138,7 @@ object SportHubPrefs {
         prefs(c).edit().putString("hidden", SportHubLogic.encode(next)).apply()
     }
     fun pickSports(c: Context, v: Set<String>) { init(c); sports = v; prefs(c).edit().putString("sports", SportHubLogic.encodeSports(v)).apply() }
+    fun setSavedFilters(c: Context, v: List<SportSavedFilterLogic.Saved>) { init(c); savedFilters = v; prefs(c).edit().putString("filters", SportSavedFilterLogic.encode(v)).apply() }
     fun hidden(): Set<Int> = hiddenTabs.toSet()
 
     /** Keys a stored sport choice may name: the sports of the results service and "other" (shows of the TV guide). */

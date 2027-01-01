@@ -12,6 +12,14 @@
 - Open: Lip sync on a repaired channel is approximate; subtitles when the video is moved, Fire TV and phones not device tested.
 - Next: the maintainer's approval (player core).
 ## UPDATE 2026-12-31 - T-757 channels of a game by language (branch feature/t-751-channel-language)
+## UPDATE 2026-12-31 - T-754 saved filters (branch feature/t-754-saved-filters, session 9 of 12)
+
+- Implemented, draft pull request into `dev`: `docs/tasks/T-754-saved-filters.md` (eight decisions, **not confirmed by the maintainer**), B-1172, TESTING T754.
+- Holds the branch of T-753 and through it T-749 step 1 and T-757; merge those first.
+- New `SportSavedFilterLogic.kt`, `SportSavedFilters.kt`, `DictT754.kt`; key `filters` in `ipvio_sportset`. The open list, menu or window is `HubFilter.step`.
+- Checks: see "Test results" of the task file. Android Lint not run. **Not device tested.**
+- Next: the maintainer confirms the decisions; review, device steps of the task file.
+
 ## UPDATE 2026-12-31 - T-753 filter "In my languages" (branch feature/t-753-language-filter, session 6 of 12)
 
 - Implemented, draft pull request into `dev`: `docs/tasks/T-753-language-filter.md` (six decisions, **not confirmed by the maintainer**), B-1169, TESTING T753.
