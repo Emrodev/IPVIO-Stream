@@ -583,12 +583,14 @@ internal fun HubAddTile(height: Dp, modifier: Modifier = Modifier, text: String 
 /**
  * Standings of one group. The numbers stand in columns with digits of equal width, the last column (points) is bold; [mark] = team id to
  * highlight, favourites have a star. The group name shows only with several groups ([groupCount], for example conferences). [onTeam] opens the team, [wide] = the table has the whole width of a page.
+ * [id] = own name of the group in its list, needed where the number of items above changes: without it the cursor slips to another team (T-749).
  */
-internal fun LazyListScope.hubStandingsItems(grp: SportStandings.Group, groupCount: Int, onTeam: ((SportData.Team) -> Unit)?, mark: String? = null, wide: Boolean = false) {
-    // T-490: no keys, two groups of one table can carry the same name
-    if (SportFilterLogic.showGroupName(groupCount, grp.name)) item { HubGroupTitle(grp.name) }
-    item { HubStandingsHead(grp, wide) }
-    items(grp.rows.size) { i -> grp.rows[i].let { HubStandingsRow(it, i, grp.cols.size, !mark.isNullOrBlank() && it.team.id == mark, onTeam, wide) } }
+internal fun LazyListScope.hubStandingsItems(grp: SportStandings.Group, groupCount: Int, onTeam: ((SportData.Team) -> Unit)?, mark: String? = null, wide: Boolean = false, id: String? = null) {
+    // T-490: no keys from the data, two groups of one table can carry the same name
+    fun key(part: Any): ((Int) -> Any)? = id?.let { t -> { i: Int -> "$t|$part|$i" } }
+    if (SportFilterLogic.showGroupName(groupCount, grp.name)) items(1, key("name")) { HubGroupTitle(grp.name) }
+    items(1, key("head")) { HubStandingsHead(grp, wide) }
+    items(grp.rows.size, key("row")) { i -> grp.rows[i].let { HubStandingsRow(it, i, grp.cols.size, !mark.isNullOrBlank() && it.team.id == mark, onTeam, wide) } }
 }
 
 /** Names of the columns. */
@@ -633,11 +635,17 @@ internal fun HubChannelTile(channel: String, show: String, time: String, progres
     }
 }
 
-/** Row of a later sports show: time, sport, show, channel, bell. OK plays the channel, Menu key or long OK sets the reminder; on touch the bell is a key. */
+/**
+ * Row of a later sports show: time, sport, show, channel, bell. OK plays the channel, Menu key or long OK sets the reminder; on touch the bell is a key.
+ * [half] = the row has half of the width: sport and channel stand below the show, as on a narrow screen the channel does.
+ */
 @Composable
-internal fun HubBroadcastRow(time: String, day: String?, category: String, title: String, channel: String, reminder: Boolean, onMenu: (() -> Unit)?, onClick: () -> Unit) {
-    val narrow = hubNarrow()
-    FRow(onClick, fill = Surf, minHeight = 30.dp, onMenu = onMenu) {
+internal fun HubBroadcastRow(
+    time: String, day: String?, category: String, title: String, channel: String, reminder: Boolean, onMenu: (() -> Unit)?, modifier: Modifier = Modifier, half: Boolean = false,
+    onClick: () -> Unit
+) {
+    val narrow = hubNarrow() || half
+    FRow(onClick, modifier, fill = Surf, minHeight = if (half) 40.dp else 30.dp, onMenu = onMenu) {
         Column(Modifier.width(56.dp)) {
             HubNum(time, hubHi(), if (time.length > 5) 11.5.sp else 12.5.sp)
             if (day != null) Text(raw = true, text = day, color = hubLow(), fontSize = 12.5.sp, maxLines = 1, softWrap = false)
@@ -645,7 +653,7 @@ internal fun HubBroadcastRow(time: String, day: String?, category: String, title
         if (!narrow) Text(raw = true, text = category, color = hubLow(), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(100.dp))
         Column(Modifier.weight(1f)) {
             Text(raw = true, text = title, color = hubHi(), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (narrow) Text(raw = true, text = channel, color = hubLow(), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (narrow) Text(raw = true, text = if (half) "$category · $channel" else channel, color = hubLow(), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (!narrow) Text(raw = true, text = channel, color = hubMark(), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.width(140.dp))
         if (isTouch()) { if (onMenu != null) HubIconKey(AIcon.Bell, "Erinnern", reminder, onMenu) }

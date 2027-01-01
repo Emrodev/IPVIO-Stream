@@ -136,14 +136,20 @@ private fun sample(id: Int, state: Int, start: Long, detail: String, home: Sport
     SportData.Game("preview|$id", SAMPLE_LEAGUE, "Fußball", start, state, detail, home, away)
 
 /** T-749: the numbers of the invented games in line 1 of the frame. */
-internal fun sampleNumbers(): SportFrameLogic.Numbers = sampleModel(0L).let { SportFrameLogic.Numbers(it.live.size, it.games.size) }
+internal fun sampleNumbers(): SportFrameLogic.Numbers = sampleModel(0L, true).let { SportFrameLogic.Numbers(it.live.size, it.games.size) }
 
-/** Invented games around [now] (seconds): two running, four to come, two finished. Enough for every part of the overview. */
-private fun sampleModel(now: Long): TodayModel {
+/**
+ * Invented games around [now] (seconds): two running, four to come, two finished. Enough for every part of the overview. [more] (new view): two
+ * more running ones, because every game stands there once and "On now" would be empty (T-749).
+ */
+private fun sampleModel(now: Long, more: Boolean): TodayModel {
     val h = 3600L
     val live = listOf(
         sample(1, 1, now - h, "67'", sampleTeam("FC Halvern", "2"), sampleTeam("SV Grauwacht", "1")),
         sample(2, 1, now - h, "31'", sampleTeam("TSV Ostermoor", "0"), sampleTeam("FC Kniephafen", "0"))
+    ) + if (!more) emptyList() else listOf(
+        sample(9, 1, now - h, "58'", sampleTeam("SC Uferstadt", "1"), sampleTeam("FC Rantum", "1")),
+        sample(10, 1, now - h, "12'", sampleTeam("SV Pellworm", "0"), sampleTeam("TuS Ahlbeck", "2"))
     )
     val upcoming = listOf(
         sample(3, 0, now + h, "", sampleTeam("SV Marschfeld"), sampleTeam("VfB Heidekrug")),
@@ -167,21 +173,23 @@ private fun sampleModel(now: Long): TodayModel {
  */
 @Composable
 internal fun HubPreview(hub: HubCtx, tab: SportHubLogic.Tab, layout: SportHubLogic.Layout) {
-    val m = remember { sampleModel(System.currentTimeMillis() / 1000) }
+    val board = hubBoard()
+    val m = remember(board) { sampleModel(System.currentTimeMillis() / 1000, board) }
+    val parts = remember(m, layout) { m.parts(layout, board) }
     val pad = Modifier.padding(horizontal = DS.PageX)
-    val lay = hubLayout()
-    val classic = LocalHubFrame.current == null   // in the frame the tab says its name already
+    val lay = hubLayout().fitting(parts, layout.sections)
     val list = rememberLazyListState()
     val mark = ViewLive.spot.keys.firstOrNull()
     LaunchedEffect(mark, tab, layout) {
-        // Index of the marked part: the featured game and the news are one item, the others a heading and their rows
+        // Index of the marked part: the featured game and the news are one item, the others a heading and their rows (nothing when they are empty)
+        fun part(games: List<SportData.Game>) = if (games.isEmpty()) 0 else 1 + lay.rows(games)
         var at = 0
         for (s in layout.sections) {
             if (mark == SportHubLogic.sectionKey(s)) { list.scrollToItem(at); return@LaunchedEffect }
             at += when (s) {
-                SportHubLogic.Section.LIVE -> 1 + lay.rows(m.live)
-                SportHubLogic.Section.UPCOMING -> 1 + lay.rows(m.upcoming)
-                SportHubLogic.Section.FINALS -> 1 + lay.rows(m.finals)
+                SportHubLogic.Section.LIVE -> part(parts.live)
+                SportHubLogic.Section.UPCOMING -> part(parts.upcoming)
+                SportHubLogic.Section.FINALS -> part(parts.finals)
                 else -> 1
             }
         }
@@ -189,10 +197,15 @@ internal fun HubPreview(hub: HubCtx, tab: SportHubLogic.Tab, layout: SportHubLog
     }
     LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(top = hubTop(2.dp), bottom = 20.dp)) {
         if (tab != SportHubLogic.Tab.OVERVIEW) {
-            if (classic) item(key = "head") { HubHead(tabName(tab), pad, top = 4.dp) }
-            hubCells(if (tab == SportHubLogic.Tab.LIVE) m.live else m.games, lay, { "p" + it.key }, pad) { g, mod -> GameCell(g, hub, mod) }
+            val onLive = tab == SportHubLogic.Tab.LIVE
+            if (!board) item(key = "head") { HubHead(tabName(tab), pad, top = 4.dp) }   // in the frame the tab says its name already
+            hubCells(if (onLive) m.live else m.games, lay, { "p" + it.key }, pad) { g, mod -> GameCell(g, hub, mod) }
+            if (onLive && board) {
+                item(key = "soon") { HubHead("Als Nächstes", pad, top = 4.dp, action = "Spielplan") {} }
+                hubCells(m.upcoming, lay, { "p" + it.key }, pad) { g, mod -> GameCell(g, hub, mod) }
+            }
         } else if (layout.sections.isEmpty()) item(key = "custom") { Box(pad) { HubNoParts() } }
-        else todayGames(m, hub, pad, lay, layout) { _, p -> SampleNews(p) }
+        else todayGames(parts, m.newsLeagues, hub, pad, lay, layout) { _, p -> SampleNews(p) }
     }
 }
 

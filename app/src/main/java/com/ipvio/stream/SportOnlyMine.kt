@@ -115,7 +115,7 @@ internal class CellCursor {
     var cell: String? = null
 }
 
-/** Hands the cursor of a filtered out game to its neighbour ([SportGamePageLogic.heir]); [modifier] goes on every game cell. */
+/** Hands the cursor of a game that goes (filtered out, or in the new view for any reason) to its neighbour ([SportGamePageLogic.heir]); [modifier] goes on every game cell. */
 internal class CellHeir(private val on: Boolean, private val heir: String?, private val focus: FocusRequester, private val cursor: CellCursor) {
     fun modifier(cell: String, base: Modifier): Modifier {
         if (!on) return base
@@ -125,8 +125,8 @@ internal class CellHeir(private val on: Boolean, private val heir: String?, priv
 }
 
 /**
- * [cells] = the ids of the game cells of the page in their order. Active while the filter is [on]; [lost] runs when the cell with
- * the cursor goes and no other cell is left.
+ * [cells] = the ids of the cells of the page in their order. Active while [on]: with the filter, and always in the new view (T-749); [lost] runs
+ * when the cell with the cursor goes and no other cell takes it.
  */
 @Composable
 internal fun rememberCellHeir(on: Boolean, cells: List<String>, lost: () -> Unit): CellHeir {
@@ -141,7 +141,8 @@ internal fun rememberCellHeir(on: Boolean, cells: List<String>, lost: () -> Unit
         heir to gone
     }
     LaunchedEffect(cells) {
-        if (move.first != null) focusSoon(600) { runCatching { focus.requestFocus() }.getOrDefault(false) }
+        // T-749: the neighbour can stand outside the part of the list that is drawn, then the cursor would be lost
+        if (move.first != null) { if (!focusSoon(600) { runCatching { focus.requestFocus() }.getOrDefault(false) }) lost() }
         else if (move.second) lost()
     }
     return CellHeir(on, move.first, focus, cursor)

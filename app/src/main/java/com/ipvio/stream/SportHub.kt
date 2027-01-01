@@ -346,7 +346,7 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
             !General.sportLive -> resultsOff()
             tab == SportHubLogic.Tab.LIVE -> HubLive(feed, hub, filter)
             tab == SportHubLogic.Tab.SCHEDULE -> HubSchedule(hub, filter)
-            tab == SportHubLogic.Tab.LEAGUES -> HubLeagues(hub, filter)
+            tab == SportHubLogic.Tab.LEAGUES -> HubLeagues(feed, hub, filter)
             tab == SportHubLogic.Tab.TEAMS -> HubTeams(hub, filter, onSettings)
             tab == SportHubLogic.Tab.FAVORITES -> HubMine(feed, hub, filter)
             else -> HubArchive(hub, filter)

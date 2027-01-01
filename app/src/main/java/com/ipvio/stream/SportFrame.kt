@@ -233,12 +233,16 @@ private fun FrameTab(t: SportHubLogic.Tab, active: Boolean, badge: String?, req:
         Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TabIcon(t, ink)
             Text(tabName(t), color = ink, fontSize = 14.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, softWrap = false)
-            if (badge != null) FocusInkScope(false) {
-                Box(Modifier.heightIn(min = 16.dp).widthIn(min = 16.dp).clip(RoundedCornerShape(DS.RadiusBadge)).background(DS.SignLive).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
-                    HubNum(badge, Color.White, 11.5.sp)
-                }
-            }
+            if (badge != null) HubLiveBadge(badge)
         }
+    }
+}
+
+/** Number of running games on red, the same with and without the cursor (tab "Live", list of leagues). */
+@Composable
+internal fun HubLiveBadge(count: String) = FocusInkScope(false) {
+    Box(Modifier.heightIn(min = 16.dp).widthIn(min = 16.dp).clip(RoundedCornerShape(DS.RadiusBadge)).background(DS.SignLive).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+        HubNum(count, Color.White, 11.5.sp)
     }
 }
 

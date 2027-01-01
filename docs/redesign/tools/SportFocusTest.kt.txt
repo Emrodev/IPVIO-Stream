@@ -380,3 +380,95 @@ class SportFocusBoardTest : SportFocusBase() {
         }
     }
 }
+
+/** T-749 (step 3): the overview shows every game once; parts, links and the featured game go under the cursor. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportFocusOnceTest : SportFocusBase() {
+    private val at = System.currentTimeMillis() / 1000
+    private fun league(i: Int) = when (i % 4) { 0 -> "Nordliga"; 1 -> "Inselpokal"; 2 -> "Eisliga"; else -> "Hallenliga" }
+    /** [live], [next] and [done] = numbers of the games. */
+    private fun state(live: List<Int>, next: List<Int>, done: List<Int>) = SportFeed.State(
+        live.map { game(it, 1, league = league(it)) } + next.map { game(it, 0, at + it * 600, league = league(it)) } + done.map { game(it, 2, at - 9000 - it * 60, league = league(it)) }, 1, 1)
+    @Test fun parts() {
+        val U = KeyEvent.KEYCODE_DPAD_UP
+        var feed by mutableStateOf(state((1..8).toList(), (10..30).toList(), (40..50).toList()))
+        fun set(s: String, l: List<Int>, n: List<Int>, d: List<Int>) { feed = state(l, n, d); pump(60); say("overview, $s") }
+        val filter = HubFilter(emptySet(), false) { _, _ -> }
+        run(page = { HubToday(feed, hub(), filter, {}, {}) }) {
+            pump(60); note("overview, Home 1 stands " + exact("Home 1") + " time(s)")
+            key(R); say("overview, first"); repeat(7) { key(D); say("overview, Down") }; repeat(8) { key(U) }; say("overview, back up")
+            key(D, D); say("overview, on a running game")
+            set("two running games end", listOf(1, 4, 5, 6, 7, 8), (10..30).toList(), listOf(2, 3) + (40..50))
+            set("only the featured game runs", listOf(1), (10..30).toList(), listOf(2, 3) + (40..50))
+            set("nothing runs", emptyList(), (10..30).toList(), (1..8).toList() + (40..50))
+            set("the part of the link is empty", emptyList(), emptyList(), (1..8).toList())
+            set("no games", emptyList(), emptyList(), emptyList())
+        }
+    }
+}
+
+/** T-749 (step 3): Live with "Up next": running games end, coming ones begin, both parts can go. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportFocusSoonTest : SportFocusBase() {
+    private val at = System.currentTimeMillis() / 1000
+    private fun state(live: List<Int>, next: List<Int>) = SportFeed.State(live.map { game(it, 1) } + next.map { game(it, 0, at + it * 600) }, 1, 1)
+    @Test fun soon() {
+        var feed by mutableStateOf(state((1..3).toList(), (10..40).toList()))
+        fun set(s: String, l: List<Int>, n: List<Int>) { feed = state(l, n); pump(20); say("live, $s") }
+        val filter = HubFilter(emptySet(), false) { _, _ -> }
+        run(page = { HubLive(feed, hub(), filter) }) {
+            key(R); say("live, first"); repeat(5) { key(D); say("live, Down") }
+            set("the game begins", listOf(1, 2, 3, 12), listOf(10, 11) + (13..40)); set("more begin", listOf(1, 2, 3) + (10..16), (17..40).toList())
+            repeat(9) { key(KeyEvent.KEYCODE_DPAD_UP) }; say("live, up"); set("all running games end", emptyList(), (17..40).toList())
+            set("nothing is left", emptyList(), emptyList())
+        }
+    }
+}
+
+/** T-749 (step 3): the list of leagues: running through it loads nothing, resting loads one, Right before that loads at once, Left comes back. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportFocusPaneTest : SportFocusBase() {
+    @Suppress("UNCHECKED_CAST")
+    private fun loaded() = Class.forName("com.ipvio.stream.LeaguePaneMemory").let { c -> (c.getDeclaredField("tables").apply { isAccessible = true }.get(null) as Map<String, Any>).keys.sorted() }
+    @Suppress("UNCHECKED_CAST")
+    private fun table(l: SportData.League, i: Int) {
+        val c = SportStandings.javaClass.getDeclaredField("cache").apply { isAccessible = true }.get(SportStandings) as MutableMap<String, Any>
+        c[l.path] = System.currentTimeMillis() + 3_600_000 to listOf(SportStandings.Group("", listOf("Pts"), (1..12).map { SportStandings.Row(SportData.Team("L$i Team $it", "L$i Team $it", "T", null, null, false, null, null, "$i-$it"), "$it", listOf("$it")) }))
+    }
+    @Test fun list() {
+        val U = KeyEvent.KEYCODE_DPAD_UP
+        val filter = HubFilter(emptySet(), false) { _, _ -> }
+        var feed by mutableStateOf(SportFeed.State(listOf(game(1, 1, league = "League 6"), game(2, 1, league = "League 6")), 1, 1))
+        run({
+            val ls = (1..12).map { SportData.League("League $it", "soccer/y.$it", "Fußball") }
+            (SportData.LEAGUES as MutableList<SportData.League>).apply { clear(); addAll(ls) }
+            ls.forEachIndexed { i, l -> table(l, i + 1) }
+        }, { HubLeagues(feed, hub(), filter) }) {
+            pump(20); note("leagues, loaded at first " + loaded())
+            key(R); say("leagues, first")
+            key(D, D, D, D, D, n = 3); say("leagues, five down, quickly"); note("leagues, loaded " + loaded())
+            pump(40); say("leagues, after the rest"); note("leagues, loaded " + loaded())
+            key(R); say("leagues, Right"); key(D, D); say("leagues, Down Down"); key(U); say("leagues, Up"); key(L); say("leagues, Left")
+            key(D, D, R, n = 3); pump(20); say("leagues, two down and Right at once"); note("leagues, loaded " + loaded())
+            key(L); say("leagues, Left"); key(U, U); pump(40); key(R); say("leagues, Right to the table, games above"); feed = SportFeed.State(listOf(game(3, 1, league = "League 6"), game(1, 1, league = "League 6"), game(2, 1, league = "League 6")), 1, 1); pump(20); say("leagues, a game comes above")
+            key(U, U, U, U); say("leagues, up to a game"); key(D); say("leagues, Down to a game")
+            feed = SportFeed.State(listOf(game(2, 1, league = "League 6")), 1, 1); pump(20); say("leagues, one game goes"); feed = SportFeed.State(emptyList(), 1, 1); pump(20); say("leagues, no game left")
+            key(L, L); say("leagues, Left Left"); key(R); say("leagues, Right from the menu")
+            key(OK); pump(10); note("leagues, page open: " + nav.stack.lastOrNull()?.javaClass?.simpleName)
+        }
+    }
+}
+
+/** T-749 (step 3): in the whole hub the chosen tab takes the cursor when nothing is left on the page. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportFocusLastTest : SportFocusBase() {
+    private var n = 0
+    /** Another list of leagues makes the hub ask again at once; its own timer runs in real time. */
+    private fun answer(games: List<SportData.Game>) { day(0, 0, games); SportLeagues.off.add("x" + n++); pump(80) }
+    @Test fun last() = run({ SportHubPrefs.apply(it, SportHubLogic.Layout(look = LOOK)); day(0, 0, (1..3).map { i -> game(i, 1) }) }, { SportHub(live, {}, { _, _ -> }) }) {
+        pump(60); ContentFocus.req.requestFocus(); pump(10); key(D, D); say("overview, on a game"); answer(emptyList()); say("overview, no game left")
+        answer((1..3).map { game(it, 1) })
+        ContentFocus.req.requestFocus(); pump(10); key(R, OK, n = 25); key(D); say("live, on a game"); answer(emptyList()); say("live, no game left")
+        key(D); say("live, on the key of the empty page"); answer((1..3).map { game(it, 1) }); say("live, games come")
+    }
+}

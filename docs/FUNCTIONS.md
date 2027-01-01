@@ -185,6 +185,7 @@ Scores, schedules, tables, teams and players come from ESPN, an unofficial sourc
 | Search teams, competitions, games and sports shows with one text | Magnifier key in the top line of the hub; both views: from the search on **Channels** and **Teams** | – |
 | View of the hub: "New" with the same two lines on every tab, or "Classic" as before | **Settings > Sports Hub > Sports Hub view**, **Customize Sports Hub** | New |
 | View of the hub: "New" with the same two lines on every tab and the games in one panel per competition, or "Classic" as before | **Settings > Sports Hub > Sports Hub view**, **Customize Sports Hub** | New |
+| View of the hub: "New" with the same two lines on every tab, the games in one panel per competition, every game once on **Overview** and the leagues as a list with games and table, or "Classic" as before | **Settings > Sports Hub > Sports Hub view**, **Customize Sports Hub** | New |
 
 ## Organize and protect
 

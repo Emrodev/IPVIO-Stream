@@ -37,6 +37,13 @@ class SportFilterLogicTest {
     @Test fun yourGamesIgnoreOtherGames() = assertEquals(listOf(2), yg(listOf(M(1, 1, 1, false), M(2, 0, 2, true))))
     @Test fun yourGamesEmptyWithoutFavorites() = assertTrue(yg(listOf(M(1, 1, 1, false))).isEmpty())
     @Test fun yourGamesLimitZeroGivesNothing() = assertTrue(yg(listOf(M(1, 1, 1, true)), 0).isEmpty())
+    /** T-749: "Today" on Favorites: running ones (also from yesterday), coming ones, finished ones; everything else keeps its order. */
+    @Test fun todayFirstSplitsTheGamesOfTheDay() {
+        val items = listOf(M(1, 2, 100, true), M(2, 0, 500, true), M(3, 1, 20, true), M(4, 0, 900, true), M(5, 2, 200, true), M(6, 2, 10, true))
+        val (today, rest) = SportFilterLogic.todayFirst(items, { it.state }, { it.start }) { it.start in 50..600 }
+        assertEquals(listOf(3, 2, 5, 1), today.map { it.id })
+        assertEquals(listOf(4, 6), rest.map { it.id })
+    }
     @Test fun leagueCountsLiveAndTotal() {
         val c = SportFilterLogic.leagueCounts(listOf(M(1, 1, 1, false, "A"), M(2, 0, 2, false, "A"), M(3, 2, 3, false, "B")), { it.league }, { it.state })
         assertEquals(1, c["A"]!!.live); assertEquals(2, c["A"]!!.total)

@@ -126,4 +126,14 @@ class SportRowLogicTest {
         val days = List(500) { visible(*IntArray(24) { 1 + random.nextInt(3) }) }
         assertTrue("least ${days.min()}, below 16: ${days.count { it < 16 }}", days.min() >= 14 && days.count { it < 16 } <= 10)
     }
+
+    @Test
+    fun visibleCountsOnlyGamesThatStandInFull() {
+        fun seen(room: Int, byTitle: Boolean, vararg parts: List<String>) = SportRowLogic.visible(parts.toList(), 2, byTitle, room, 36 to 32) { it.takeWhile { c -> c.isUpperCase() } }
+        assertEquals(4, seen(36 + 2 * 39, false, games(4)))
+        assertEquals(2, seen(36 + 2 * 39 - 1, false, games(4)))
+        assertEquals(2, seen(36 + 2 * 39, true, games(4)))                               // the heading takes the room of the second line
+        assertEquals(6, seen(36 + 39 + 4 + 32 + 2 * 39, false, games(2), emptyList(), games(4)))
+        assertEquals(0, seen(500, true))
+    }
 }

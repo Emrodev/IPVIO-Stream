@@ -39,6 +39,25 @@ object SportRowLogic {
         else items.groupBy { titleOf(it).trim() }.map { (t, l) -> Group(t, l) }
 
     /**
+     * T-749 (step 3): how many games of [parts], one below the other in [columns] columns, stand in full in [room] dp. [headings] = height of
+     * the headings of the parts, the first one and the others; [byTitle] and [titleOf] as in [groups].
+     */
+    fun <T> visible(parts: List<List<T>>, columns: Int, byTitle: Boolean, room: Int, headings: Pair<Int, Int>, titleOf: (T) -> String): Int {
+        var left = room
+        var n = 0
+        parts.filter { it.isNotEmpty() }.forEachIndexed { i, part ->
+            left -= if (i == 0) headings.first else headings.second
+            for (line in lines(arrange(groups(part, byTitle, titleOf), columns), columns)) {
+                left -= ROW + if (line.heads.isEmpty()) 0 else HEAD
+                if (left < 0) return n
+                n += line.items.size
+                if (line.last) left -= GAP
+            }
+        }
+        return n
+    }
+
+    /**
      * May competitions with [a] and [b] games stand side by side? Only when that needs no more height than one after the other. Four games fill
      * both columns of their own panel without a gap, so they take a partner of the same size only.
      */

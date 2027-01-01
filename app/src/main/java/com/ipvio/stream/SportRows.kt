@@ -47,12 +47,16 @@ import androidx.compose.ui.unit.sp
 @Composable
 internal fun hubBoard(): Boolean = LocalHubFrame.current != null
 
-/** How the open view lays out a list of games: [per] columns, [board] = panels, [heads] = the competitions as headings, [gap] = space the list itself puts between its items. */
-internal class HubLayout(val per: Int, val board: Boolean, private val heads: Boolean, val gap: Dp) {
+/** How the open view lays out a list of games: [per] columns, [board] = panels, [heads] = the competitions as headings, [gap] = space the list itself puts between its items,
+ * [names] = no headings, so each row names its competition. */
+internal class HubLayout(val per: Int, val board: Boolean, private val heads: Boolean, val gap: Dp, val names: Boolean = false) {
     private fun groups(games: List<SportData.Game>) = SportRowLogic.groups(games, heads) { it.groupName }
     fun lines(games: List<SportData.Game>) = SportRowLogic.lines(SportRowLogic.arrange(groups(games), per), per)
     /** [games] in the order in which they stand on the screen, for the cursor rules ([rememberCellHeir]). [hubCells] gets the list as it is and arranges it itself. */
     fun order(games: List<SportData.Game>): List<SportData.Game> = if (board && heads) SportRowLogic.arrange(groups(games), per).flatMap { it.items } else games
+    /** The overview: without headings when they would push too many games out of sight ([SportOverviewLogic.headingsFit]). One column has no such limit. */
+    fun fitting(parts: OverviewGames, order: List<SportHubLogic.Section>): HubLayout =
+        if (!board || !heads || per < 2 || SportOverviewLogic.headingsFit(parts.lists(order), parts.beside) { it.groupName }) this else HubLayout(per, board, false, gap, true)
     /** Number of list items [hubCells] makes of [games]. */
     fun rows(games: List<SportData.Game>): Int = if (board) lines(games).size else SportFilterLogic.rows(games, per).size
 }
@@ -61,7 +65,7 @@ internal class HubLayout(val per: Int, val board: Boolean, private val heads: Bo
 @Composable
 internal fun hubLayout(comp: Boolean = true, gap: Dp = 0.dp): HubLayout = HubLayout(hubColumns(), hubBoard(), comp && SportHubPrefs.rowLeague, gap)
 
-/** True inside a panel: its heading names the competition, so the row does not. */
+/** True inside a panel whose heading names the competition, so the row does not. */
 private val LocalPanel = staticCompositionLocalOf { false }
 
 /** Half of the gap between two panels that stand side by side. */
@@ -77,7 +81,7 @@ internal fun LazyListScope.hubCells(list: List<SportData.Game>, lay: HubLayout, 
         // T-594: the line with the cursor moved in the list: it stays in sight, as after a key press
         val sight = remember { BringIntoViewRequester() }
         LaunchedEffect(i) { if (rows[i].any { key(it) in HubCellFocus.held }) sight.bringIntoView() }
-        BoardLine(lines[i], modifier.bringIntoViewRequester(sight), lay.gap, key) { g, mod ->
+        BoardLine(lines[i], modifier.bringIntoViewRequester(sight), lay.gap, lay.names, key) { g, mod ->
             val own = key(g)
             val row = keys[i]
             DisposableEffect(Unit) { onDispose { HubCellFocus.held.remove(own) } }
@@ -89,7 +93,7 @@ internal fun LazyListScope.hubCells(list: List<SportData.Game>, lay: HubLayout, 
 /** The same list outside a lazy one, for a few games. */
 @Composable
 internal fun HubCellColumn(list: List<SportData.Game>, lay: HubLayout, cell: @Composable (SportData.Game, Modifier) -> Unit) =
-    Column { lay.lines(list).forEach { l -> BoardLine(l, id = { it.key }, cell = cell) } }
+    Column { lay.lines(list).forEach { l -> BoardLine(l, names = lay.names, id = { it.key }, cell = cell) } }
 
 /** A few games in one panel of one column, without a heading ("Today for you"). */
 @Composable
@@ -98,7 +102,7 @@ internal fun HubCellPanel(list: List<SportData.Game>, cell: @Composable (SportDa
 
 /** One line of a panel list: the surface of its panels, the headings when a competition begins here, the games with thin lines between them. */
 @Composable
-private fun BoardLine(line: SportRowLogic.Line<SportData.Game>, modifier: Modifier = Modifier, gap: Dp = 0.dp, id: (SportData.Game) -> String, cell: @Composable (SportData.Game, Modifier) -> Unit) {
+private fun BoardLine(line: SportRowLogic.Line<SportData.Game>, modifier: Modifier = Modifier, gap: Dp = 0.dp, names: Boolean = false, id: (SportData.Game) -> String, cell: @Composable (SportData.Game, Modifier) -> Unit) {
     val n = line.cells.size
     fun sides(k: Int, c: SportRowLogic.Cell<*>?): Modifier = Modifier.padding(start = if (k > 0 && c?.start != false) HALF else 0.dp, end = if (k < n - 1 && c?.end != false) HALF else 0.dp)
     Column(modifier.fillMaxWidth().then(if (line.last) Modifier.padding(bottom = maxOf(0.dp, SportRowLogic.GAP.dp - gap)) else Modifier.joinsNext(gap)).panels(line)) {
@@ -117,7 +121,7 @@ private fun BoardLine(line: SportRowLogic.Line<SportData.Game>, modifier: Modifi
                 // it Compose does not find the cell again in the other column
                 key(if (g == null) k else id(g)) {
                     if (g == null) Spacer(Modifier.weight(1f))
-                    else CompositionLocalProvider(LocalPanel provides true) { cell(g, Modifier.weight(1f).then(sides(k, c)).thinLines(!c.bottom, !c.end)) }
+                    else CompositionLocalProvider(LocalPanel provides !names) { cell(g, Modifier.weight(1f).then(sides(k, c)).thinLines(!c.bottom, !c.end)) }
                 }
             }
         }
@@ -181,7 +185,7 @@ internal fun HubBoardRow(
     val shown = LocalHubPane.current?.game == g.key
     val slim = hubNarrow() || Design.narrow || SportTouchLogic.channelBelow(currentSizeClass())
     val names = SportHubPrefs.rowChannel
-    // The competition only where no heading names it (calendar)
+    // The competition only where no heading names it (calendar, overview with many small competitions)
     val info = listOfNotNull(g.groupName.takeIf { comp && SportHubPrefs.rowLeague && !LocalPanel.current }, lead?.note).filter { it.isNotBlank() }.joinToString(" · ")
     val channel: @Composable (Modifier, Boolean) -> Unit = { m, end ->
         if (archive != null) Row(m, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp, if (end) Alignment.End else Alignment.Start)) {
