@@ -118,6 +118,11 @@ object Profiles {
 
     fun defaultName(id: Int) = if (id == 0) "Hauptprofil" else "Profil ${id + 1}"
 
+    const val MAX_NAME = 20
+
+    /** T-775: what to store for [typed]: the translated default left as it was shown stays the default, so it follows the language. */
+    fun typedName(id: Int, typed: String, shownDefault: String): String = if (typed.trim() == shownDefault) defaultName(id) else typed
+
     /** Display name: default names are translated, custom names stay as they are. */
     fun displayName(p: Profile): String = if (p.name == defaultName(p.id)) Lang.tr(p.name) else p.name
 
@@ -210,7 +215,7 @@ object Profiles {
     fun rename(c: Context, id: Int, name: String) {
         val i = list.indexOfFirst { it.id == id }
         if (i < 0) return
-        val n = name.trim().take(20).ifEmpty { defaultName(id) }
+        val n = name.trim().take(MAX_NAME).ifEmpty { defaultName(id) }
         list[i] = Profile(id, n)
         save(c)
     }
