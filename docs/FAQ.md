@@ -277,6 +277,9 @@ Yes, with a VPN app on the device or the WireGuard function under **Settings > G
 **Something does not work.**
 Look it up in [TROUBLESHOOTING.md](TROUBLESHOOTING.md), or open **Settings > Help** and scan the code.
 
+**Can I ask the app how something works?**
+Yes: **Settings > Help > Ask IPVIO**. Type a question in your own words. The app shows the matching section of its guides, also without internet. It only knows the app, and it does not use AI.
+
 **The app does not start after an update.**
 Send the crash report (**Settings > Diagnostics > Open on phone**), or the logcat part that starts at "FATAL EXCEPTION", when you report it on Reddit or GitHub.
 

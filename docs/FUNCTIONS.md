@@ -262,6 +262,7 @@ Everything is optional. Without keys the app shows what your provider sends.
 | Update check | **Settings > Updates** | once a day | – |
 | Diagnostics and report | **Settings > Diagnostics** | – | Contains no logins |
 | Help by QR code | **Settings > Help**, and at errors | – | Phone with internet |
+| Ask IPVIO: a question about the app, answered from the guides | **Settings > Help > Ask IPVIO** | – | Works without internet. No guides yet in Bosnian, Croatian, Serbian, Chinese, Hebrew and Ukrainian: English there. Speech input only where the device offers it (not on Fire TV) |
 
 ## Phone, backup and sync
 

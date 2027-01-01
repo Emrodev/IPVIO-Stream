@@ -29,6 +29,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 
 | Task | Page | What to change |
 |---|---|---|
+| T-760b | new page about "Ask IPVIO" (a page name has to be chosen), `report-problem`, `privacy` | Settings > Help > "Ask IPVIO": a question in your own words, answered from the guides in the app, without internet and without AI; English in Bosnian, Croatian, Serbian, Chinese, Hebrew and Ukrainian; speech input where the device offers it. `privacy`: the question stays on the device, speech input uses the speech service of the device. After every change of the guides run `.claude/scripts/guide-sync.py` in the app repository |
 | T-757 | pages about the Sports Hub | Several channels for a game: the ones in the audio languages (then the app language) come first, channels assigned by hand stay in front; the page "Channels for this game" shows the language |
 | T-747 | pages about the Live TV player, the Sports Hub and the color keys | New panel "Running games" (player menu, optional button "Games", color key): score, minute and channel of the running games, OK switches; no score for the running channel |
 | T-748 | pages about the Sports Hub | New tab "Knockout" on the page of a cup or tournament: rounds, pairs, both legs, who went through; "Hide results" behaviour there |

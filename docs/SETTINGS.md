@@ -28,7 +28,7 @@ All settings are on the **Settings** tab of the sidebar. They are grouped into t
 | Sports Hub | Sports, competitions, alerts, tabs |
 | Simple Mode | Very simple screen with large tiles, optional PIN when leaving |
 | Customize home | Start page style, card size and pictures, rows and widgets, with a live preview |
-| Help | Small button on the overview: QR code and address of the help website with all guides (T-481) |
+| Help | Small button on the overview: "Ask IPVIO", a question about the app answered from the guides without internet (T-760); below it the QR code and address of the help website with all guides (T-481) |
 | Diagnostics | Status and troubleshooting information |
 | About | Version and sources; one row leads to Updates |
 

@@ -2,16 +2,23 @@ package com.ipvio.stream
 
 import android.content.Context
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -77,17 +84,41 @@ internal const val HELP_SCAN = "Scanne den Code mit der Handy-Kamera. Am Handy �
 internal const val HELP_ALL = "Alle Anleitungen und Lösungen, Schritt für Schritt. Scanne den Code mit der Handy-Kamera."
 internal const val HELP_PRIVACY = "Im Code stehen nur Thema, Fehlercode, Sprache, App-Version und Gerätemodell. Playlist-Adressen, Zugangsdaten und Sendernamen sind nie enthalten."
 
-/** Settings > Help: the way to all guides. */
+/** Settings > Help: questions about the app ([AskPage], T-760), below it the way to all guides. */
 @Composable
 internal fun HelpPage(ctx: Context) {
     val touch = isTouch()
-    SettingBox {
-        if (touch) PillButton("Hilfe im Browser öffnen", light = true) { openHelp(ctx, HelpLinkLogic.ALL) }
-        else {
-            Hint(HELP_ALL)
-            QrImage(remember(Lang.code()) { helpUrl(ctx, HelpLinkLogic.ALL) }, 220.dp)
-            Text(HelpLinkLogic.SITE_SHORT, color = Accent2, fontSize = 20.sp, fontWeight = FontWeight.Bold, raw = true)
+    val entry = remember { FocusRequester() }
+    val field = remember { FocusRequester() }
+    val park = rememberFocusPark()
+    var changed by remember { mutableStateOf(false) }   // the first page keeps the cursor of the settings (back arrow)
+    fun show(ask: Boolean) { park.park(); changed = true; AskNav.open = ask }
+    LaunchedEffect(Unit) { if (SettingsNav.takeTab() == AskNav.ROW) show(true) }
+    DisposableEffect(Unit) { onDispose { AskNav.open = false } }
+    BackHandler(AskNav.open) { show(false) }
+    LaunchedEffect(AskNav.open) {
+        if (AskNav.open) changed = true   // the way back can also be the arrow of the settings
+        if (changed && !touch) park.land { (if (AskNav.open) field else entry).requestFocus() }
+    }
+    Box {
+        FocusParkAnchor(park)
+        Column(verticalArrangement = Arrangement.spacedBy(SettingsDensityLogic.DENSE.pageGap.dp)) {
+            if (AskNav.open) AskPage(ctx, field)
+            else {
+                SettingBox {
+                    ListButton(ASK_TITLE, Modifier.fillMaxWidth().padding(horizontal = ASK_ZOOM_ROOM).focusRequester(entry)) { show(true) }
+                    Hint(ASK_SUB)
+                }
+                SettingBox {
+                    if (touch) PillButton("Hilfe im Browser öffnen", light = true) { openHelp(ctx, HelpLinkLogic.ALL) }
+                    else {
+                        Hint(HELP_ALL)
+                        QrImage(remember(Lang.code()) { helpUrl(ctx, HelpLinkLogic.ALL) }, 220.dp)
+                        Text(HelpLinkLogic.SITE_SHORT, color = Accent2, fontSize = 20.sp, fontWeight = FontWeight.Bold, raw = true)
+                    }
+                    Hint(HELP_PRIVACY)
+                }
+            }
         }
-        Hint(HELP_PRIVACY)
     }
 }

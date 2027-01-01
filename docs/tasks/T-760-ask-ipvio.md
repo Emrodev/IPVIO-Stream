@@ -130,13 +130,76 @@ All five recommendations were accepted on 2027-01-01. Services: Gemini, Claude a
 `docs/TESTING.md`, a new entry in `docs/BEHAVIOUR-REGISTER.md`, a row in `docs/WEBSITE.md` (new guide page, page `privacy`), and
 `docs/RELEASE.md` for the sync step.
 
+## T-760b as built (2027-01-01)
+
+- Settings > Help starts with the entry "Ask IPVIO". It opens the page inside Help (`AskNav` in `AskUi.kt`), so the numbers of the settings pages
+  stay as they are. The settings search opens it directly.
+- `GuideLogic.find` returns up to three `GuideSection` (title, text, page name, name of the page, language). T-760d can hand exactly these to the
+  AI service; `AskResult` in `AskUi.kt` holds them together with the question.
+- Search: words without filler words; a word counts more the fewer places have it, most in a heading, then in the search words of the page, its
+  title, the text. Endings, compound words and one wrong letter (from six letters on) are accepted. `GuideWords.kt` has the filler words and short
+  lists of words with the same meaning for the ten languages.
+- The page shows the best section and offers the other two as buttons. The QR code leads to the guide the section is from.
+- New file beside the plan: `GuideWords.kt`. Changed beside the plan: `ListButton` in `Ui.kt` got `raw` (text that is not translated), `Lang.kt`
+  registers the dictionary, `untranslated-allow.txt` has one line for the Turkish endings.
+- Size: 517 KB, about 180 KB packed (zip of the ten files; not measured on a release APK).
+
+### Device steps T-760b
+
+1. Settings > Help: the first entry is "Ask IPVIO", below it the QR code as before. OK opens the page, the cursor is on the field.
+2. Type "How do I record a show" and press "Done" on the keyboard: the answer appears, the cursor stands on it. The text has no brackets, stars or links.
+3. Scan the QR code beside it: the matching guide opens on the phone.
+4. Press Down through the answer to the buttons below, OK on one: the other section is shown and the cursor is on it.
+5. Ask for something else ("pizza"): "Nothing found about that." and the QR code to all guides.
+6. Back: Help with the cursor on "Ask IPVIO". Back again: the overview. The same with the arrow at the top.
+7. Flight mode or network unplugged: steps 2 and 5 work the same.
+8. App language Hebrew or Ukrainian: the page says that the guides are in English; an English question works, the English text reads from the left.
+9. Google TV: "Speak question" opens the speech input and searches by itself. Fire TV: the button is not there.
+10. Phone page > keyboard: text typed on the phone arrives in the field, "Done" searches.
+11. Phone and tablet, upright and across: nothing is cut off, "Open full guide" opens the browser.
+12. Settings > Design and color > text size at the largest: nothing is cut off. Focus looks "Accent colour" and "Outline only": the cursor is always visible.
+13. Settings search "ask": "Ask IPVIO" opens the page directly.
+14. Weak stick: the answer comes without a noticeable wait; the start of the app is as fast as before.
+
 ## Test results
 
-Not run. No code yet.
+### T-760b (2027-01-01)
 
+**Hit rate** (right section among the first three, against the guides of `gh-pages` at `6e474c5b`):
+
+| List | English | Turkish | German |
+|---|---|---|---|
+| First list, first run of the search, nothing adjusted | 37 of 45 | 18 of 32 | 28 of 35 |
+| First list, now | 42 of 45 | 29 of 32 | 33 of 35 |
+| Control list, now | 26 of 28 | 20 of 20 | 20 of 20 |
+
+Together now 170 of 180 (94 %); the first section alone is right in 150 of 180 (83 %).
+
+How to read this:
+
+- The first list was written before the search. Afterwards the search was improved with a look at its misses (word weights, Turkish endings, words
+  with the same meaning), so its number now is better than for unknown questions. No question was changed.
+- The control list was written after that. Its first run gave 59 of 68 (87 %), with a stricter limit for "nothing found". That limit was taken back
+  because of the first list, and the words for "new" were left out because of a question without an answer; then it gave 66 of 68.
+- All questions are made up by the assistant in the wording of users; the issues hold mostly error reports and wishes, hardly questions the guides
+  answer. Only questions with an answer in the guides are in the lists. Real questions will do worse.
+- Spanish, French, Italian, Portuguese, Polish, Dutch and Arabic were not measured.
+- **The German questions are not in the repository** (CLAUDE.md section 4); they were run from a copy outside it. The maintainer decides where they go.
+  A file `questions-de.txt` in `app/src/test/resources/guide/` is picked up by the test without a change.
+
+Known limits: some sections only point to another guide ("Go to The picture stutters or stops"); the page then shows that sentence first and the
+guide itself among the other two. The guides still say "Boomer Mode" (open row T-493 of `docs/WEBSITE.md`), so the page shows the old name until
+T-760a is copied.
+
+**Checks:** debug compile and all unit tests with Gradle and the Android SDK: 5618 tests, 3 skipped, 0 failed. `behaviour-check.sh`, `protected-check.sh origin/dev`, `ui-check.sh`, `focus-check.py` and
+`untranslated-check.py`: no findings. `english-check.sh origin/dev`: 521 lines in the copied guides (456 in `de.md`, the rest words of other
+languages) and 10 in code (nine lines of the word lists in `GuideWords.kt`, one existing key); nothing in documents or comments.
+Pictures with `docs/redesign/tools/shots.sh`: TV (English, German, Hebrew on a weak device), phone across (English) and upright (Arabic), with the
+cursor driven by keys. Not run: Android Lint, release build, a device, speech input, typing from the phone, the largest text size, the focus
+looks "Accent colour" and "Outline only".
 ## Status
 
-Approved by the maintainer on 2027-01-01. Publishing the website (push to `gh-pages`) still needs a separate approval.
+T-760b is implemented on `claude/t-760b-ask-guide-search`, not device tested. Approved by the maintainer on 2027-01-01. Publishing the website (push to `gh-pages`) still needs a separate approval.
 
 Reserved: B-1177 for T-760b, B-1178 for T-760d. T-760a, T-760b and T-760c run in parallel sessions; T-760d follows.
 

@@ -159,6 +159,7 @@ object Lang {
         loadT758Texts()  // T-758: lead time of the Sports Hub reminders
         loadT742Texts()  // T-742: "Hide results" on the game page
         loadT756Texts()  // T-756: the week in the schedule of the Sports Hub
+        loadT760Texts()  // T-760: "Ask IPVIO"
         loadT647Texts()  // T-647: sports of the extra sources
         // 1.4.5: only registered here; I18nCore parses a language the first time it is used (German: never)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictNl1, DictNl2, DictNl3, DictNl4, DictNl5, DictNl6, DictEnNl, DictNlW, DictT051Nl, DictT055Nl, DictT070Nl, DictT071Nl, DictT078Nl, DictT079Nl, DictTrailerNl, DictT080Nl, DictT081Nl, DictT106Nl, DictT109Nl, DictLastModNl)

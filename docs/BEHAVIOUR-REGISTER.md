@@ -7842,3 +7842,19 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `it.kind == SportData.KIND_TEAM && it.espn }.associateBy` in `app/src/main/java/com/ipvio/stream/SportSearch.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-755-search.md`.
 - Status: JVM `SportSearchLogicTest`, `DictT755Test`, `SportFrameLogicTest`; key runs and pictures with Robolectric (TV, phone, tablet); **not device tested**.
+
+### B-1177 Ask IPVIO: questions about the app answered from the guides (T-760b)
+
+- Expected: the first entry of Settings > Help is "Ask IPVIO", above the QR code to all guides, which stays as it was. There is no entry in the main menu. The settings search finds it ("Ask IPVIO", "question") and opens it directly. On TV the cursor starts on the field. "Done" on the keyboard, "Find answer" and a spoken question search; "Speak question" is there only where the device has speech input.
+- The best section is shown as plain text (title, name of the guide, text; no markup of the website) with the QR code to that guide, on touch the button "Open full guide". Up to two other sections stand below it, OK shows them instead. On TV the cursor goes to the answer and moves through a long text with Up and Down.
+- No match: "Nothing found about that.", a tip and the QR code to all guides. Nothing is sent in any case; it works in flight mode.
+- In Bosnian, Croatian, Serbian, Chinese, Hebrew and Ukrainian the page says that the guides are in English and asks for an English question.
+- Back and the arrow at the top lead from "Ask IPVIO" to Help with the cursor on its entry, then to the overview.
+- The guides are read only while the page is open, never at app start.
+- Marker: `ListButton(ASK_TITLE, Modifier.fillMaxWidth().padding(horizontal = ASK_ZOOM_ROOM).focusRequester(entry)) { show(true) }` in `app/src/main/java/com/ipvio/stream/HelpUi.kt`
+- Marker: `BackHandler(AskNav.open) { show(false) }` in `app/src/main/java/com/ipvio/stream/HelpUi.kt`
+- Marker: `SettingHit(ASK_TITLE, SettingsNav.HELP, ASK_WORDS, AskNav.ROW)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `r.hits.isEmpty() -> AskNothing(ctx, answer)` in `app/src/main/java/com/ipvio/stream/AskUi.kt`
+- Marker: `Hint(if (GuideLogic.langFor(app) == app) ASK_INTRO else ASK_ENGLISH)` in `app/src/main/java/com/ipvio/stream/AskUi.kt`
+- Test steps (**not device tested**): "Device steps T-760b" in `docs/tasks/T-760-ask-ipvio.md`.
+- Status: not device tested. JVM `GuideLogicTest`, `DictT760Test`.

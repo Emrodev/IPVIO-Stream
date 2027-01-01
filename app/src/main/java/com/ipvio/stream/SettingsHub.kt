@@ -184,6 +184,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Google Drive", SettingsNav.BACKUP, "drive cloud google sync", BackupFlowLogic.TAB_DRIVE),
     SettingHit("Auf ein anderes Gerät übertragen", SettingsNav.BACKUP, "transfer handy wlan wifi", BackupFlowLogic.TAB_PHONE),
     SettingHit("Hilfe am Handy", SettingsNav.HELP, "faq anleitung problem qr support"),
+    SettingHit(ASK_TITLE, SettingsNav.HELP, ASK_WORDS, AskNav.ROW),   // T-760
     SettingHit("Diagnose und Bericht", 14, "log bericht fehler status"),
     SettingHit("Import von Letterboxd, Trakt, MyAnimeList", 15, "import trakt letterboxd"),
     SettingHit("Startseite anpassen (Reihen und Widgets)", 17, "home startseite reihen"),
@@ -422,9 +423,11 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(18))) {
-                SettingsBack(Modifier.focusRequester(backFocus)) { go(-1) }
+                // T-760: "Ask IPVIO" is a page inside Help; the arrow leads back to Help, as the Back key does
+                val asking = page == SettingsNav.HELP && AskNav.open
+                SettingsBack(Modifier.focusRequester(backFocus)) { if (asking) AskNav.open = false else go(-1) }
                 // T-440: page title below the hub title size, to leave room for the settings; harden: one line with an ellipsis for long titles
-                Text(CATS[page].title, color = Color.White, fontSize = spx(30), fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (asking) ASK_TITLE else CATS[page].title, color = Color.White, fontSize = spx(30), fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             // T-077: Down at the last control goes to the Back arrow (no wrap, no page jump); the page only moves when a control is cut off
             val fm = LocalFocusManager.current

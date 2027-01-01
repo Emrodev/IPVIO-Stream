@@ -45,6 +45,10 @@ Only when you sign in (*Settings > Playlists > Own servers*). The app talks to t
 
 Only when you set it up (*Settings > Live TV > Network folder (WebDAV)*). The app sends your recordings, their file names and your login to the server you enter. The password is stored encrypted and is in no backup. With `http` the transfer is not encrypted.
 
+## Ask IPVIO
+
+*Settings > Help > Ask IPVIO* searches the guides that are part of the app. Your question is not sent anywhere, not stored and not logged. If you use speech input, the speech service of your device turns your voice into text; what it does with the recording is up to its provider, as with the voice search.
+
 ## Help on your phone
 
 The help QR codes and buttons open the project's help website on GitHub Pages (`https://emrodev.github.io/IPVIO-Stream/`). The TV itself sends nothing. The link contains the topic, the error code, the app language, the app version and the device model, never playlist addresses, logins or channel names. The website sets no cookies and has no tracking; GitHub, as the host, sees the request like for any website.
