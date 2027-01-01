@@ -91,6 +91,8 @@ class BrowseState(req0: BrowseReq) {
     var yearOpen by mutableStateOf(false)
     var genre by mutableStateOf<String?>(null)
     var country by mutableStateOf<String?>(null)
+    /** T-765: search inside the list, "" = off. */
+    var query by mutableStateOf("")
     /** Language filter (code from [LangTagLogic], "?" = untagged), null = all. Saved per type in [BrowseLangPrefs]. */
     var lang by mutableStateOf<String?>(null)
     internal var langInit = false
@@ -120,7 +122,7 @@ class BrowseState(req0: BrowseReq) {
     internal var moreFor: Any? = null
 }
 
-internal data class BrowseKey(val sort: Int, val minRi: Int, val year: String, val genre: String?, val country: String?, val ver: Int, val source: Int = -1, val lang: String? = null)
+internal data class BrowseKey(val sort: Int, val minRi: Int, val year: String, val genre: String?, val country: String?, val ver: Int, val source: Int = -1, val lang: String? = null, val query: String = "")
 
 /** T-553: the last filter choices with the genre version and everything else they were made from. */
 internal class KeptFacets(val ver: Int, val made: FacetsMade, val facets: Facets)
@@ -224,13 +226,17 @@ private fun browseWant(c: Context, req: BrowseReq, k: BrowseKey): BrowseDbLogic.
         country = k.country != null, lang = k.lang != null, source = k.source >= 0,
         severalPlaylists = PlaylistStore.sourceNames.size > 1, sublist = PlaylistStore.sublistOn, stalker = stalker,
         hideAdult = Parental.hideAdult, hideBroken = DeadLinks.hide, ignored = !IgnoredGroups.isEmpty,
-        privateWhole = (PrivateCats.active && db?.category == null) || HubHide.active   // T-276i: hidden hub titles need the pass
+        privateWhole = (PrivateCats.active && db?.category == null) || HubHide.active,   // T-276i: hidden hub titles need the pass
+        search = BrowseSearchLogic.matcher(k.query) != null
     )
 }
 
-/** The filter of a view (rating, year, genre, country, language); shared by the old path and the database mode (T-108e). */
-private fun keepOf(k: BrowseKey): (Item) -> Boolean =
-    BrowseFilterLogic.keep(RATING_VALUES[k.minRi], k.year, k.genre, k.country, k.lang) { MetaRepo.cached(it) }
+/** The filter of a view (rating, year, genre, country, language, search); shared by the old path and the database mode (T-108e). */
+private fun keepOf(k: BrowseKey): (Item) -> Boolean {
+    val filter = BrowseFilterLogic.keep(RATING_VALUES[k.minRi], k.year, k.genre, k.country, k.lang) { MetaRepo.cached(it) }
+    val found = BrowseSearchLogic.matcher(k.query) ?: return filter
+    return { found(it.title) && filter(it) }
+}
 
 private fun filterAndSort(items: List<Item>, k: BrowseKey, stop: () -> Unit = {}): List<Item> {
     val ticker = StopTicker(stop)
@@ -397,7 +403,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
         if (kept != null && counted != kept.second) snapshotFlow { inFilters }.first { !it }
         value = counted
     }
-    val key = BrowseKey(state.sort, state.minRi, yearKey(state.yearFrom, state.yearTo), state.genre, state.country, ver, state.source, state.lang)
+    val key = BrowseKey(state.sort, state.minRi, yearKey(state.yearFrom, state.yearTo), state.genre, state.country, ver, state.source, state.lang, state.query)
     // T-108e: a database page could not be read (playlist reloaded meanwhile): compute the list on the old path again
     var dbRetry by remember { mutableIntStateOf(0) }
     // T-400: the choice the shown list was computed for, as state: a new list equal to the old one changes nothing else
@@ -459,7 +465,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
 
     // T-079: a changed filter or sort starts the list at the first title again (the focus stays on the filters)
     // T-550: another category as well; by its name, because the portal's "load more" also replaces the request
-    val filterSig = BrowseCursorLogic.signature(req.category, state.sort, state.minRi, state.yearFrom, state.yearTo, state.genre, state.country, state.source, state.lang)
+    val filterSig = BrowseCursorLogic.signature(req.category, state.sort, state.minRi, state.yearFrom, state.yearTo, state.genre, state.country, state.source, state.lang, state.query)
     var sigSeen by remember { mutableStateOf(filterSig) }
     LaunchedEffect(filterSig) {
         if (sigSeen == filterSig) return@LaunchedEffect
@@ -493,6 +499,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
         Column(Modifier.fillMaxSize().sidebarPad().padding(horizontal = 32.dp, vertical = DS.PageY)) {
             // T-079: chips for the active filters (OK removes one), "Zurücksetzen" removes all; only shown while a filter is on
             val chips = buildList<Triple<String, String, () -> Unit>> {
+                if (state.query.isNotEmpty()) add(Triple("search", "„${state.query}“") { state.query = "" })
                 if (state.sort != req.sort) add(Triple("sort", SORTS[state.sort]) { state.sort = req.sort })
                 if (state.minRi != 0) add(Triple("rating", RATING_LABELS[state.minRi]) { state.minRi = 0 })
                 if (state.yearFrom != 0 || state.yearTo != 0) add(Triple("year", yearText(state.yearFrom, state.yearTo)) { state.yearFrom = 0; state.yearTo = 0 })
@@ -590,6 +597,13 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                         DropdownTile("Sortierung", SORTS[state.sort], sortIds.map { SORTS[it] }, sortIds.indexOf(state.sort).coerceAtLeast(0),
                             active = state.sort != req.sort, modifier = Modifier.focusRequester(filterFocus).rememberFocusIn(pillChoice, filterFocus, attach = false), icon = FIcon.Sort) { state.sort = sortIds[it] }
                     }
+                    // T-765: search inside the shown list. Second, so that Sort stays where the cursor arrives
+                    if (browseKind == Kind.MOVIE || browseKind == Kind.SERIES) item {
+                        var searching by remember { mutableStateOf(false) }
+                        val on = state.query.isNotEmpty()
+                        FilterTile(if (on) "„${state.query}“" else BROWSE_SEARCH, if (on) "Suche" else null, on, pill("search").widthIn(max = dpx(320)), icon = FIcon.Search) { searching = true }
+                        if (searching) BrowseSearchWindow(state.query, hits, onApply = { state.query = it }, onDismiss = { searching = false })
+                    }
                     item {
                         DropdownTile("Rating", RATING_LABELS[state.minRi], RATING_LABELS, state.minRi, active = state.minRi != 0, modifier = pill("rating"), icon = FIcon.Rating) { state.minRi = it }
                     }
@@ -610,6 +624,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                             }
                             state.req = next
                             state.genre = null
+                            state.query = ""
                         }
                     } }
                     if (genres.isNotEmpty()) item {
@@ -643,7 +658,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     }
                     item {
                         FilterTile("Zurücksetzen", null, false, pill("reset"), icon = FIcon.Reset) {
-                            state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req)
+                            state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.query = ""; state.sort = defaultSort(req)
                         }
                     }
                 }
@@ -671,7 +686,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     item(key = "reset-all") {
                         ActiveChip("Zurücksetzen", close = false) {
                             runCatching { filterFocus.requestFocus() }
-                            state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req)
+                            state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.query = ""; state.sort = defaultSort(req)
                         }
                     }
                 }
@@ -685,9 +700,10 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     KeyGroup { group -> Column(group, horizontalAlignment = Alignment.CenterHorizontally) {
                         // T-741: "no titles here" only once the whole category was searched
                         val title = if (searched == null) "Keine Treffer" else if (searchPaused) MORE_NONE_YET else MORE_SEARCHING
-                        EmptyState(AIcon.Sliders, title, searched ?: "Mit diesen Filtern gibt es hier keine Titel.", action = "Filter zurücksetzen") {
+                        val none = if (chips.size == 1 && state.query.isNotEmpty()) BROWSE_SEARCH_NONE else "Mit diesen Filtern gibt es hier keine Titel."
+                        EmptyState(AIcon.Sliders, title, searched ?: none, action = "Filter zurücksetzen") {
                             runCatching { filterFocus.requestFocus() }
-                            state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req)
+                            state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.query = ""; state.sort = defaultSort(req)
                         }
                         if (searchPaused) SmallPill(MORE_GO_ON) { runCatching { filterFocus.requestFocus() }; searchOn() }
                     } }

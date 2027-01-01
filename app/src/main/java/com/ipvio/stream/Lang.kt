@@ -154,6 +154,7 @@ object Lang {
         loadT747Texts()  // T-747: running games in the Live TV player
         loadT749Texts()  // T-749: the view of the Sports Hub
         loadT755Texts()  // T-755: the one search of the Sports Hub
+        loadT765Texts()  // T-765: search inside a Movies or Series list
         loadT748Texts()  // T-748: knockout rounds of a competition
         loadT751Texts()  // T-751: FFmpeg decoder for H.264 video
         loadT758Texts()  // T-758: lead time of the Sports Hub reminders
@@ -221,6 +222,7 @@ object Lang {
             I18nCore.loadColumn(I18nCore.CODES.indexOf(code), block)
         // T-223: last, so these translations win over older columns for the same German key (applyColumns: later blocks win)
         loadT223Texts()
+        loadT767Texts()  // T-767: "Exit app" in the settings
     }
 
     /**
