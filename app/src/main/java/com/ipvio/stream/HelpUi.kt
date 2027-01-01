@@ -110,13 +110,29 @@ internal fun HelpPage(ctx: Context) {
                     Hint(ASK_SUB)
                 }
                 SettingBox {
-                    if (touch) PillButton("Hilfe im Browser öffnen", light = true) { openHelp(ctx, HelpLinkLogic.ALL) }
-                    else {
-                        Hint(HELP_ALL)
-                        QrImage(remember(Lang.code()) { helpUrl(ctx, HelpLinkLogic.ALL) }, 220.dp)
-                        Text(HelpLinkLogic.SITE_SHORT, color = Accent2, fontSize = 20.sp, fontWeight = FontWeight.Bold, raw = true)
+                    if (touch) {
+                        PillButton("Hilfe im Browser öffnen", light = true) { openHelp(ctx, HelpLinkLogic.ALL) }
+                        Hint(HELP_PRIVACY)
+                        // T-770 (#699)
+                        PillButton(NOTEBOOK_OPEN, light = true) { openWebLink(ctx, HelpLinkLogic.NOTEBOOK) }
+                        Hint(NOTEBOOK_NOTE)
+                    } else {
+                        // T-770 (#699): side by side, because nothing below "Ask Vio" takes the cursor, so the page cannot be scrolled with a remote
+                        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Hint(HELP_ALL)
+                                QrImage(remember(Lang.code()) { helpUrl(ctx, HelpLinkLogic.ALL) }, 160.dp)
+                                Text(HelpLinkLogic.SITE_SHORT, color = Accent2, fontSize = 16.sp, fontWeight = FontWeight.Bold, raw = true)
+                                Hint(HELP_PRIVACY)
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(NOTEBOOK_TITLE, color = Tok.TextHi, fontSize = DS.TextLead, fontWeight = FontWeight.SemiBold)
+                                QrImage(HelpLinkLogic.NOTEBOOK, 160.dp)
+                                Text(HelpLinkLogic.NOTEBOOK_SHORT, color = Accent2, fontSize = 16.sp, fontWeight = FontWeight.Bold, raw = true)
+                                Hint(NOTEBOOK_NOTE)
+                            }
+                        }
                     }
-                    Hint(HELP_PRIVACY)
                 }
             }
         }

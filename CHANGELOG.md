@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Settings > Help (T-770, #699, B-1187): a second QR code next to the help website opens an AI help notebook on NotebookLM, with its address as text (on a phone or tablet a button). It is a Google service, may ask for a Google sign-in, and answers can be wrong. Not device tested.
+
 - Favorites (T-766, #697, B-1183): the favorites menu has "Move to position …". It lists every place with the title that is there now; pick one and the favorite moves there in one step. In the Favorites page and in the Favorites category of Live TV, from three favorites on. "Move up", "Move down" and "Move to top" stay. Not device tested.
 - Trailers (T-768, #693, B-1185): new choice "Trailer language" under Settings > General > Trailer, "Same as app language" by default. If TMDB has no trailer in that language, an English one plays, with subtitles in the chosen language where YouTube offers them, otherwise one in the original language. For series the trailers of season 1 are looked at too. Needs a TMDB key. Not device tested.
 - Movies and Series (T-765, #696, B-1182): an opened list, for example a category, has "Search titles" in the filter row, next to "Sort". It narrows the list by title while you type; the search stands as a chip under the filters, and OK on it (or "Reset") brings back all titles. With a remote the keyboard of the app opens, or your device keyboard if that setting is on and on phones and tablets. Not device tested.

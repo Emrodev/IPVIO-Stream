@@ -23,7 +23,7 @@ Connecting Trakt is optional and off until you do it in *Settings > Import & Tra
 
 ## Other services
 
-Metadata services (TMDB, OMDb, subtitle services) are only used with keys you enter yourself, and receive the titles you look up. If you switch on *Smart categories* and agree, the app also asks TMDB for general lists of titles (for example all heist movies; with the *Anime hub* switched on also lists of anime), about once a month; your playlist is compared with them on the device and not sent. With the *Kids hub* switched on and agreed to, the app additionally asks TMDB for the age rating of every title of your playlist with the genre Kids, Family or Animation, by its TMDB number (again after six months, unrated ones after one month). Your playlist provider receives the requests needed to play and list content. The app checks GitHub for updates.
+Metadata services (TMDB, OMDb, subtitle services) are only used with keys you enter yourself, and receive the titles you look up. If you switch on *Smart categories* and agree, the app also asks TMDB for general lists of titles (for example all heist movies; with the *Anime hub* switched on also lists of anime), about once a month; your playlist is compared with them on the device and not sent. With the *Kids hub* switched on and agreed to, the app additionally asks TMDB for the age rating of every title of your playlist with the genre Kids, Family or Animation, by its TMDB number (again after six months, unrated ones after one month). Your playlist provider receives the requests needed to play and list content. The app checks GitHub for updates. With an MDBList key, MDBList receives the TMDB or IMDb numbers of the titles whose ratings the app looks up: of a title you open, and of the titles of a list once you sort or filter it by an MDBList platform (*Rating from*).
 
 ## Channel logos (optional)
 
@@ -64,6 +64,10 @@ Off until you enter your own key for **Gemini** (Google), **Claude** (Anthropic)
 ## Help on your phone
 
 The help QR codes and buttons open the project's help website on GitHub Pages (`https://emrodev.github.io/IPVIO-Stream/`). The TV itself sends nothing. The link contains the topic, the error code, the app language, the app version and the device model, never playlist addresses, logins or channel names. The website sets no cookies and has no tracking; GitHub, as the host, sees the request like for any website.
+
+## AI help notebook (optional)
+
+*Settings > Help* also shows a QR code and the address of a help notebook on **NotebookLM**, a Google service (on a phone or tablet: a button). The app sends nothing: the address is the same for everyone and carries no data. If you open it, you use Google's service in your browser, it may ask you to sign in with a Google account, and what you type there goes to Google under Google's terms. Answers can be wrong.
 
 ## Contact
 

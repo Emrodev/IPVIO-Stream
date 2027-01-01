@@ -7953,3 +7953,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `is AskAiLogic.Failed -> Hint(ASK_AI_BELOW)` in `app/src/main/java/com/ipvio/stream/AskUi.kt`
 - Test steps (**not device tested**): "Device steps T-760d" in `docs/tasks/T-760-ask-ipvio.md`.
 - Status: not device tested, no live call with a key. JVM `AskPageLogicTest`, `AskAiKeysTest`, `DictT760dTest`, `PhoneImportTest`; pictures with a stand-in for service and keystore (`AskAiShotTest`).
+
+### B-1187 Help: QR code for the AI help notebook (T-770, #699)
+
+- Expected: Settings > Help shows "Ask Vio" first, then the QR code of the help website and next to it the QR code of the NotebookLM notebook with its address as text and the note that answers can be wrong and that Google may ask for a sign-in. On a phone or tablet two buttons instead. The app sends nothing to Google.
+- Marker: `QrImage(HelpLinkLogic.NOTEBOOK` in `app/src/main/java/com/ipvio/stream/HelpUi.kt`
+- Marker: `openWebLink(ctx, HelpLinkLogic.NOTEBOOK)` in `app/src/main/java/com/ipvio/stream/HelpUi.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-770-help-notebook.md`.
+- Status: `DictT770Test`, pictures with Robolectric; **not device tested**.

@@ -14,6 +14,10 @@ object HelpLinkLogic {
     /** Short form for people who type the address. */
     const val SITE_SHORT = "emrodev.github.io/IPVIO-Stream"
 
+    /** T-770 (#699): the AI help notebook of the project on NotebookLM. A fixed address, nothing is added to it. */
+    const val NOTEBOOK_SHORT = "notebook.google.com/notebook/de857fe9-2ae0-4048-9333-651b4610aa68"
+    const val NOTEBOOK = "https://$NOTEBOOK_SHORT"
+
     const val TOPIC_PLAYLIST = "playlist-not-loading"
     const val TOPIC_ADD = "add-playlist"
     const val TOPIC_PHONE = "phone-page"
