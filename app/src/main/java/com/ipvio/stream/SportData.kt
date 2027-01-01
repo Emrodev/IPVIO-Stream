@@ -484,6 +484,11 @@ object SportData {
         return if (dayParam) all else all.filter { onDay(it, ymd, General.zone()) }
     }
 
+    /** T-755: every stored game of [l] on [days] (yyyyMMdd), without a request; an event sport gives its current events as a whole. */
+    fun peekAll(l: League, days: List<String>): List<Game> =
+        if (l.espn && l.kind != KIND_TEAM) synchronized(cache) { cache[l.path + "|now"] }?.second.orEmpty()
+        else days.flatMap { peek(l, it).orEmpty() }.distinctBy { it.key }
+
     /** Current events of an event sport without day filter (fight card, tournament, race weekend). */
     suspend fun fetchCurrent(l: League, maxAgeMs: Long = 40_000): List<Game> = withContext(Dispatchers.IO) {
         if (l.kind == KIND_TEAM) emptyList()

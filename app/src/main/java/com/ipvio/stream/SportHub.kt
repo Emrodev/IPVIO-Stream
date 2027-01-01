@@ -130,6 +130,8 @@ class HubCtx(
     /** After an action that removes the pressed button (retry, reset the filter): the tab stays, the cursor goes to it. */
     fun stay(tab: SportHubLogic.Tab) = goTab(tab)
     fun menu(g: SportData.Game?) { menuFor = g }
+    /** T-755: opens the one search, with [query] typed already. */
+    fun search(query: String = "") { HubMemory.searchQuery = query; nav.open(HubPage.Search) }
     fun go(tab: SportHubLogic.Tab) = goTab(tab)
     /** Opens the schedule of today, or with [archive] the archive of today. */
     fun schedule(archive: Boolean = false) {
@@ -156,6 +158,8 @@ internal object HubMemory {
     var channelGroup = ""
     /** T-473: the search of the Channels tab, kept while a channel plays. */
     var channelQuery = ""
+    /** T-755: the text of the one search, kept while one of its results is open or a channel plays. */
+    var searchQuery = ""
 }
 
 /** Name of a tab (German key); also used by the settings page and the quick settings. */
@@ -306,7 +310,7 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
         }
         if (frame != null) HubFrame(
             frame, room, row, shownTab, tabList, numbers, filter, marked, onHead = { inTabRow = it },
-            onPick = { tab = it; HubMemory.tab = it }, keys = keys
+            onPick = { tab = it; HubMemory.tab = it }, onSearch = { hub.search() }, keys = keys
         ) else {
         // zIndex: the name below the focused quick settings button lies over the page
         val tabs: @Composable (Modifier) -> Unit = { m ->
@@ -359,6 +363,7 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
                 is HubPage.Player -> SportPlayerPage(p.l, p.id, p.name, hub)
                 is HubPage.Watch -> WatchPage(p.g, hub)
                 is HubPage.AllChannels -> AllChannelsPage(hub)
+                is HubPage.Search -> SportSearchPage(hub)
             }
         }
     }

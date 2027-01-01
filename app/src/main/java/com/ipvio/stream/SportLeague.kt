@@ -142,6 +142,9 @@ object SportStandings {
         })
     }
 
+    /** T-755: the last loaded table of [l], whatever its age, without a request; null = never loaded (always for the extra sources). */
+    fun peek(l: SportData.League): List<Group>? = synchronized(cache) { cache[l.path] }?.second
+
     suspend fun fetch(l: SportData.League): List<Group> = withContext(Dispatchers.IO) {
         if (!l.espn) return@withContext extra(SportExtraSources.table(l), l)
         if (l.kind == SportData.KIND_CRICKET) return@withContext emptyList()

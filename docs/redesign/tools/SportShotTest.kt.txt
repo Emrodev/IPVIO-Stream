@@ -242,3 +242,68 @@ class SportLeaguePageTest : SportShotBase() {
     private val F12 = android.view.KeyEvent.KEYCODE_F12
     @Test fun shot() = app(MenuLogic.SPORT, false, "league" to listOf(F12, F12, F12, F12), items = channels) { seedSport(it); HubMemory.keep = listOf(HubPage.League(SportData.LEAGUES[0])) }
 }
+
+// T-755: the search page. The text is set beforehand; the picture tool cannot type into the field of the app. One test per class: a second one in
+// the same process never comes to rest
+private fun search(q: String) { HubMemory.searchQuery = q; HubMemory.keep = listOf(HubPage.Search) }
+private val WAIT = List(5) { android.view.KeyEvent.KEYCODE_F12 }
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportSearchStartTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "se0" to WAIT, items = channels) { seedSport(it); search("") }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportSearchHitsTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "se1" to WAIT, "se2" to listOf(D) + WAIT.take(2), "se3" to listOf(D, D) + WAIT.take(2), items = channels) { seedSport(it); search("halvern") }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportSearchManyTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "se4" to WAIT, "se5" to List(8) { D } + WAIT.take(2), items = channels) { seedSport(it); search("liga") }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportSearchNoneTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "se6" to WAIT, items = channels) { seedSport(it); search("qwertz") }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportSearchOffTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "se7" to WAIT, items = channels) { seedSport(it); General.setSportLive(it, false); search("halvern") }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportSearchTextTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "set" to WAIT, items = channels) { org.robolectric.RuntimeEnvironment.setFontScale(1.3f); seedSport(it); search("halvern") }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportSearchWeakTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "sew" to WAIT + listOf(D) + WAIT.take(2), weak = true, items = channels) { seedSport(it); search("halvern") }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "ar-w960dp-h540dp-land-television-xhdpi")
+class SportSearchArabicTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, false, "sea" to WAIT, items = channels) { seedSport(it); search("halvern") }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w850dp-h392dp-land-xhdpi")
+class SportSearchPhoneTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, true, "sep" to WAIT, items = channels) { seedSport(it); search("halvern") }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "w392dp-h850dp-port-xhdpi")
+class SportSearchUprightTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, true, "seu" to WAIT, items = channels) { seedSport(it); search("halvern") }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "w392dp-h850dp-port-xhdpi")
+class SportSearchUprightStartTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, true, "seu0" to WAIT, items = channels) { seedSport(it); search("") }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "w1280dp-h800dp-land-mdpi")
+class SportSearchTabletTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, true, "seb" to WAIT, items = channels) { seedSport(it); search("halvern") }
+}

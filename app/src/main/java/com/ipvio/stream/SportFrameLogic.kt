@@ -11,20 +11,23 @@ object SportFrameLogic {
     /** Room between two parts of line 1 (dp). */
     const val GAP = 6f
 
+    /** Icon keys at the end of line 1: search (T-755), Customize and quick settings. */
+    const val KEYS = 3
+
     /**
-     * What line 1 holds: [numbers] behind the title, the [tools] of the tab (otherwise they stand below the tabs), and the
+     * What line 1 holds: the [title] (it only goes when the keys need its room), [numbers] behind it, the [tools] of the tab (otherwise they stand below the tabs), and the
      * sport filter as an icon only ([compact]).
      */
-    data class Line(val numbers: Boolean, val tools: Boolean, val compact: Boolean)
+    data class Line(val numbers: Boolean, val tools: Boolean, val compact: Boolean, val title: Boolean = true)
 
     /**
      * T-749: plan of line 1 for a content width of [width] dp. Only widths that do not change while the hub is used go in ([title],
      * the widest [numbers], one icon key), never the open tab or the chosen sport, so nothing moves between the lines on the way.
-     * Order: the numbers go first, then the tools move below the tabs, last the filter loses its text. [text] = text size of the device
+     * Order: the numbers go first, then the tools move below the tabs, last the filter loses its text and the title goes. [text] = text size of the device
      * (1 = normal): with larger text the filter and the tools need more room.
      */
     fun line(width: Float, title: Float, numbers: Float, key: Float, text: Float = 1f): Line {
-        val keys = 2 * (key + GAP)
+        val keys = KEYS * (key + GAP)
         val grow = text.coerceAtLeast(1f); val tools = MIN_TOOLS * grow
         val fixed = title + GAP + FILTER_MAX * grow + keys
         return when {
@@ -32,11 +35,11 @@ object SportFrameLogic {
             width >= fixed + tools -> Line(numbers = false, tools = true, compact = false)
             width >= fixed + numbers + GAP -> Line(numbers = true, tools = false, compact = false)
             width >= fixed -> Line(numbers = false, tools = false, compact = false)
-            else -> Line(numbers = width >= title + numbers + 2 * GAP + key + keys, tools = false, compact = true)
+            else -> Line(numbers = width >= title + numbers + 2 * GAP + key + keys, tools = false, compact = true, title = width >= title + GAP + key + keys)
         }
     }
 
-    /** Parts of the hub the cursor moves between with Up and Down. [KEYS] = sport filter, Customize and quick settings. */
+    /** Parts of the hub the cursor moves between with Up and Down. [KEYS] = sport filter, search, Customize and quick settings. */
     enum class Zone { KEYS, TOOLS, TABS, CONTENT }
 
     /** Where Up leads; null = nothing above. [tools] = the open tab has tools, [below] = they stand below the tabs. */

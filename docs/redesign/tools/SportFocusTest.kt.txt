@@ -49,7 +49,7 @@ abstract class SportFocusBase {
         Thread.sleep(15); ShadowLooper.idleMainLooper(48, TimeUnit.MILLISECONDS)
         roots().forEach { (it as? androidx.compose.ui.node.RootForTest)?.measureAndLayoutForTest() }
     }
-    private fun dialog() = org.robolectric.shadows.ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }
+    private fun dialog() = org.robolectric.shadows.ShadowDialog.getShownDialogs().lastOrNull { it.isShowing }   // the one on top, also after a page above it was closed
     private fun roots() = views(a.window.decorView) + dialog()?.window?.decorView?.let { views(it) }.orEmpty()
     private fun all(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap { all(it) }
     private fun nodes() = views(dialog()?.window?.decorView ?: a.window.decorView).firstNotNullOfOrNull { it as? androidx.compose.ui.node.RootForTest }?.let { all(it.semanticsOwner.unmergedRootSemanticsNode) }.orEmpty()
@@ -302,3 +302,55 @@ abstract class SportFocusFrame(private val below: Boolean) : SportFocusBase() {
 class SportFocusFrameTest : SportFocusFrame(false) { @Test fun line() = paths() }
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "en-w620dp-h540dp-land-television-xhdpi")
 class SportFocusFrameBelowTest : SportFocusFrame(true) { @Test fun below() = paths() }
+
+/** T-755: the search: open with the key of line 1, field, Down into the hits, a result and Back, Back empties first and leaves then. One test per class. */
+abstract class SportFocusSearch : SportFocusBase() {
+    protected val U = KeyEvent.KEYCODE_DPAD_UP; protected val B = KeyEvent.KEYCODE_BACK
+    protected val now = System.currentTimeMillis() / 1000
+    private val games = (1..4).map { game(it, 1) } + (5..12).map { game(it, 0, now + it * 600) } + game(13, 2)
+    protected fun hubRun(tab: SportHubLogic.Tab = SportHubLogic.Tab.OVERVIEW, query: String? = null, body: () -> Unit) = run({
+        SportHubPrefs.apply(it, SportHubLogic.Layout(look = LOOK)); HubMemory.tab = tab; day(0, 0, games)
+        if (query != null) { HubMemory.searchQuery = query; HubMemory.keep = listOf(HubPage.Search) }
+    }, { SportHub(live, {}, { _, _ -> }) }) { pump(80); if (query == null) { ContentFocus.req.requestFocus(); pump(10) }; body() }
+    protected fun text() = "query '" + HubMemory.searchQuery + "'"
+}
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportFocusSearchKeyTest : SportFocusSearch() {
+    @Test fun fromTheFrame() = hubRun {
+        if (LOOK == 1) { note("Classic has no search key in line 1"); return@hubRun }
+        key(U); repeat(6) { key(R); say("line 1, Right") }
+        key(L, L); say("line 1, on the search key"); key(OK, n = 60); say("search opened"); note("start text " + shown("What are you looking for?"))
+        key(D); say("empty, Down"); key(R); say("Right"); key(L); say("Left"); key(B, n = 60); say("search closed")
+    }
+}
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportFocusSearchTypeTest : SportFocusSearch() {
+    @Test fun typing() = hubRun(query = "") {
+        say("page"); key(OK, KeyEvent.KEYCODE_H, KeyEvent.KEYCODE_O, KeyEvent.KEYCODE_M, KeyEvent.KEYCODE_E); pump(80); say("typed"); note(text() + ", texts with Home " + shown("Home "))
+    }
+}
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportFocusSearchResultTest : SportFocusSearch() {
+    @Test fun results() = hubRun(query = "home") {
+        say("page with a text"); key(D); say("Down to the teams"); key(D, D, D, D, D); say("five down"); key(OK, n = 60); say("result opened")
+        key(B, n = 60); say("Back from the result, " + text()); repeat(8) { key(U) }; say("Up to the field")
+        key(D, D); say("in the list"); key(B, n = 30); say("Back empties, " + text()); note("start text " + shown("What are you looking for?"))
+        key(B, n = 60); say("Back leaves")
+    }
+}
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportFocusSearchLateTest : SportFocusSearch() {
+    @Test fun lateHits() = hubRun(query = "home 1") {
+        key(D, D); say("cursor before the guide")
+        guide(listOf(EpgEntry("Home 1 Story: Fußball live", "", now - 60, now + 3600))); pump(150); say("guide arrived"); note("shows " + shown("Story"))
+    }
+}
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportFocusSearchTabTest : SportFocusSearch() {
+    @Test fun otherTabs() = hubRun(SportHubLogic.Tab.CHANNELS) {
+        guide(listOf(EpgEntry("Home 1 Story: Fußball live", "", now - 60, now + 3600))); pump(60)
+        if (LOOK == 1) key(D, D, L) else key(U)
+        say("Channels tab, field"); key(OK, KeyEvent.KEYCODE_H, KeyEvent.KEYCODE_O, KeyEvent.KEYCODE_M, KeyEvent.KEYCODE_E); pump(80); note("text of the link " + shown("Search Sports Hub"))
+        key(KeyEvent.KEYCODE_ENTER, n = 20); say("Done"); if (LOOK == 0) key(D); key(D); say("Down"); key(U); say("on the link"); key(OK, n = 60); say("OK, " + text())
+    }
+}

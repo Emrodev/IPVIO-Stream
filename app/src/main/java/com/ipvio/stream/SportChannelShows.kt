@@ -32,18 +32,19 @@ import kotlinx.coroutines.withContext
 
 /**
  * T-473: one entry of the Channels tab: a game (or a show) with every channel that carries it. [shows] = the show of each channel,
- * in the order of the guide; [sport] = key of the sport filter; [hay] = the searchable text.
+ * in the order of the guide; [sport] = key of the sport filter; [hay] = the searchable text; [game] = key of the
+ * game of the results service this is (T-755; null = unknown, or only a repeat, highlights or a talk show about it).
  */
 internal class ShowEntry(
     val id: String, val title: String, val shows: List<SportLogic.Slot>, val start: Long, val sport: String, val cat: String,
-    val fav: Boolean, val hay: String
+    val fav: Boolean, val hay: String, val game: String? = null
 ) {
     val end: Long = shows.maxOf { it.prog.end }
     fun liveAt(nowSec: Long) = shows.any { it.prog.start <= nowSec && it.prog.end > nowSec }
     /** The entry without the channels whose show is over; null when none is left. */
     fun at(nowSec: Long): ShowEntry? {
         val left = shows.filter { it.prog.end > nowSec }
-        return if (left.size == shows.size) this else if (left.isEmpty()) null else ShowEntry(id, title, left, start, sport, cat, fav, hay)
+        return if (left.size == shows.size) this else if (left.isEmpty()) null else ShowEntry(id, title, left, start, sport, cat, fav, hay, game)
     }
 }
 
@@ -88,7 +89,7 @@ internal fun showEntries(all: List<ChShow>, nowSec: Long): List<ShowEntry> {
         texts.add(cat); texts.add(Lang.tr(cat))
         if (game != null) { texts.add(game.home.name); texts.add(game.away.name); texts.add(game.groupName) }
         val first = members.minByOrNull { it.s.prog.start * 31 + it.s.ch.id.hashCode() }!!.s
-        ShowEntry(first.ch.id + "|" + first.prog.start, title, perChannel, g.start, sport, cat, members.any { it.fav }, entryTexts[texts.distinct()])
+        ShowEntry(first.ch.id + "|" + first.prog.start, title, perChannel, g.start, sport, cat, members.any { it.fav }, entryTexts[texts.distinct()], game?.key?.takeIf { g.variant.isEmpty() })
     }
 }
 

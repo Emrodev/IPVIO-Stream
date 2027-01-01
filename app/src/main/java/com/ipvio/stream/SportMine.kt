@@ -345,7 +345,8 @@ internal fun HubTeams(hub: HubCtx, filter: HubFilter, onSettings: () -> Unit) {
                 cur == null -> item(key = "none") { HubEmpty(AIcon.Info, "Keine Liga aktiv.", "Alle Wettbewerbe sind ausgeschaltet. Schalte in den Einstellungen die ein, die du verfolgen willst.", "Wettbewerbe auswählen") { onSettings() } }
                 teams == null -> item(key = "load") { HubLoading("Lade Teams …") }
                 teams.isEmpty() && groups.orEmpty().isEmpty() -> item(key = "err") { HubEmpty(AIcon.Warning, "Keine Teams gefunden.", "Die Daten konnten nicht geladen werden. Bitte versuche es erneut.", "Erneut versuchen") { retry++; hub.stay(SportHubLogic.Tab.TEAMS) } }
-                teams.isEmpty() -> item(key = "nohit") { HubEmpty(AIcon.Info, "Keine Treffer", if (query.isNotBlank()) "In dieser Liga heißt kein Team so. Wähle oben eine andere Liga." else "Den Filter findest du oben rechts.") }
+                teams.isEmpty() && query.isNotBlank() -> item(key = "nohit") { HubEmpty(AIcon.Info, "Keine Treffer", "In dieser Liga heißt kein Team so. Wähle oben eine andere Liga.", HUB_SEARCH) { hub.search(query) } }   // T-755
+                teams.isEmpty() -> item(key = "nohit") { HubEmpty(AIcon.Info, "Keine Treffer", "Den Filter findest du oben rechts.") }
                 else -> item(key = "grid") {
                     HubGrid(teams, 8) { t, m -> HubTile(t.name, t.logo, t.abbr, SportFavs.has(t), 30.dp, 68.dp, m) { hub.nav.open(HubPage.Team(cur, t)) } }
                 }
