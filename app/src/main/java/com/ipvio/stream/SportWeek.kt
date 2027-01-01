@@ -24,6 +24,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -207,7 +208,9 @@ internal fun ColumnScope.HubWeek(hub: HubCtx, filter: HubFilter, start: Int, cho
     LaunchedEffect(dragged) { if (dragged) onArrived() }
     // Again with every day that arrives: the heading reaches the top only when enough stands below it
     val target = days.indexOfFirst { it.day == aim }.let { heads.getOrNull(it) }
-    LaunchedEffect(aim, target, end) { if (target != null) list.scrollToItem(target) }
+    // Past the space at the top: the last game of the day before would stick out there and take the cursor that comes down
+    val space = with(LocalDensity.current) { LIST_PAD.roundToPx() }
+    LaunchedEffect(aim, target, end) { if (target != null) list.scrollToItem(target, if (target == 0) 0 else space) }
 
     val live = remember(view) { days.map { d -> d.games.filter { it.state == 1 }.map { it.key } } }
     val onScreen by remember(view, heads) {
@@ -219,7 +222,7 @@ internal fun ColumnScope.HubWeek(hub: HubCtx, filter: HubFilter, start: Int, cho
     }
     if (view != null) WeekRefresh(load.value, onScreen)
 
-    LazyColumn(Modifier.weight(1f).onFocusChanged { if (it.hasFocus) onArrived() }, list, contentPadding = PaddingValues(vertical = 4.dp)) {
+    LazyColumn(Modifier.weight(1f).onFocusChanged { if (it.hasFocus) onArrived() }, list, contentPadding = PaddingValues(vertical = LIST_PAD)) {
         fun state(key: String, content: @Composable () -> Unit) = item(key = key) { Box(pad) { content() } }
         when {
             SportLeagues.enabled().isEmpty() -> state("none") { HubEmpty(AIcon.Info, "Keine Liga aktiv.", "Alle Wettbewerbe sind ausgeschaltet. Schalte in den Einstellungen die ein, die du verfolgen willst.") }
@@ -231,7 +234,7 @@ internal fun ColumnScope.HubWeek(hub: HubCtx, filter: HubFilter, start: Int, cho
             view == null -> state("load") { HubLoading("Lade Spiele …") }
             !view.done || view.shown.isNotEmpty() -> {
                 if (stale) item(key = "stale") { Box(pad.padding(bottom = 4.dp)) { HubStaleNotice(plan.leagues()) { retry++; stay() } } }
-                val next = days.indexOfFirst { !it.done }
+                val next = days.indexOfFirst { !it.done && it.games.isEmpty() }
                 days.forEachIndexed { i, d ->
                     item(key = "day" + d.day) { WeekHead(d, loading = i == next, first = i == 0, pad) }
                     hubCells(d.games, lay, { "w" + cellId(d.day, it) }, pad) { g, cell ->
@@ -283,3 +286,6 @@ private fun WeekHead(d: WeekDay, loading: Boolean, first: Boolean, pad: Modifier
 
 /** Space above the heading of a day: clearly more than between two competitions. */
 private val WEEK_GAP: Dp = 10.dp
+
+/** Space above the first and below the last row, as in the day view. */
+private val LIST_PAD: Dp = 4.dp

@@ -50,9 +50,11 @@ abstract class SportFocusBase {
         roots().forEach { (it as? androidx.compose.ui.node.RootForTest)?.measureAndLayoutForTest() }
     }
     private fun dialog() = org.robolectric.shadows.ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }
-    private fun roots() = views(a.window.decorView) + dialog()?.window?.decorView?.let { views(it) }.orEmpty()
+    /** The open list of a key (Compose popup, a window of its own without a dialog). */
+    private fun popup(): android.view.View? = org.robolectric.shadow.api.Shadow.extract<org.robolectric.shadows.ShadowWindowManagerImpl>(a.windowManager).views.lastOrNull()?.takeIf { it !== a.window.decorView && it.isShown }
+    private fun roots() = views(a.window.decorView) + (dialog()?.window?.decorView ?: popup())?.let { views(it) }.orEmpty()
     private fun all(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap { all(it) }
-    private fun nodes() = views(dialog()?.window?.decorView ?: a.window.decorView).firstNotNullOfOrNull { it as? androidx.compose.ui.node.RootForTest }?.let { all(it.semanticsOwner.unmergedRootSemanticsNode) }.orEmpty()
+    private fun nodes() = views(dialog()?.window?.decorView ?: popup() ?: a.window.decorView).firstNotNullOfOrNull { it as? androidx.compose.ui.node.RootForTest }?.let { all(it.semanticsOwner.unmergedRootSemanticsNode) }.orEmpty()
     private fun texts(n: SemanticsNode) = all(n).flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { x -> x.text } + it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
     private fun focus(): String {
         val f = nodes().lastOrNull { it.config.getOrNull(SemanticsProperties.Focused) == true } ?: return "NOTHING"
@@ -61,7 +63,7 @@ abstract class SportFocusBase {
     }
     protected fun shown(part: String) = nodes().flatMap { texts(it) }.distinct().count { part in it }
     protected fun exact(text: String) = nodes().flatMap { texts(it) }.distinct().count { it == text }
-    protected fun key(vararg ks: Int, n: Int = 10) { for (k in ks) { Calm.onKey(); for (e in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) KeyEvent(e, k).let { ev -> dialog()?.dispatchKeyEvent(ev) ?: a.dispatchKeyEvent(ev) }; pump(n) } }
+    protected fun key(vararg ks: Int, n: Int = 10) { for (k in ks) { Calm.onKey(); for (e in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) KeyEvent(e, k).let { ev -> dialog()?.dispatchKeyEvent(ev) ?: popup()?.dispatchKeyEvent(ev) ?: a.dispatchKeyEvent(ev) }; pump(n) } }
     protected fun say(s: String) = System.err.println("SHOT $s -> " + focus())
     protected fun note(s: String) = System.err.println("SHOT $s")
 
@@ -326,5 +328,88 @@ class SportFocusBoardTest : SportFocusBase() {
             set("Nordliga is back", ids + (1..4)); set("Eisliga shrinks to one game", ids - setOf(6, 20, 21, 22, 23)); set("the game itself ends", ids - 7); set("only one game left", listOf(9)); set("a longer panel on the right", listOf(8, 9, 30)); key(D); say("board, Down"); key(L); say("board, Left with nothing beside it"); key(R); say("board, Right")
             set("a longer panel on the left", listOf(6, 7, 8)); key(D); say("board, Down"); key(R); say("board, Right with nothing beside it"); key(U, R); say("board, Up Right"); key(D); say("board, Down with nothing below"); set("none left", emptyList())
         }
+    }
+}
+
+/**
+ * T-756: the week: days that arrive while the cursor stands in the list, the change between day and week, the jump to a day, Back, and "Show all"
+ * without favorites. [hold] keeps the answer of a day back, as a slow service does.
+ */
+abstract class SportFocusWeek : SportFocusBase() {
+    protected val U = KeyEvent.KEYCODE_DPAD_UP
+    protected val B = KeyEvent.KEYCODE_BACK
+    private val now = System.currentTimeMillis()
+    protected fun tab() { ContentFocus.req.requestFocus(); pump(10) }
+    /** Five games on day [d]: "Home d1" to "Home d5". */
+    protected fun games(d: Int) = (1..5).map { i -> game(d * 10 + i, 0, SportWeekLogic.noon(d, now, General.zone()) / 1000 + i * 60) }
+    /** The first games on the screen, so a jump can be read. */
+    protected fun top() = (0..14).flatMap { d -> (1..5).map { d * 10 + it } }.filter { exact("Home $it") > 0 }.take(3)
+    @Suppress("UNCHECKED_CAST")
+    protected fun hold(d: Int): java.util.concurrent.CountDownLatch {
+        val key = SportData.LEAGUES[0].path + "|" + SportData.ymd(d, General.zone())
+        fun f(n: String) = SportData.javaClass.getDeclaredField(n).apply { isAccessible = true }.get(SportData)
+        (f("cache") as MutableMap<String, Any>).remove(key)
+        val gate = java.util.concurrent.CountDownLatch(1)
+        kotlin.concurrent.thread(isDaemon = true) { (f("flight") as OneFlight<List<SportData.Game>>).get(key) { gate.await(); day(0, d, games(d)); games(d) } }
+        return gate
+    }
+    protected fun hub(choice: String, on: Boolean, before: () -> Unit = {}, body: () -> Unit) = run({
+        SportHubPrefs.apply(it, SportHubLogic.Layout(look = LOOK)); for (d in 0..13) day(0, d, games(d)); before()
+        HubMemory.tab = SportHubLogic.Tab.SCHEDULE; HubMemory.day = 0; HubWeekMemory.on = on; HubWeekMemory.start = 0; HubWeekMemory.choice = choice
+    }, { SportHub(live, {}, { _, _ -> }) }, body)
+}
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportFocusWeekSwitchTest : SportFocusWeek() {
+    @Test fun switch() = hub(SportWeekLogic.ALL, false) {
+        pump(60); tab(); say("day view, tab")
+        if (LOOK == 0) { key(U, L, L); say("Day / Week"); key(OK, n = 25); say("list"); key(D, OK, n = 25); say("Week chosen"); note("top " + top()) }
+        else { key(D); say("days"); repeat(9) { key(R) }; say("Day / Week"); key(OK, n = 25); say("list"); key(D, OK, n = 25); say("Week chosen"); note("top " + top()) }
+        if (LOOK == 0) key(R, R, R) else { tab(); key(D, R, R) }
+        say("a later day"); note("loading " + shown("Loading games")); key(OK, n = 25); say("jumped"); note("top " + top() + ", loading " + shown("Loading games"))
+        key(D); say("Down from the day"); key(D); say("Down again"); key(B); say("Back")
+        if (LOOK == 0) key(U, L, L, L) else { key(D); repeat(9) { key(R) } }
+        say("Day / Week"); key(OK, n = 25); key(U, OK, n = 25); say("Day chosen"); note("top " + top())
+        tab(); if (LOOK == 0) key(U) else key(D)
+        say("the chosen day")
+    }
+}
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportFocusWeekArriveTest : SportFocusWeek() {
+    @Test fun arrive() {
+        val gates = ArrayList<java.util.concurrent.CountDownLatch>()
+        hub(SportWeekLogic.ALL, true, { for (d in 1..6) gates.add(hold(d)) }) {
+            pump(40); tab(); key(D); say("first day"); note("top " + top() + ", loading " + shown("Loading games"))
+            key(D, D); say("last game so far"); key(D); say("Down while the next day loads")
+            gates[0].countDown(); pump(40); say("tomorrow arrived"); note("top " + top())
+            key(D, D); say("Down Down"); gates[1].countDown(); gates[2].countDown(); pump(40); say("two more days arrived"); note("top " + top())
+            repeat(5) { key(D) }; say("Down five times"); gates.forEach { it.countDown() }; pump(40); say("all days arrived"); repeat(12) { key(D) }; say("the end"); key(B); say("Back")
+        }
+    }
+}
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportFocusWeekNoFavTest : SportFocusWeek() {
+    @Test fun noFavorites() = hub(SportWeekLogic.FAVORITES, true) {
+        pump(40); tab(); say("tab"); note("text " + shown("No favorites")); key(D); if (LOOK == 1) key(D); say("on the key"); key(OK, n = 40); say("Show all"); note("top " + top()); key(D); if (LOOK == 1) key(D); say("Down"); key(B); say("Back")
+    }
+}
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportFocusWeekJumpTest : SportFocusWeek() {
+    /** The chosen day is still to come: it is brought to the top when it arrives, unless the cursor went into the list before. */
+    @Test fun jump() {
+        val gates = ArrayList<java.util.concurrent.CountDownLatch>()
+        hub(SportWeekLogic.ALL, true, { for (d in 2..6) gates.add(hold(d)) }) {
+            pump(40); tab(); if (LOOK == 0) key(U, R, R, R) else key(D, R, R, R)
+            say("a day that still loads"); key(OK, n = 25); say("chosen"); note("top " + top())
+            gates.forEach { it.countDown(); pump(30) }; say("all days arrived"); note("top " + top()); key(D, D); say("Down Down")
+            tab(); if (LOOK == 0) key(U) else key(D); key(R, R, R); say("the last day"); key(OK, n = 25); say("last day chosen"); note("top " + top()); key(L); say("Left"); key(OK, n = 25); say("Left chosen"); note("top " + top())
+        }
+    }
+}
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportFocusWeekFarTest : SportFocusWeek() {
+    /** From the first to the last day of the week: the day row scrolls, the cursor stays on the chosen day and in view. */
+    @Test fun far() = hub(SportWeekLogic.ALL, true) {
+        pump(60); tab(); if (LOOK == 0) key(U) else key(D, L, L)
+        say("first day"); repeat(6) { key(R) }; say("six to the right"); key(OK, n = 30); say("chosen"); note("top " + top()); key(L); say("Left"); key(OK, n = 30); say("chosen"); note("top " + top())
     }
 }
