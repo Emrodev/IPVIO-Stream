@@ -1,0 +1,161 @@
+{
+ "_source": {
+  "url": "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?dates=20261231",
+  "recordedAt": "2026-12-31T18:45:34Z",
+  "situations": {
+   "break-halftime": [
+    "401874429"
+   ]
+  }
+ },
+ "events": [
+  {
+   "id": "401874429",
+   "date": "2026-12-31T17:00Z",
+   "status": {
+    "displayClock": "0:00",
+    "period": 2,
+    "type": {
+     "state": "in",
+     "name": "STATUS_HALFTIME",
+     "shortDetail": "Halftime"
+    }
+   },
+   "competitions": [
+    {
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "8",
+       "team": {
+        "id": "158"
+       },
+       "linescores": [
+        {
+         "displayValue": "3"
+        },
+        {
+         "displayValue": "5"
+        }
+       ]
+      },
+      {
+       "homeAway": "away",
+       "score": "7",
+       "team": {
+        "id": "57"
+       },
+       "linescores": [
+        {
+         "displayValue": "7"
+        },
+        {
+         "displayValue": "0"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401874396",
+   "date": "2026-12-31T19:00Z",
+   "status": {
+    "displayClock": "0:00",
+    "period": 0,
+    "type": {
+     "state": "pre",
+     "name": "STATUS_SCHEDULED",
+     "shortDetail": "12/31 - 2:00 PM EST"
+    }
+   },
+   "competitions": [
+    {
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "26"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "2567"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401874430",
+   "date": "2026-12-31T20:45Z",
+   "status": {
+    "displayClock": "0:00",
+    "period": 0,
+    "type": {
+     "state": "pre",
+     "name": "STATUS_SCHEDULED",
+     "shortDetail": "12/31 - 3:45 PM EST"
+    }
+   },
+   "competitions": [
+    {
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "145"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "30"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401874431",
+   "date": "2027-01-01T00:30Z",
+   "status": {
+    "displayClock": "0:00",
+    "period": 0,
+    "type": {
+     "state": "pre",
+     "name": "STATUS_SCHEDULED",
+     "shortDetail": "12/31 - 7:30 PM EST"
+    }
+   },
+   "competitions": [
+    {
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "142"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "239"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -34,6 +34,12 @@
 - Checks: see "Test results" of the task file. Android Lint not run, speed not measured.
 - Open: the maintainer has not approved the short plan and the four answers of step 1 yet ("decisions for the maintainer to confirm" in the task file).
 - Next: confirmation and device steps of the maintainer, then the merge; the website row of T-749 with the release.
+## UPDATE 2026-12-31 - T-745 preparation: recorded answers of running games (branch feature/t-745-0-recorded-answers)
+
+- Table of `clock`, `period` and `detail` in `docs/tasks/T-745-exciting-now.md`; `SportLiveAnswersTest`. No app code.
+- So far: breaks and final phase of NBA, NHL, NFL, college football and men's college basketball; overtime of the NFL. Missing: soccer, other overtimes. Baseball is out of season.
+- Open for the maintainer: may the trimmed answers be in the public repository (terms of use not checked)? One file is already pushed (commit 09ebf44a).
+- Run here: `testDebugUnitTest` 5,397 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run.
 
 ## UPDATE 2026-12-31 - Sports Hub tasks merged into dev (T-742, T-743, T-746, T-747, T-748)
 
