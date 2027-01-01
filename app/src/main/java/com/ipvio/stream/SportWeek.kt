@@ -206,11 +206,11 @@ internal fun ColumnScope.HubWeek(hub: HubCtx, filter: HubFilter, start: Int, cho
 
     val dragged by list.interactionSource.collectIsDraggedAsState()
     LaunchedEffect(dragged) { if (dragged) onArrived() }
-    // Again with every day that arrives: the heading reaches the top only when enough stands below it
+    // Again with every day that arrives, also an empty one (a line of text more, no row): the heading reaches the top only when enough stands below it
     val target = days.indexOfFirst { it.day == aim }.let { heads.getOrNull(it) }
     // Past the space at the top: the last game of the day before would stick out there and take the cursor that comes down
     val space = with(LocalDensity.current) { LIST_PAD.roundToPx() }
-    LaunchedEffect(aim, target, end) { if (target != null) list.scrollToItem(target, if (target == 0) 0 else space) }
+    LaunchedEffect(aim, target, days) { if (target != null) list.scrollToItem(target, if (target == 0) 0 else space) }
 
     val live = remember(view) { days.map { d -> d.games.filter { it.state == 1 }.map { it.key } } }
     val onScreen by remember(view, heads) {

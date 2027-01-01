@@ -97,8 +97,17 @@ only made it easy to reach.
 
 **Key runs** (Robolectric, both views, `SportFocusWeek*Test`): the cursor stays on its game while days arrive below it; changing Day and Week keeps the cursor on the key
 and the chosen day; a day that still loads is brought to the top when it arrives; the last day stays visible in the day row; Back goes to the tab; "Show all" without
-favorites loads the games and the cursor goes to the tab. In one run in "Classic" the list did not show the jump yet when the picture of it was read; four later
-runs in "Classic", one of them with the processor under load, did not show it again. The cause is not known.
+favorites loads the games and the cursor goes to the tab.
+
+**Jump while days load** (`SportFocusWeekTiming*Test`, `SportFocusWeekLeaveTest`; the answers are held back by hand): a day pressed at 15 moments before, between and with
+the answers, in both views.
+
+- With games on every day the heading ended at the top each time.
+- **Found and fixed:** when the days after the chosen one are empty, the list grows by lines of text and not by rows, and the jump was not repeated. The heading ended
+  28 to 84 px too low, depending on the timing. It now follows every answer and ends at one place.
+- One earlier run in "Classic" read the list before the jump was visible. A press while nothing but the first day is loaded gives the same lines: the list cannot scroll
+  yet, and Down then goes to the first day. That run did not record whether days were still loading, so this is the likely cause, not a proven one.
+- Intended: when the cursor goes into the list (or a finger moves it) while the chosen day still loads, the list stays where the cursor is and does not jump later.
 
 **Pictures** (both views): TV with the week, favorites, no favorites, empty days, empty week, service down, "Hide results", the open list, text at 130 %, Arabic, outline focus on
 a weak device; phone upright and sideways; tablet with and without an open game.
@@ -115,6 +124,7 @@ Judged by the session that built it, from the pictures and the code; no second p
 | P2 | after a jump the last game of the day before stuck out at the top and took the cursor | fixed; near the end of the list, where the day cannot reach the top, Down can still land on a game of the day before |
 | P2 | "Classic" on an upright phone: the two keys left room for one and a half days | fixed (line of their own) |
 | P2 | no sign of loading while the first day was incomplete | fixed |
+| P2 | the place of a jump depended on the timing when the following days are empty | fixed |
 | P2 | phone held sideways and TV at 130 % text: only about two of the seven day keys fit, the rest scrolls | open |
 | P3 | the day key does not follow when the list is scrolled by hand | open, intended |
 | P3 | days without games stay as a heading with one line of text | open, intended |
