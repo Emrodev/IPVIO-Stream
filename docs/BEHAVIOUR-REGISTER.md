@@ -2710,7 +2710,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Expected: a playlist in the database mode with more than 60,000 movies and series (the limit `Classifier.MAX_TITLES`) no longer skips the genre detection. The detection works on a bounded target: every title the user refers to (favorites, My list, history, resume points, imported lists) plus the newest 6,000 other movies and series of the start window (`GENRE_TARGET`, a proposal; newest first, series before movies as before). Lists up to 60,000 keep every title (B-253 unchanged). Settings > Diagnostics shows one line "Genre detection target: <n> of <total> titles, <r> TMDB requests so far" before the pass; the existing "Genre detection end" line gives the requests and time of the pass. The badge "Detecting genres" now also appears for these lists. The genre rows of Home and the "Auto genres" page show them since T-291c (B-298).
 - Marker: `const val GENRE_TARGET = 6_000` in `app/src/main/java/com/ipvio/stream/ClassifierLogic.kt`
 - Marker: `fun <T> target(` in `app/src/main/java/com/ipvio/stream/ClassifierLogic.kt`
-- Marker: `ClassifierLogic.targetLine(dbTotal, items.size, MetaRepo.tmdbRequests.get())` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `ClassifierLogic.targetLine(listTotal, items.size, MetaRepo.tmdbRequests.get())` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Marker: `internal fun userRefIds(c: Context): Set<String> = userRefs(c)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps (Fire TV, playlist with more than 60,000 movies and series, TMDB key, **not device tested**): 1. Start the app, leave Home idle (nothing playing) until the badge "Detecting genres" is gone. 2. Settings > Diagnostics: the "Genre detection target" line shows at most about 6,000 plus your own titles of the total; the "Genre detection end" line shows the TMDB requests and seconds. 3. Home: the genre rows follow in B-298. 4. Use a list of up to 60,000 titles: no "target" line, detection as before (B-253). 5. Without a TMDB key: nothing runs.
 - Status: **not device tested**. JVM test `ClassifierLogicTest` (7 new, 13/13): list up to the limit unchanged, newest first, user titles on top of the limit, unknown dates last, size bound, line. The `Classifier.restart` wiring is compiled by CI only.
@@ -8088,3 +8088,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `fun judge(s: Seen): Result` in `app/src/main/java/com/ipvio/stream/PlaybackCheckLogic.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-784-playback-check.md`.
 - Status: JVM `PlaybackCheckLogicTest`; **not device tested**.
+
+### B-1199 Genre detection for several large playlists shown together (T-785, #709)
+
+- Expected: with several playlists shown together (or a sublist) and more than 60,000 movies and series, the genre detection runs for the titles the user refers to and the newest 6,000 others, as in B-297, and writes the "Genre detection target" line. In a Kids profile with a list above the limit, titles of kids categories come before all others. Lists up to 60,000 titles keep every title. The genre rows of Home and "Auto genres" stay off for a combined list above the limit.
+- Marker: `ClassifierLogic.listTotal(dbTotal, vod.size)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `KidsLogic.isKidsGroup(it)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-785-genres-several-playlists.md`.
+- Status: JVM `ClassifierLogicTest`, `KidsLogicTest`; **not device tested**.

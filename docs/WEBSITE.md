@@ -169,3 +169,4 @@ The list was started on 2026-12-23 from the CHANGELOG since 1.5.8. The page text
 | T-805, T-806 | pages about the Kids profile and about playback errors | The Kids list is there at once with the last titles; a refused film is tried again, and the Kids profile and Simple Mode show why it failed |
 | T-783 | pages about settings for the player and about several sources or qualities | New "Preferred version order" below "With several sources": 4K, 1080p, 720p, SD, HEVC and WEB each get a place; HEVC and WEB are read from the category name |
 | T-784 | pages about stutter, buffering and the player menu | New: player menu > "Playback check" names the likely cause of stutter (provider, internet connection or this device) |
+| T-785 | pages about genres, the Kids profile and large playlists, if they name the limit of 60,000 titles | With several playlists together above the limit the newest 6,000 titles get genres too; kids categories first in a Kids profile |

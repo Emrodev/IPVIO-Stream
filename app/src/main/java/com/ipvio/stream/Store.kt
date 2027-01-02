@@ -1006,11 +1006,14 @@ object Classifier {
             // T-291b: above MAX_TITLES not every title but a bounded target (newest titles and the user's titles)
             val vod = all.filter { it.kind == Kind.SERIES } + all.filter { it.kind == Kind.MOVIE }
             val dbTotal = PlaylistStore.dbVodTotal
+            // T-785 (#709): without a database total (several playlists at once) the titles in memory are the whole list
+            val listTotal = ClassifierLogic.listTotal(dbTotal, vod.size)
+            val kidsGroups = if (Kids.active) vod.mapTo(HashSet()) { it.group }.filterTo(HashSet()) { KidsLogic.isKidsGroup(it) } else emptySet<String>()
             val items = ClassifierLogic.target(
-                vod, dbTotal, MAX_TITLES, ClassifierLogic.GENRE_TARGET, PlaylistStore.userRefIds(app),
-                { it.id }, { it.added }, { if (it.kind == Kind.SERIES) 0 else 1 })
-            if (ClassifierLogic.bounded(dbTotal, MAX_TITLES) && dbTotal != null)
-                note(ClassifierLogic.targetLine(dbTotal, items.size, MetaRepo.tmdbRequests.get()))
+                vod, listTotal, MAX_TITLES, ClassifierLogic.GENRE_TARGET, PlaylistStore.userRefIds(app),
+                { it.id }, { it.added }, { if (it.kind == Kind.SERIES) 0 else 1 }, { it.group in kidsGroups })
+            if (ClassifierLogic.bounded(listTotal, MAX_TITLES))
+                note(ClassifierLogic.targetLine(listTotal, items.size, MetaRepo.tmdbRequests.get()))
             run(app, items, vod, dbTotal) { pass.complete(Unit) }
         }.also { it.invokeOnCompletion { pass.complete(Unit) } }   // also when it ended early, failed or was cancelled
     }

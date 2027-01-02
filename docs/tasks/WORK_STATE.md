@@ -3,6 +3,13 @@
 - Done: T-805 and T-806, task files hold state and risks. Both change visible behaviour and need the maintainer's approval.
 - **Not device tested.**
 
+## UPDATE 2027-01-02 - T-785 genres with several playlists (#709), T-786 Dolby Vision (#705) (branch feature/playback-check)
+
+- #709 fixed: `docs/tasks/T-785-genres-several-playlists.md`, B-1199, TESTING T785. Changed: `ClassifierLogic.kt`, `Store.kt`, `KidsLogic.kt` and two tests. **Not device tested.**
+- #705 not solved, analysis only: `docs/tasks/T-786-dolby-vision-profile-5.md`. The Dolby Vision decoder is already in use; the colours go wrong behind it. Questions for the reporter are in the file.
+- `dev` already holds T-784; these commits are newer and not in `dev`.
+- Next: device steps of T-785 and T-784. Next free: T-787, B-1200.
+
 ## UPDATE 2027-01-02 - T-784 Playback check, step A (branch feature/playback-check)
 
 - Built: "Playback check" in the player menu names the likely cause of stutter. `docs/tasks/T-784-playback-check.md`, B-1198, TESTING T784. No pull request yet.
@@ -10,7 +17,7 @@
 - Decisions: the maintainer left them to the assistant; the recommendations of the task file apply.
 - Test results: see the task file. **Not device tested**; translations not checked by native speakers; limits are estimates.
 - Open: step B, "Adjust automatically" (changes in `PlayerScreen.kt`), as its own pull request after the device steps of step A.
-- Next free: T-785, B-1199.
+- Next free: see T-785 above.
 ## UPDATE 2027-01-02 - T-783 preferred version order (branch feature/preferred-version-order)
 
 - Implemented, no pull request: `docs/tasks/T-783-preferred-version-order.md` (plan, decisions, device steps, results), B-1197, TESTING T783.
