@@ -63,6 +63,20 @@ object QualityLogic {
         qs.indices.sortedWith(compareBy<Int>({ if (rank(qs[it]) <= cap) 0 else 1 }, { if (rank(qs[it]) <= cap) -rank(qs[it]) else rank(qs[it]) }))
 
     /**
+     * T-783: like [order], for versions with their labels and the user's [VersionOrderLogic] order. The default order is
+     * [order] itself. A changed order keeps the limit: up to [cap] by that order, above it the smallest first.
+     */
+    fun orderVersions(vars: List<Variant>, cap: Int, order: List<String> = VersionOrderLogic.current): List<Int> {
+        if (order == VersionOrderLogic.DEFAULT) return order(vars.map { it.quality }, cap)
+        val keys = vars.map { VersionOrderLogic.key(VersionOrderLogic.tags(it.quality, it.label), order) }
+        return vars.indices.sortedWith(compareBy<Int>(
+            { if (rank(vars[it].quality) <= cap) 0 else 1 },
+            { if (rank(vars[it].quality) <= cap) 0 else rank(vars[it].quality) },
+            { keys[it] }
+        ))
+    }
+
+    /**
      * Fallback source: not yet tried, never a larger quality.
      * Stutter ([sameFirst] = false): the next smaller quality, otherwise an equally good one.
      * Error ([sameFirst] = true, e.g. dead link): first another equally good source, otherwise the next smaller.

@@ -26,7 +26,7 @@ fun pickVariant(ep: Episode, q: String?, lang: String?, label: String?, cap: Int
     if (lang != null) c.filter { it.lang == lang }.takeIf { it.isNotEmpty() }?.let { c = it }
     if (q != null) c.filter { it.quality == q }.takeIf { it.isNotEmpty() }?.let { c = it }
     if (label != null) c.filter { it.label == label }.takeIf { it.isNotEmpty() }?.let { c = it }
-    if (q == null && c.size > 1) return c[QualityLogic.order(c.map { it.quality }, cap).first()]
+    if (q == null && c.size > 1) return c[QualityLogic.orderVersions(c, cap).first()]
     return c.first()
 }
 

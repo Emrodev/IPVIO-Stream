@@ -936,6 +936,9 @@ private fun AppContent() {
                     playUrl = alts[fixedSrc].url
                 } else if (fixed != null) {
                     playUrl = alts[fixed].url
+                } else if (VersionOrderLogic.current != VersionOrderLogic.DEFAULT && alts.any { it.url == url }) {
+                    // T-783: the user's own version order picks the source (a downloaded file is not among them and stays)
+                    PlayLangLogic.best(alts, lang, null, null, cap, DeadLinks::isDead)?.let { playUrl = it.url }
                 } else if (PlaybackPrefs.quality == QualityLogic.AUTO && rc > cap && QualityLogic.rank(alts[best].quality) <= cap) {
                     playUrl = alts[best].url
                     note = (alts[chosen].quality ?: "Diese Qualität") + " passt nicht zu diesem Gerät – spiele " + (alts[best].quality ?: "SD")

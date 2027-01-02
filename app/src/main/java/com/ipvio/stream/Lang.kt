@@ -159,6 +159,7 @@ object Lang {
         loadT768Texts()  // T-768: language of the trailers
         loadT748Texts()  // T-748: knockout rounds of a competition
         loadT751Texts()  // T-751: FFmpeg decoder for H.264 video
+        loadT783Texts()  // T-783: preferred version order
         loadT758Texts()  // T-758: lead time of the Sports Hub reminders
         loadT769Texts()  // T-769: channel of a team
         loadT772Texts()  // T-772: donation text

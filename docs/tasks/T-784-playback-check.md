@@ -173,7 +173,9 @@ With the code, not with this plan: `CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md` 
 
 ## Test results
 
-@@RESULTS@@
+- `testDebugUnitTest` with `dev` at `4d105c56` merged in, run in the cloud session: 5796 tests, 0 failed, 3 skipped.
+- `behaviour-check.sh`, `ui-check.sh`, `focus-check.py`, `untranslated-check.py`, `protected-check.sh`: no findings.
+- Not run: Android Lint, release build, a picture of the panel, device test.
 
 ## Device steps
 
