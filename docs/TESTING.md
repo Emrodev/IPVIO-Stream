@@ -629,7 +629,7 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T775 | TV guide opens on the category of the playing channel (`GuideStartLogicTest`); steps in `docs/tasks/T-775-guide-start-category.md`, B-1190 | JVM; not device tested |
 | T776 | Cursor stays when a category jumps away (`CatStayLogicTest`); steps in `docs/tasks/T-776-category-cursor-stays.md`, B-1191 | JVM; not device tested |
 | T777 | Several channels per team (`SportTeamLinkLogicTest`); steps in `docs/tasks/T-777-several-team-channels.md`, B-1186 | JVM; not device tested |
-| T779 | Renaming a profile (T-783): `ProfileRenameLogicTest` (default name left as shown, typed name); the window with the remote: steps in B-1197 | JVM; emulators; not device tested |
+| T779 | Renaming a profile (T-787): `ProfileRenameLogicTest` (default name left as shown, typed name); the window with the remote: steps in B-1201 | JVM; emulators; not device tested |
 | T780 | Profile pictures in the live sync (T-784): `ProfileSyncAreasTest` (travels, letter, joining without a picture); steps in B-1198 | JVM; not device tested |
 | T781 | Kids profiles in the live sync (T-785): `ProfileSyncAreasTest` (limits arrive, later change, no PIN or no place, same name, removal, restore, unreadable value); steps in B-1199 | JVM; not tested between two devices |
 | T782 | "Sync now" in the Drive tab (T-786): no JVM test, it only calls the network round of the live sync; steps in B-1200 | not device tested |

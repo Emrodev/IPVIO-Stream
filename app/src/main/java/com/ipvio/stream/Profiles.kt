@@ -120,7 +120,7 @@ object Profiles {
 
     const val MAX_NAME = 20
 
-    /** T-783: what to store for [typed]: the translated default left as it was shown stays the default, so it follows the language. */
+    /** T-787: what to store for [typed]: the translated default left as it was shown stays the default, so it follows the language. */
     fun typedName(id: Int, typed: String, shownDefault: String): String = if (typed.trim() == shownDefault) defaultName(id) else typed
 
     /** Display name: default names are translated, custom names stay as they are. */

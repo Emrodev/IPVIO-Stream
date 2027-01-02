@@ -986,7 +986,7 @@ internal fun Modifier.touchCard(): Modifier =
 @Composable
 internal fun NameDialog(
     title: String, initial: String, onDismiss: () -> Unit, maxLength: Int = ChannelListLogic.MAX_NAME, label: String = "Name",
-    /** T-783: a window of its own on phone and tablet too, for a page that scrolls. */
+    /** T-787: a window of its own on phone and tablet too, for a page that scrolls. */
     ownWindow: Boolean = false, onSave: (String) -> Unit
 ) {
     var text by remember { mutableStateOf(initial) }

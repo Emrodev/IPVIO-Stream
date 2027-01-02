@@ -1,4 +1,4 @@
-# T-783 A profile cannot be renamed with the remote
+# T-787 A profile cannot be renamed with the remote
 
 ## Problem
 In 1.7 on a TV, Settings > Profiles > "Rename" shows the name field, but Down from "Rename" goes to "Save name" and skips
@@ -16,7 +16,7 @@ filled with the stored default name, which is not translated.
 - `Profiles.kt`: `typedName` keeps the default name when the translated default is saved as shown.
 
 ## Acceptance criteria
-B-1197.
+B-1201.
 
 ## Test results
 Debug build of this branch from the fork CI, demo mode, 2027-01-01. **Not device tested.**
