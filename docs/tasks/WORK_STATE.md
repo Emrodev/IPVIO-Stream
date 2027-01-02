@@ -1,7 +1,7 @@
 ## UPDATE 2027-01-02 - T-778 Stalker: movies without a file list (branch claude/t-778-stalker-movie-direct-link)
 
 - `docs/tasks/T-778-stalker-movie-empty-file-list.md`, B-1192, TESTING T778. Only "/media/<movie id>.mpg" as fallback (choice left to the assistant by the maintainer).
-- Unit tests not runnable in the cloud session; see the CI run in the task file. **Not device tested**, not tried against the portal. No pull request.
+- Unit tests and builds green in CI run 53277138449. **Not device tested**, not tried against the portal. No pull request.
 - Next: device steps of the task file. If it still fails, check whether the file lookup needs `season_id=0&episode_id=0` (unverified). Next free: T-779, B-1193.
 
 ## UPDATE 2027-01-01 - tester feedback: T-775 guide category, T-776 cursor, T-777 team channels (branch claude/tester-feedback-guide-fav-team)

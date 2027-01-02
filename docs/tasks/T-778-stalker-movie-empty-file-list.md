@@ -56,7 +56,8 @@ See "Changes".
 ## Test results
 
 - behaviour-check: 2826 markers, 0 missing.
-- `testDebugUnitTest` in the cloud session: not run (Gradle needs a toolchain from a blocked host, no Android SDK). To be run by CI.
+- `testDebugUnitTest` in the cloud session: not run (Gradle needs a toolchain from a blocked host, no Android SDK). Run by CI instead.
+- CI run 53277138449 ("Build APK", commit 7db03bdd): unit tests, debug build and bench build succeeded.
 
 ## Device steps (maintainer or user with the portal)
 
