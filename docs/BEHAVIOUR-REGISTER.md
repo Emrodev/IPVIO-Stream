@@ -7508,3 +7508,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `for ((icon, on) in AppIconLogic.steps(target))` in `app/src/main/java/com/ipvio/stream/AppIcon.kt`
 - Marker: `StudioSub.ICON -> IconPicks(st)` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-740-selectable-app-icon.md`.
+
+### B-1153 Favorites: move a favorite with Up/Down while held (menu "Mit Hoch/Runter verschieben")
+
+- Expected: on the Favorites tab, the menu of a favorite channel (menu key or long OK) has "Mit Hoch/Runter verschieben" (not on touch, only with two or more favorites). Choosing it closes the menu; the channel is held: Up and Down move it one place at a time, the focus stays on it, and it can be moved as often as needed. OK or Back puts it down; Back does not leave the tab. Left and Right do nothing. The new order is kept (same as "Nach oben/unten verschieben"). Held channels are shown with a light tint. The step-by-step items in the menu stay as before.
+- Marker: `fun Modifier.floatingFav(item: Item, shown: List<Item>): Modifier` in `app/src/main/java/com/ipvio/stream/FavReorder.kt`
+- Marker: `acts.add(Triple("Mit Hoch/Runter verschieben", AIcon.Up)` in `app/src/main/java/com/ipvio/stream/FavReorder.kt`
+- Marker: `.floatingFav(item, reorder)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Test steps (**not device tested**, Android TV or Fire TV): 1. Favorites tab with at least three channels, press the menu key on the second one. 2. Choose "Mit Hoch/Runter verschieben": the menu closes and the channel is tinted. 3. Press Down twice: it moves down two places, the focus stays on it. 4. Press Up once. 5. Press OK: it stays where it is and the tint goes; a short OK afterwards opens the channel as before. 6. Repeat and press Back instead of OK: the tab stays open. 7. Restart the app: the order is kept.

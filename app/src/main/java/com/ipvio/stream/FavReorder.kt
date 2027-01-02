@@ -1,7 +1,13 @@
 package com.ipvio.stream
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,6 +45,46 @@ object FavFocus {
     fun request(itemId: String): Boolean = cards[itemId].takeFocus()
 
     private const val FRESH_MS = 2000L
+}
+
+/**
+ * The favorite that is "held" for moving with Up/Down (like a category in Live TV, see "Move with Up/Down").
+ * Only one favorite at a time; set from the favorite's menu, cleared by OK or Back.
+ */
+object FavFloat {
+    var id: String? by mutableStateOf(null)
+        private set
+
+    fun lift(itemId: String) { id = itemId }
+
+    fun put() { id = null }
+}
+
+/**
+ * While [item] is held (see [FavFloat]): Up/Down move it within [shown], OK puts it down, Back puts it down (and does
+ * not leave the tab), Left/Right do nothing. Reads no state while composing except [FavFloat.id].
+ */
+@Composable
+fun Modifier.floatingFav(item: Item, shown: List<Item>): Modifier {
+    val ctx = LocalContext.current
+    val floating = FavFloat.id == item.id
+    BackHandler(enabled = floating) { FavFloat.put() }
+    if (!floating) return this
+    return this.onPreviewKeyEvent { k ->
+        // Key-up is swallowed too, so the release of OK does not open the channel
+        if (k.type != KeyEventType.KeyDown) return@onPreviewKeyEvent k.key != Key.Back
+        when (k.key) {
+            Key.DirectionUp, Key.DirectionDown -> {
+                val delta = if (k.key == Key.DirectionUp) -1 else 1
+                FavFocus.follow(item.id)
+                Library.moveFav(ctx, shown.map { it.id }, item.id, delta)
+                true
+            }
+            Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { FavFloat.put(); true }
+            Key.Back -> false
+            else -> true
+        }
+    }
 }
 
 /** Gives the focus to the favorite that was just moved (see [FavFocus]). Reads no state while composing. */
@@ -82,6 +128,8 @@ fun favMoveActions(ctx: Context, item: Item, shown: List<Item>): List<Triple<Str
 fun FavReorderMenu(item: Item, shown: List<Item>, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val acts = ArrayList<Triple<String, AIcon?, () -> Unit>>()
+    // Held like a category in Live TV: Up/Down move it, the menu closes. Not on touch (no D-pad there), as for categories.
+    if (!isTouch() && shown.size > 1) acts.add(Triple("Mit Hoch/Runter verschieben", AIcon.Up) { FavFloat.lift(item.id); FavFocus.follow(item.id) })
     acts.addAll(favMoveActions(ctx, item, shown))
     acts.add(Triple("Aus Favoriten entfernen", AIcon.Star) {
         // T-227 (audit B4): the lists have no keys, so the next card moves into the freed slot and keeps the cursor; only the
