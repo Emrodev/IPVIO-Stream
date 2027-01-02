@@ -214,6 +214,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     var bannerTick by remember { mutableIntStateOf(0) }
     // Boomer mode: channel permanently unplayable → big friendly message, then back to the tiles
     var boomerFail by remember { mutableStateOf(false) }
+    var boomerReason by remember { mutableStateOf<String?>(null) }   // T-788: why, when the provider said no
     // T-489: nothing more happens by itself: the message box offers its buttons (PlayerRecoveryLogic)
     var stuck by remember { mutableStateOf(false) }
     var stuckIndex by remember { mutableIntStateOf(0) }
@@ -1109,7 +1110,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     if (cur.archive == null && DeadLinkLogic.counts(status, decoder, DeviceCaps.online(ctx))) DeadLinks.fail(ctx, cur.url, DeadLinkLogic.permanent(status))
                     if (switchSource(if (decoder) "Format nicht abspielbar" else "Quelle gestört", sameFirst = !decoder)) { pError = false; msg = null }
                     else if (cur.archive != null) { msg = "Diese Sendung ist im Archiv des Anbieters nicht abrufbar.  Zurück = Live-Sender."; stuck = true }
-                    else { msg = Lang.tr(playbackErrorText(e.errorCode, status, cur.live, TlsFallback.isHostMismatch(e), thirdParty = !providerHost)) + "  " + Lang.tr("Zurück mit der Zurück-Taste."); failed = msg.orEmpty() to HelpLinkLogic.playerCode(e.errorCode, status, TlsFallback.isHostMismatch(e), thirdParty = !providerHost); if (SimplePlayer.on) boomerFail = true; stuck = true }
+                    else { boomerReason = if (status > 0) Lang.tr(playbackErrorText(e.errorCode, status, cur.live, thirdParty = !providerHost)) else null
+                        msg = Lang.tr(playbackErrorText(e.errorCode, status, cur.live, TlsFallback.isHostMismatch(e), thirdParty = !providerHost)) + "  " + Lang.tr("Zurück mit der Zurück-Taste."); failed = msg.orEmpty() to HelpLinkLogic.playerCode(e.errorCode, status, TlsFallback.isHostMismatch(e), thirdParty = !providerHost); if (SimplePlayer.on) boomerFail = true; stuck = true }
                 }
             }
             override fun onPlaybackStateChanged(state: Int) {
@@ -1117,7 +1119,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 if (state == Player.STATE_BUFFERING || state == Player.STATE_READY) pError = false
                 buffering = state == Player.STATE_BUFFERING
                 if (state == Player.STATE_READY) {
-                    msg = null; retries = 0; boomerFail = false; stuck = false; limitWait = false
+                    msg = null; retries = 0; boomerFail = false; boomerReason = null; stuck = false; limitWait = false
                     if (readySince == 0L) readySince = System.currentTimeMillis()
                     if (player.duration > 0 && player.currentPosition < player.duration - 3000) endGuard = ""
                     if (!readyOnce) { readyOnce = true; DeadLinks.ok(ctx, cur.url) }
@@ -1379,7 +1381,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         readyOnce = false; stalls = emptyList()
         stuck = false; stallWatch.fill(0L)
         limitWait = false
-        retries = 0; msg = null; boomerFail = false; buffering = true; segs = emptyList(); pos = if (rewound) cur.startMs else 0; dur = 0; buffered = 0
+        retries = 0; msg = null; boomerFail = false; boomerReason = null; buffering = true; segs = emptyList(); pos = if (rewound) cur.startMs else 0; dur = 0; buffered = 0
         infoFor = ""; info = null; badges = emptyList(); nextDismissed = false
         if (cur.live) bannerTick++
         scrubTarget = -1L
@@ -1886,7 +1888,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         // ---------------------------------------------------------------- Messages
         // On a phone the open bar reaches the middle of the picture: loading and errors move up
         val midAlign: Alignment = if (touchUi && controls) BiasAlignment(0f, if (liveLook) -0.2f else -0.45f) else Alignment.Center
-        if (buffering && msg == null && !showGuide) {
+        // T-788: the simple player shows no message, so the loading sign stays through the pauses between two tries
+        if (!showGuide && (buffering && msg == null || SimplePlayer.on && retries > 0 && !stuck && !boomerFail)) {
             PlayerLoading(Modifier.align(midAlign)) { flash == null && scrubTarget < 0 }   // the short confirmation has the same place
         }
         // Hidden while the TV guide is open: the error box would sit on top of the guide (it comes back when the guide closes)
@@ -1964,7 +1967,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         // The two messages without a retry never reach the error handler, so they end the simple player as well
         if (SimplePlayer.on) BoomerPlayerOverlay(
             cur.title, bannerTick, live = cur.live && cur.archive == null, paused = !pWhenReady, failed = boomerFail || stuck || msg == STALKER_NO_ADDRESS || msg == PlayerLogic.MSG_FORMAT,
-            keys = BoomerPlayerKeys({ onBack() }, { togglePlay() }, { d -> if (cur.live) zap(d) else stepSeek(d) })
+            keys = BoomerPlayerKeys({ onBack() }, { togglePlay() }, { d -> if (cur.live) zap(d) else stepSeek(d) }),
+            reason = boomerReason
         )
 
         if (panel == Panel.SUBSTYLE) {

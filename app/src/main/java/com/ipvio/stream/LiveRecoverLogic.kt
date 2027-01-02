@@ -62,7 +62,16 @@ object LiveRecoverLogic {
      */
     fun errorDelayMs(live: Boolean, attempt: Int, errorCode: Int, status: Int, providerHost: Boolean, limitTry: Boolean): Long =
         if (limitTry || (live && providerHost && status in BUSY_STATUSES)) limitDelayMs(attempt, status)
+        else if (filmRefused(live, status, providerHost)) limitDelayMs(attempt, 458)   // the long steps
         else retryDelayMs(live, attempt, errorCode)
+
+    /**
+     * T-788: a movie or episode the provider's own server refuses for now: a used-up connection limit, or 406, which some
+     * providers answer for a short time. It gets the long pauses (5, 10, 15 s) instead of giving up within 9 s. Live TV is
+     * left as it was: it keeps trying anyway.
+     */
+    fun filmRefused(live: Boolean, status: Int, providerHost: Boolean): Boolean =
+        !live && providerHost && (status == 406 || status in BUSY_STATUSES)
 
     /**
      * T-674: whether try [attempt] tells the viewer that another device may use the connection. 401 and 403 stay quiet for the first

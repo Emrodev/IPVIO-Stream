@@ -496,10 +496,11 @@ internal class BoomerPlayerKeys(val back: () -> Unit, val toggle: () -> Unit, va
  * appears and after 6 seconds automatically the tiles. On touch the big buttons stay visible, there is no remote.
  */
 @Composable
-internal fun BoomerPlayerOverlay(title: String, tick: Int, live: Boolean, paused: Boolean, failed: Boolean, keys: BoomerPlayerKeys) {
+internal fun BoomerPlayerOverlay(title: String, tick: Int, live: Boolean, paused: Boolean, failed: Boolean, keys: BoomerPlayerKeys, reason: String? = null) {
     var show by remember { mutableStateOf(false) }
     LaunchedEffect(tick, title) { show = true; delay(5000); show = false }
-    LaunchedEffect(failed) { if (failed) { delay(6000); keys.back() } }
+    // T-788: with a reason to read, a little longer
+    LaunchedEffect(failed) { if (failed) { delay(if (reason == null) 6000L else 10_000L); keys.back() } }
     val touch = isTouch()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val g = BoomerLogic.grid(maxWidth.value, maxHeight.value, Boomer.size)
@@ -507,6 +508,7 @@ internal fun BoomerPlayerOverlay(title: String, tick: Int, live: Boolean, paused
             Modifier.fillMaxSize().background(Bg).padding(g.pad.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
         ) {
             Text(if (live) "Dieser Sender ist gerade nicht verfügbar" else "Das lässt sich gerade nicht abspielen", color = Color.White, fontSize = g.title.sp, lineHeight = (g.title * 1.15f).sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+            if (reason != null) Text(reason, raw = true, color = Color.White, fontSize = g.text.sp, lineHeight = (g.text * 1.25f).sp, textAlign = TextAlign.Center)
             Text("Du kommst gleich wieder zur Auswahl.", color = Color.White, fontSize = g.label.sp, lineHeight = (g.label * 1.25f).sp, textAlign = TextAlign.Center)
         } else if (show || touch || (paused && !live)) Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(DS.Scrim).padding(horizontal = g.pad.dp, vertical = if (touch) 12.dp else 24.dp),

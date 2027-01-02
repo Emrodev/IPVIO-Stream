@@ -195,7 +195,7 @@ object DeadLinkLogic {
      */
     fun counts(status: Int, decoderProblem: Boolean, online: Boolean): Boolean = when {
         !online || decoderProblem -> false
-        status == 401 || status == 403 || status == 407 || status == 429 || status == 458 || status == 509 -> false
+        status == 401 || status == 403 || status == 406 || status == 407 || status == 429 || status == 458 || status == 509 -> false
         status in 500..599 -> false
         else -> true
     }
