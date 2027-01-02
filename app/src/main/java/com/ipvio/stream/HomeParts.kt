@@ -949,13 +949,15 @@ fun ChannelDetailCard(item: Item, modifier: Modifier, reorder: List<Item>? = nul
     val s by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "chd")
     val shape = RoundedCornerShape(DS.RadiusKey)
     val soft = if (f) Color.White else null
+    // Favorites: held for moving with Up/Down (menu > "Move with Up/Down"), see FavFloat
+    val floating = reorder != null && FavFloat.id == item.id
     val shows by cardShows(item)
     val epg = shows.list
     val nowE = epg?.let { Epg.current(it) }
     FocusInkScope(f) {
         Column(
-            modifier.then(if (reorder != null) Modifier.followFav(item.id) else Modifier).height(textRoom(dpx(172))).focusZoom { s }
-                .keyClip(shape) { f }.background(keySurface(f)).focusOutline(f, shape)
+            modifier.then(if (reorder != null) Modifier.followFav(item.id).floatingFav(item, reorder) else Modifier).height(textRoom(dpx(172))).focusZoom { s }
+                .keyClip(shape) { f }.background(if (floating) Accent2.copy(alpha = 0.30f) else keySurface(f)).focusOutline(f, shape)
                 .onFocusChanged { f = it.isFocused }
                 .trackFocus()
                 .then(if (reorder != null) Modifier.menuKeys({ favMenu = true }, { favMenu = true }) else Modifier.favKeys { Library.toggleFav(ctx, item.id) })

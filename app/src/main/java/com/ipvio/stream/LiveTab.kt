@@ -848,10 +848,12 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     // T-265: the throttle is the shared held-key helper (HeldKeyLogic); the action keys above it run first
                     modifier = Modifier.onPreviewKeyEvent { e ->
                         val code = e.nativeKeyEvent.keyCode
+                        // A channel held for moving (own list) keeps Up/Down for itself: no search jump and no wrap to the other end
+                        val moving = ChannelListFloat.id != null || FavFloat.id != null
                         if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionLeft && e.nativeKeyEvent.repeatCount == 0 && backToCategory()) true
                         // T-636: Up on the first channel goes to the search button (a second Up wraps to the last one)
-                        else if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionUp && findBar && chanFocusIdx == 0 && !liveChanHeld.isRepeat(code, e.nativeKeyEvent.repeatCount, android.os.SystemClock.uptimeMillis()) && focusOk(find.button)) true
-                        else if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp) && !liveChanHeld.isRepeat(code, e.nativeKeyEvent.repeatCount, android.os.SystemClock.uptimeMillis()) &&
+                        else if (!moving && e.type == KeyEventType.KeyDown && e.key == Key.DirectionUp && findBar && chanFocusIdx == 0 && !liveChanHeld.isRepeat(code, e.nativeKeyEvent.repeatCount, android.os.SystemClock.uptimeMillis()) && focusOk(find.button)) true
+                        else if (!moving && e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp) && !liveChanHeld.isRepeat(code, e.nativeKeyEvent.repeatCount, android.os.SystemClock.uptimeMillis()) &&
                             GuideWrapLogic.wrapTarget(chanFocusIdx, list.size, e.key == Key.DirectionDown)?.let { wrapChan(it) } != null) true
                         else if (e.type == KeyEventType.KeyUp && HeldKeyLogic.isDpad(code)) { liveChanHeld.release(code, android.os.SystemClock.uptimeMillis()); false }
                         else if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp)) {
@@ -1080,15 +1082,20 @@ private fun ChannelLine(item: Item, clock: LiveClock, modifier: Modifier, inList
     val kd = ChannelRowLogic.dims(General.channelRowSize)
     // T-472: read while drawing only; read in composition it composed the whole content of two rows again on every frame of the fade
     val fill = animateColorAsState(keySurface(f), focusTween(), label = "chlKey")
+    // Own list: the channel is held for moving with Up/Down (menu > "Move with Up/Down"), see ChannelListFloat
+    val held = (inList != null && ChannelListFloat.id == item.id) || (favShown != null && FavFloat.id == item.id)
     FocusInkScope(f) {
         Row(
             modifier.fillMaxWidth().height(textRoom(kd.height.dp))   // fixed height: rows do not grow when guide data arrives, so the list never measures again while it scrolls
                 .focusZoom(pivotX = 0f) { sc }
                 .keyClip(shape) { f }
                 .drawBehind { drawRect(fill.value) }
+                .then(if (held) Modifier.drawBehind { drawRect(Accent2.copy(alpha = 0.30f)) } else Modifier)
                 .edgeProgress(nowE?.let { channelProgress(it) }, f)
                 .focusOutline(f, shape)
                 .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
+                .floatingInList(inList, item.id)
+                .then(if (favShown != null) Modifier.floatingFav(item, favShown) else Modifier)
                 .menuKeys(onMenu = { menu = true }, onLong = { menu = true })
                 .tapOrHold(onLong = { menu = true }, onClick = onClick)
                 .padding(end = 10.dp),
@@ -1169,6 +1176,45 @@ private fun KeyChannelLogo(logo: String?, title: String, width: Dp) {
     }
 }
 
+/**
+ * The channel held for moving with Up/Down inside an own channel list (menu > "Move with Up/Down"), like a held
+ * category. Only one at a time; set from the channel's menu, cleared by OK or Back.
+ */
+object ChannelListFloat {
+    var id: String? by mutableStateOf(null)
+        private set
+
+    fun lift(chId: String) { id = chId }
+
+    fun put() { id = null }
+}
+
+/**
+ * While the channel [chId] is held in the own list [list] (see [ChannelListFloat]): Up/Down move it one place, OK or Back puts
+ * it down (Back does not leave the tab), Left/Right do nothing. Outside a held channel this modifier changes nothing.
+ */
+@Composable
+private fun Modifier.floatingInList(list: ChList?, chId: String): Modifier {
+    val ctx = LocalContext.current
+    val listId = list?.id
+    val held = listId != null && ChannelListFloat.id == chId
+    androidx.activity.compose.BackHandler(enabled = held) { ChannelListFloat.put() }
+    if (!held) return this
+    return this.onPreviewKeyEvent { k ->
+        // Key-up is swallowed too, so the release of OK does not open the channel
+        if (k.type != KeyEventType.KeyDown) return@onPreviewKeyEvent k.key != Key.Back
+        when (k.key) {
+            Key.DirectionUp, Key.DirectionDown -> {
+                listId?.let { ChannelLists.move(ctx, it, chId, if (k.key == Key.DirectionUp) -1 else 1) }
+                true
+            }
+            Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { ChannelListFloat.put(); true }
+            Key.Back -> false
+            else -> true
+        }
+    }
+}
+
 /** Logo of a channel row. Own composable with plain String parameters, so a focus change of the row skips it (no new image request). */
 @Composable
 internal fun ChannelLogo(logo: String?, title: String, size: Dp) {
@@ -1192,8 +1238,14 @@ fun ChannelMenu(item: Item, inList: ChList?, onNewList: (() -> Unit)?, variants:
     // In the favorites category of the Live tab: move the channel (favShown = the favorites on screen)
     var placing by remember { mutableStateOf(false) }
     if (placing && favShown != null) { FavPlaceMenu(item, favShown, onClose); return }
-    if (favShown != null) acts.addAll(favMoveActions(ctx, item, favShown) { placing = true })
+    if (favShown != null) {
+        // Held like a favorite on the Favorites tab: Up/Down move it, the menu closes. Not on touch (no D-pad there).
+        if (!isTouch() && favShown.size > 1) acts.add(Triple("Mit Hoch/Runter verschieben", AIcon.Up) { FavFloat.lift(item.id); FavFocus.follow(item.id) })
+        acts.addAll(favMoveActions(ctx, item, favShown) { placing = true })
+    }
     if (inList != null) {
+        // Held like a category: Up/Down move the channel, the menu closes. Not on touch (no D-pad there), as for categories.
+        if (!isTouch() && inList.ids.size > 1) acts.add(Triple("Mit Hoch/Runter verschieben", AIcon.Up) { ChannelListFloat.lift(item.id) })
         acts.add(Triple("Nach oben", AIcon.Up) { ChannelLists.move(ctx, inList.id, item.id, -1) })
         acts.add(Triple("Nach unten", AIcon.Down) { ChannelLists.move(ctx, inList.id, item.id, 1) })
         acts.add(Triple("Aus „${inList.name}“ entfernen", AIcon.Close) { ChannelLists.remove(ctx, inList.id, item.id) })
