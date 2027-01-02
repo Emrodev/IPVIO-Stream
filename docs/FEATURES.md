@@ -34,6 +34,7 @@ This file is the contract for what the app must keep doing. A feature is removed
 | Lazy series loading | `LazySeries.kt` | yes | unknown | |
 | Live quality bundles | `LiveBundle.kt`, `GuideBundleLogic.kt` (TV guide) | yes | unknown | |
 | Technical stream info on the detail page | `MediaProbe.kt`, `MediaProbeLogic.kt` | yes | no | T-033. See `docs/tasks/T-033-media-probe.md` |
+| Playback check: likely cause of stutter | `PlaybackCheckLogic.kt`, `PlaybackCheckPanel.kt` | yes | no | T-784. Only watches, changes nothing |
 | Trailer playback | `TrailerPreview.kt`, `TrailerView.kt`, `TrailerViewLogic.kt`, `TrailerLogic.kt` | yes | yes | T-032, T-401 |
 | Player | `PlayerScreen.kt` | yes | unknown | Protected area (CLAUDE.md, section 5) |
 

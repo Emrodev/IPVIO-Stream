@@ -2527,6 +2527,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                             PlayerMenuLogic.CLOCK -> MenuEntry(id, "Uhrzeit im Bild", if (AppSettings.clockOn) "An" else "Aus", true)
                             PlayerMenuLogic.END_TIME -> MenuEntry(id, "Endzeit im Bild", if (AppSettings.endOverlayOn) "An" else "Aus", true)
                             PlayerMenuLogic.TECH -> toggle(id, "Technik-Info", techOn)
+                            PlayerMenuLogic.CHECK -> MenuEntry(id, "Wiedergabe prüfen", null, true)
                             PlayerMenuLogic.FIELD -> toggle(id, "Football-Spielfeld (Sports Hub)", SportHubPrefs.showField)
                             PlayerMenuLogic.ARRANGE -> MenuEntry(id, "Tasten anordnen", null, true)
                             PlayerMenuLogic.INCOGNITO -> toggle(id, "Inkognito-Modus", Incognito.on)
@@ -2562,6 +2563,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                     PlayerMenuLogic.SUB_DELAY -> openPanel(Panel.SUBDELAY, here)
                                     PlayerMenuLogic.AV_DELAY -> openPanel(Panel.AVDELAY, here)
                                     PlayerMenuLogic.TECH -> techOn = !techOn
+                                    PlayerMenuLogic.CHECK -> openPanel(Panel.CHECK, here)
                                     PlayerMenuLogic.ARRANGE -> { panel = Panel.NONE; panelParent = Panel.NONE; controls = false; arrange = true }
                                     PlayerMenuLogic.INCOGNITO -> Incognito.toggle(ctx)
                                     PlayerMenuLogic.FIELD -> SportHubPrefs.setShowField(ctx, !SportHubPrefs.showField)
@@ -2606,6 +2608,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     panel = Panel.NONE; panelParent = Panel.NONE; controls = false
                     if (ch.id != cur.itemId) switchTo(ch, SportGamesPanelLogic.zapList(zapSrc, ch, curItem, listed) { it.id })
                 }
+
+                Panel.CHECK -> PlaybackCheckPanel(ctx, player, cur.live && cur.archive == null, back, panelParent != Panel.NONE, panelFocus) { closePanel() }   // T-784
 
                 Panel.NONE -> {}
             }
