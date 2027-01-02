@@ -1065,7 +1065,8 @@ private fun ChannelLine(item: Item, clock: LiveClock, modifier: Modifier, inList
             modifier.fillMaxWidth().height(textRoom(kd.height.dp))   // fixed height: rows do not grow when guide data arrives, so the list never measures again while it scrolls
                 .focusZoom(pivotX = 0f) { sc }
                 .keyClip(shape) { f }
-                .drawBehind { drawRect(fill.value); if (held) drawRect(Accent2.copy(alpha = 0.30f)) }
+                .drawBehind { drawRect(fill.value) }
+                .then(if (held) Modifier.drawBehind { drawRect(Accent2.copy(alpha = 0.30f)) } else Modifier)
                 .edgeProgress(nowE?.let { channelProgress(it) }, f)
                 .focusOutline(f, shape)
                 .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
