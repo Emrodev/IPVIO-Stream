@@ -1,4 +1,4 @@
-# T-784 Profile pictures in the live sync
+# T-801 Profile pictures in the live sync
 
 ## Problem
 With "Profiles" switched on, the live sync carries the profile names but not the pictures of T-721, so a profile looks
@@ -11,7 +11,7 @@ different on every device.
 - A profile whose picture was never chosen has no entry, so a device joining without a picture does not remove one.
 
 ## Acceptance criteria
-B-1198.
+B-1221.
 
 ## Risks
 Changes the expected behaviour of B-1127 ("not synced between devices"). Needs the maintainer's approval (CLAUDE.md 6).
@@ -20,4 +20,4 @@ Changes the expected behaviour of B-1127 ("not synced between devices"). Needs t
 CHANGELOG, `docs/BEHAVIOUR-REGISTER.md`, `docs/TESTING.md`, `docs/GOOGLE_DRIVE.md`, `docs/WEBSITE.md`, `WORK_STATE.md`.
 
 ## Test results
-See T-785.
+See T-802.

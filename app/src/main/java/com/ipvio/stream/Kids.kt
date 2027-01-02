@@ -39,7 +39,7 @@ object Kids {
     fun liveIds(c: Context, id: Int): List<String> = KidsLogic.liveIds(sp(c, LIVE_FILE, id).getString(K_IDS, null))
     fun setLiveIds(c: Context, id: Int, ids: List<String>) = sp(c, LIVE_FILE, id).edit().putString(K_IDS, KidsLogic.encodeLive(ids)).apply()
 
-    /** T-785: the limits of a Kids profile that came over the live sync, stored at once. */
+    /** T-802: the limits of a Kids profile that came over the live sync, stored at once. */
     fun putSynced(c: Context, id: Int, age: Int, unrated: Boolean, live: List<String>) {
         sp(c, L.FILE, id).edit().putInt(L.K_KIDS_AGE, L.age(age)).putBoolean(L.K_KIDS_UNRATED, unrated).commit()
         sp(c, LIVE_FILE, id).edit().putString(K_IDS, KidsLogic.encodeLive(live)).commit()

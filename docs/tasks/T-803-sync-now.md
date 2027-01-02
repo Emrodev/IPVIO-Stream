@@ -1,4 +1,4 @@
-# T-786 "Sync now" for the Google Drive live sync
+# T-803 "Sync now" for the Google Drive live sync
 
 ## Problem
 There is "Back up to Drive now" but no way to fetch the changes of other devices at once. The user waits for the next round
@@ -12,7 +12,7 @@ without knowing when it ran.
 Favorites and history are merged at once. The areas under "Sync more areas" are still written at the next start (B-1101).
 
 ## Acceptance criteria
-B-1200.
+B-1223.
 
 ## Test results
-See T-785.
+See T-802.

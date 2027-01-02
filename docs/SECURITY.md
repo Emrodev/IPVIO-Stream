@@ -94,7 +94,7 @@ Task status is tracked in `docs/REFACTORING-PROGRESS.md` and `docs/tasks/WORK_ST
   keystore (`ipvio_livesync_ext`, `files/livesync_ext.json`). Switching live sync off or disconnecting removes them.
 - Readable in Drive (file of the app's own folder): names of hidden categories, list names, channel ids, settings values and
   profile names, as the unencrypted part of the backups already holds them.
-- Kids profiles (T-785, with "Profiles"): name, picture, age, "unrated" switch and channel ids are readable in Drive as above. A new
+- Kids profiles (T-802, with "Profiles"): name, picture, age, "unrated" switch and channel ids are readable in Drive as above. A new
   one is only added where the main profile has a PIN, with its limits stored before it shows up. Whoever can write into the
   app's Drive folder can change the limits of a Kids profile, as any other synced setting.
 - A wrong password is never read as "removed". The parental control PIN never travels; private categories of a profile with a

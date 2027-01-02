@@ -3,7 +3,7 @@ package com.ipvio.stream
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** T-787: what "Rename" of a profile stores. */
+/** T-804: what "Rename" of a profile stores. */
 class ProfileRenameLogicTest {
     @Test fun aDefaultNameLeftAsShownStaysTheDefault() {
         assertEquals(Profiles.defaultName(0), Profiles.typedName(0, "Main profile", "Main profile"))

@@ -82,7 +82,7 @@ object LiveSync {
     var lastError by mutableStateOf("")
         private set
 
-    /** T-786: "Sync now" is running. */
+    /** T-803: "Sync now" is running. */
     var syncing by mutableStateOf(false)
         private set
 
@@ -121,7 +121,7 @@ object LiveSync {
     }
 
     /**
-     * T-786: "Sync now": fetches and merges what the other devices changed, then uploads. What the other areas bring is still
+     * T-803: "Sync now": fetches and merges what the other devices changed, then uploads. What the other areas bring is still
      * written at the next start. Runs on, also when the settings page is left.
      */
     fun syncNow() {

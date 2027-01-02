@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- Live sync, "Profiles" (T-784, T-785, B-1198, B-1199): profile pictures now travel with the names, and Kids profiles are synced with their age, the "unrated" switch and their Live TV channels. A new Kids profile only arrives on a device whose main profile has a PIN; the PIN and the TMDB consent are never sent. Older versions see neither. **Not tested between two devices.**
-- Google Drive, live sync (T-786, B-1200): new button "Sync now".
-- Settings > Profiles > "Rename" (T-787, B-1201): the name is asked in a window. With a remote the name field could not be reached from "Rename", so a profile could not be renamed on a TV. The field is no longer filled with the untranslated default name.
+- Live sync, "Profiles" (T-801, T-802, B-1221, B-1222): profile pictures now travel with the names, and Kids profiles are synced with their age, the "unrated" switch and their Live TV channels. A new Kids profile only arrives on a device whose main profile has a PIN; the PIN and the TMDB consent are never sent. Older versions see neither. **Not tested between two devices.**
+- Google Drive, live sync (T-803, B-1223): new button "Sync now".
+- Settings > Profiles > "Rename" (T-804, B-1224): the name is asked in a window. With a remote the name field could not be reached from "Rename", so a profile could not be renamed on a TV. The field is no longer filled with the untranslated default name.
 - Preferred version order (T-783, B-1197): under Settings > Player, below "With several sources", the tags 4K, 1080p, 720p, SD, HEVC and WEB each get a place. The order decides which version of a movie or series is picked first. The default (the order as listed) picks as before. The device limit and a choice on the detail page still apply; HEVC and WEB are read from the category name. Not device tested.
 - TV guide: holding OK on a show opens the record window without confirming "Record" when OK is released (B-1195). Not device tested.
 - Public TV guides (B-1196): the file list of the source is read again at each guide download, so files renamed or removed by the source no longer leave the guide empty. If the list cannot be read, the saved addresses are used. Not device tested.

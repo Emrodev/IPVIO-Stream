@@ -166,5 +166,5 @@ The list was started on 2026-12-23 from the CHANGELOG since 1.5.8. The page text
 | T-770 | pages about help, `privacy` | Settings > Help has a second QR code for an AI help notebook on NotebookLM (Google); answers can be wrong. |
 | T-777 | pages about the Sports Hub, if they name assigning a channel to a team | Several channels per team; "Watch" asks which one |
 | T-782 | pages about "Public TV guides" and about an empty TV guide | Renamed or removed files of the source are picked up at the next guide download; choosing the countries again is no longer needed |
-| T-784, T-785, T-786 | pages about Google Drive sync, profiles and the Kids profile | Live sync "Profiles" now includes profile pictures and Kids profiles (the main profile needs a PIN on the receiving device); new button "Sync now" |
+| T-801, T-802, T-803 | pages about Google Drive sync, profiles and the Kids profile | Live sync "Profiles" now includes profile pictures and Kids profiles (the main profile needs a PIN on the receiving device); new button "Sync now" |
 | T-783 | pages about settings for the player and about several sources or qualities | New "Preferred version order" below "With several sources": 4K, 1080p, 720p, SD, HEVC and WEB each get a place; HEVC and WEB are read from the category name |

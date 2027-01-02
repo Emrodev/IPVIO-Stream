@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-784, T-785: profile pictures and Kids profiles in the live sync. Two simulated devices with their own stored files. */
+/** T-801, T-802: profile pictures and Kids profiles in the live sync. Two simulated devices with their own stored files. */
 class ProfileSyncAreasTest {
     private val cats = setOf(ExtSyncLogic.Category.PROFILES)
     private val kidsKey = "@kids/x.kids"

@@ -1,6 +1,6 @@
 ## UPDATE 2027-01-02 - live sync of pictures and Kids profiles, "Sync now" (branch fix/t-775-profile-rename, PR 704)
 
-- Done: T-784, T-785, T-786 next to T-787. Task files hold state and risks. T-784 and T-785 wait for the maintainer's approval.
+- Done: T-801, T-802, T-803 next to T-804. Task files hold state and risks. T-801 and T-802 wait for the maintainer's approval.
 - **Not tested between two real devices** with Google Drive.
 
 ## UPDATE 2027-01-02 - T-783 preferred version order (branch feature/preferred-version-order)
@@ -4174,7 +4174,7 @@ Everything is in `docs/tasks/RECAP-2026-12-10.md` (code changes, decisions, rele
 - T-732 (categories page) is on `claude/t-732-live-categories`, T-730/T-731 on `claude/great-gauss-bo4jx5`, T-713 to T-729 in pull request #652.
   All of them add lines to the same documents: keep both sides when merging. Next free: T-734, B-1146.
 
-## UPDATE 2027-01-01 - T-787 "Rename" of a profile with the remote (branch fix/t-775-profile-rename)
+## UPDATE 2027-01-01 - T-804 "Rename" of a profile with the remote (branch fix/t-775-profile-rename)
 
-- The name is asked in `NameDialog` instead of a field below all profiles. Done: `docs/tasks/T-787-profile-rename-remote.md`, B-1201, T779.
+- The name is asked in `NameDialog` instead of a field below all profiles. Done: `docs/tasks/T-804-profile-rename-remote.md`, B-1224, T779.
 - Checked on emulators, **not device tested**.
