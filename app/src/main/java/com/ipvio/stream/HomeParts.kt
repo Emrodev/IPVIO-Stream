@@ -949,7 +949,7 @@ fun ChannelDetailCard(item: Item, modifier: Modifier, reorder: List<Item>? = nul
     val s by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "chd")
     val shape = RoundedCornerShape(DS.RadiusKey)
     val soft = if (f) Color.White else null
-    // Favorites: held for moving with Up/Down (menu > "Mit Hoch/Runter verschieben"), see FavFloat
+    // Favorites: held for moving with Up/Down (menu > "Move with Up/Down"), see FavFloat
     val floating = reorder != null && FavFloat.id == item.id
     val shows by cardShows(item)
     val epg = shows.list

@@ -1082,7 +1082,7 @@ private fun ChannelLine(item: Item, clock: LiveClock, modifier: Modifier, inList
     val kd = ChannelRowLogic.dims(General.channelRowSize)
     // T-472: read while drawing only; read in composition it composed the whole content of two rows again on every frame of the fade
     val fill = animateColorAsState(keySurface(f), focusTween(), label = "chlKey")
-    // Own list: the channel is held for moving with Up/Down (menu > "Mit Hoch/Runter verschieben"), see ChannelListFloat
+    // Own list: the channel is held for moving with Up/Down (menu > "Move with Up/Down"), see ChannelListFloat
     val held = (inList != null && ChannelListFloat.id == item.id) || (favShown != null && FavFloat.id == item.id)
     FocusInkScope(f) {
         Row(
@@ -1177,7 +1177,7 @@ private fun KeyChannelLogo(logo: String?, title: String, width: Dp) {
 }
 
 /**
- * The channel held for moving with Up/Down inside an own channel list (menu > "Mit Hoch/Runter verschieben"), like a held
+ * The channel held for moving with Up/Down inside an own channel list (menu > "Move with Up/Down"), like a held
  * category. Only one at a time; set from the channel's menu, cleared by OK or Back.
  */
 object ChannelListFloat {

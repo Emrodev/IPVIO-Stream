@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- Live TV: a favorite channel in the Favorites category can be held and moved with Up and Down, like on the Favorites tab (menu > "Mit Hoch/Runter verschieben"). OK or Back puts it down. Not device tested.
-- Live TV: a channel in an own channel list can be held and moved with Up and Down, like a favorite and a category (menu > "Mit Hoch/Runter verschieben"). OK or Back puts it down. Not device tested.
-- Favorites: a favorite channel can be held and moved with Up and Down, like a category in Live TV (menu > "Mit Hoch/Runter verschieben"). Up and Down move it one place at a time, OK or Back puts it down. Not device tested.
+- Live TV: a favorite channel in the Favorites category can be held and moved with Up and Down, like on the Favorites tab (menu > "Move with Up/Down"). OK or Back puts it down. Not device tested.
+- Live TV: a channel in an own channel list can be held and moved with Up and Down, like a favorite and a category (menu > "Move with Up/Down"). OK or Back puts it down. Not device tested.
+- Favorites: a favorite channel can be held and moved with Up and Down, like a category in Live TV (menu > "Move with Up/Down"). Up and Down move it one place at a time, OK or Back puts it down. Not device tested.
 - TV guide (T-775, B-1190): it opens on the category of the playing channel instead of "Current list". After choosing a channel of another category there, Left in the player shows that category. Not device tested.
 - Categories in Live TV, Movies and Series (T-776, B-1191): after "favorite" on or off, "Move to top" or "Move to end", the cursor stays at its place instead of jumping along with the category. Not device tested.
 - Sports Hub (T-777, B-1186): several channels can be given to a team. In "Assign channel", OK adds or removes a channel; with several, "Watch" asks which one. Existing assignments are kept. Going back to an older app version keeps only the last channel of a team. Not device tested.
