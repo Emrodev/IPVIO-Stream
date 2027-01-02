@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Genre detection (T-785, #709, B-1199): it now also runs when several playlists are shown together and hold more than 60,000 movies and series. As with one large playlist, it covers the newest 6,000 titles and your own titles; before, it never started. In a Kids profile, titles from kids categories come first for large lists, so the profile fills sooner. The automatic genre rows stay off for such a combined list. Not device tested.
 - Player (T-784, B-1198): new entry "Playback check" in the player menu, for live channels, movies and episodes. It watches the playback for a minute and names the likely cause of stutter: the provider, the internet connection or this device, with what it saw. When provider and internet cannot be told apart, it says so. It changes and stores nothing. Not device tested.
 - Preferred version order (T-783, B-1197): under Settings > Player, below "With several sources", the tags 4K, 1080p, 720p, SD, HEVC and WEB each get a place. The order decides which version of a movie or series is picked first. The default (the order as listed) picks as before. The device limit and a choice on the detail page still apply; HEVC and WEB are read from the category name. Not device tested.
 - TV guide: holding OK on a show opens the record window without confirming "Record" when OK is released (B-1195). Not device tested.
