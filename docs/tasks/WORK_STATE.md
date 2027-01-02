@@ -3,12 +3,20 @@
 - Done: T-805 and T-806, task files hold state and risks. Both change visible behaviour and need the maintainer's approval.
 - **Not device tested.**
 
+## UPDATE 2027-01-02 - T-784 Playback check, step A (branch feature/playback-check)
+
+- Built: "Playback check" in the player menu names the likely cause of stutter. `docs/tasks/T-784-playback-check.md`, B-1198, TESTING T784. No pull request yet.
+- New: `PlaybackCheckLogic.kt`, `PlaybackCheckPanel.kt`, `DictT784.kt`, `PlaybackCheckLogicTest.kt`. `PlayerScreen.kt` only got the menu entry and the panel call.
+- Decisions: the maintainer left them to the assistant; the recommendations of the task file apply.
+- Test results: see the task file. **Not device tested**; translations not checked by native speakers; limits are estimates.
+- Open: step B, "Adjust automatically" (changes in `PlayerScreen.kt`), as its own pull request after the device steps of step A.
+- Next free: T-785, B-1199.
 ## UPDATE 2027-01-02 - T-783 preferred version order (branch feature/preferred-version-order)
 
 - Implemented, no pull request: `docs/tasks/T-783-preferred-version-order.md` (plan, decisions, device steps, results), B-1197, TESTING T783.
 - New `VersionOrderLogic.kt`, `DictT783.kt`, two tests; key `version_order` in `ipvio_playback`.
 - Open: the decisions of the task file are not confirmed by the maintainer; HEVC and WEB only from the category name; the order is not in the backup (like "With several sources"); Gradle tests and **device tests not run**.
-- Next: review, CI, device steps. Next free: T-784, B-1198.
+- Next: review, CI, device steps. Next free: see T-784 above.
 
 ## UPDATE 2027-01-01 - tester feedback: T-775 guide category, T-776 cursor, T-777 team channels (branch claude/tester-feedback-guide-fav-team)
 

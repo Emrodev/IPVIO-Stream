@@ -755,6 +755,9 @@ object DownloadStore {
         return DataSource.Factory { DownloadAwareDataSource(cacheFactory.createDataSource(), upstream.createDataSource()) { isLocal(it) } }
     }
 
+    /** T-784: [url] is a finished download, so it plays without the provider. */
+    fun isDownloaded(url: String): Boolean = doneIds[url] != null
+
     /** Read from the cache: a finished download, or a segment or playlist that the cache already holds (HLS). */
     private fun isLocal(u: Uri): Boolean {
         val id = doneIds[u.toString()]
