@@ -8041,3 +8041,10 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `keepPlace(e.first); onFav?.invoke(e.first)` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-776-category-cursor-stays.md`.
 - Status: JVM `CatStayLogicTest`; **not device tested**.
+
+### B-1195 TV guide: holding OK on a show opens the record window without pressing "Record"
+
+- Expected: holding OK (or pressing the menu key) on a show in the TV guide opens the window for the show. Nothing in it is pressed by that: when OK is released, "Record" is not confirmed, and no other button is activated. Something may be focused; the window only opens. Later OK presses in the window work as before.
+- Marker: `var armed by remember(show) { mutableStateOf(false) }` in `app/src/main/java/com/ipvio/stream/LiveSettingsUi.kt`
+- Marker: `if (!ok || armed) false` in `app/src/main/java/com/ipvio/stream/LiveSettingsUi.kt`
+- Test steps (**not device tested**, Android TV or Fire TV): 1. TV guide: hold OK on a show that starts later. 2. Release OK: the window opens and no recording is planned (check Settings > Recordings or the list of planned recordings). 3. Press the menu key on another later show and release: the window opens, nothing is pressed. 4. Press OK on "Record" yourself: it is planned as before. 5. Hold OK on a show that is starting now: the window opens and nothing is pressed.

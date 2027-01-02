@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- TV guide: holding OK on a show opens the record window without confirming "Record" when OK is released (B-1195). Not device tested.
 - Public TV guides (B-1196): the file list of the source is read again at each guide download, so files renamed or removed by the source no longer leave the guide empty. If the list cannot be read, the saved addresses are used. Not device tested.
 - Live TV: a favorite channel in the Favorites category can be held and moved with Up and Down, like on the Favorites tab (menu > "Move with Up/Down"). OK or Back puts it down. Not device tested.
 - Live TV: a channel in an own channel list can be held and moved with Up and Down, like a favorite and a category (menu > "Move with Up/Down"). OK or Back puts it down. Not device tested.

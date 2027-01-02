@@ -134,6 +134,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-703 | pages about channel logos and privacy | New: "Add channel logos" (off by default) and "Own logo" in the channel menu |
 | T-740 | pages about the look of the app | New: Settings > Design and color > "App icon", eight icons with TV banner; some devices show the change only after a restart, a pinned icon may have to be pinned again |
 | T-739 | pages about Discover | Two large buttons "Like" and "Dislike" (before "More like this" and "Not interested") above "Play", "More info", "Trailer", "My list", "Next"; new screenshot |
+| T-781 | pages about the TV guide and recordings | Holding OK on a show opens the record window; nothing is pressed by releasing OK |
 | T-778 | pages about the Favorites tab and moving favorites | New: "Move with Up/Down" in the menu of a favorite channel (hold it, Up/Down, OK or Back puts it down) |
 | T-779 | pages about Live TV channel lists | New: "Move with Up/Down" in the menu of a channel in an own list (hold it, Up/Down, OK or Back puts it down) |
 | T-780 | pages about Live TV favorites | New: "Move with Up/Down" in the menu of a favorite channel in the Favorites category (hold it, Up/Down, OK or Back puts it down) |

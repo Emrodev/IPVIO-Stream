@@ -3,6 +3,11 @@ package com.ipvio.stream
 import android.content.Context
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
@@ -188,6 +193,9 @@ internal fun PlanRecordingHost() {
     var confirmed by remember(show) { mutableStateOf(false) }
     var choosing by remember(show) { mutableStateOf(false) }
     var naming by remember(show) { mutableStateOf(false) }
+    // The OK or Menu press that opened this window (long press) is still held: its release must not press the focused button.
+    // Until that release has been seen here, OK and Menu do nothing in this window.
+    var armed by remember(show) { mutableStateOf(false) }
     val first = remember { androidx.compose.ui.focus.FocusRequester() }
     fun close() { PlannedRecordings.asking = null }
     val planned = PlannedRecordings.list.firstOrNull { it.chId == ch.id && it.start == show.start }
@@ -199,7 +207,13 @@ internal fun PlanRecordingHost() {
     }
     PageWindow({ close() }) {
         androidx.compose.foundation.layout.Box(
-            Modifier.fillMaxSize().background(DS.Scrim).touchScrim { close() }, contentAlignment = Alignment.Center
+            Modifier.fillMaxSize().background(DS.Scrim).touchScrim { close() }
+                .onPreviewKeyEvent { k ->
+                    val ok = k.key == Key.DirectionCenter || k.key == Key.Enter || k.key == Key.NumPadEnter || k.key == Key.Menu
+                    if (!ok || armed) false
+                    else { if (k.type == KeyEventType.KeyUp) armed = true; true }
+                },
+            contentAlignment = Alignment.Center
         ) {
             Column(
                 Modifier.widthIn(max = 620.dp).fillMaxWidth(0.92f).touchCard().windowSurface().padding(24.dp),
