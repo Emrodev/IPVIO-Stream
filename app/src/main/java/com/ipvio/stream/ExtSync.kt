@@ -32,6 +32,9 @@ object ExtSync {
     /** Why playlists and logins are not synced; German source text, empty = no problem. */
     var problem by mutableStateOf("")
         private set
+    /** T-802: why a Kids profile of another device is not added here. */
+    var kidsWait by mutableStateOf(ExtSyncLogic.KidsWait.NONE)
+        private set
 
     private class Remote(val logs: Map<String, LiveSyncLogic.Log>, val sealed: JSONObject?) {
         /** Opened sealed logs and the password they were opened with. */
@@ -56,6 +59,7 @@ object ExtSync {
     fun setOn(c: Context, cat: ExtSyncLogic.Category, on: Boolean) {
         drive(c).edit().putBoolean(cat.pref, on).apply()
         if (on) return
+        if (cat == ExtSyncLogic.Category.PROFILES) kidsWait = ExtSyncLogic.KidsWait.NONE
         val p = prefs(c)
         val e = p.edit()
         for (k in p.all.keys) if (ExtSyncLogic.channelOf(k)?.cat == cat) e.remove(k)
@@ -71,6 +75,7 @@ object ExtSync {
         sealCache = null
         pending = false
         problem = ""
+        kidsWait = ExtSyncLogic.KidsWait.NONE
     }
 
     private fun setPending(c: Context, v: Boolean) {
@@ -166,8 +171,24 @@ object ExtSync {
     // ---- Recording ----
 
     private fun files(c: Context) = ExtSyncLogic.Files { name ->
-        if (name == ExtSyncLogic.PLAYLIST_FILE) mapOf("list" to PlaylistStore.exportLists(c).toString())
-        else c.applicationContext.getSharedPreferences(name, Context.MODE_PRIVATE).all
+        when (name) {
+            ExtSyncLogic.PLAYLIST_FILE -> mapOf("list" to PlaylistStore.exportLists(c).toString())
+            ExtSyncLogic.KIDS_FILE -> kidsFile(c)
+            else -> c.applicationContext.getSharedPreferences(name, Context.MODE_PRIVATE).all
+        }
+    }
+
+    /** T-802: the virtual file of the Kids profiles. A new one is only taken where the main profile has a PIN. */
+    private fun kidsFile(c: Context): Map<String, Any> {
+        Profiles.init(c)
+        val here = Profiles.list.filter { it.id in Profiles.kids }.map {
+            ExtSyncLogic.KidsProfile(
+                Profiles.uid(c, it.id), it.name, Profiles.pics[it.id] ?: ProfilePicLogic.NONE, Kids.age(c, it.id), Kids.unrated(c, it.id),
+                Kids.liveIds(c, it.id),
+            )
+        }
+        val room = if (Kids.mainHasPin(c)) Profiles.MAX - Profiles.list.size else 0
+        return mapOf("list" to ExtSyncLogic.kidsJson(here), "room" to room)
     }
 
     private fun profileIds(c: Context): List<Int> {
@@ -208,6 +229,9 @@ object ExtSync {
             val waiting = plan.writes.isNotEmpty()
             if (waiting) writeCache(c, password.takeIf { secrets })
             setPending(c, waiting)
+            kidsWait = if (ExtSyncLogic.Category.PROFILES !in cats) ExtSyncLogic.KidsWait.NONE else ExtSyncLogic.kidsWaiting(
+                kidsFile(c)["list"] as String, others(null), known["${ExtSyncLogic.KIDS_FILE}/x.kids"]?.gone?.keys.orEmpty(),
+                Kids.mainHasPin(c), Profiles.MAX - Profiles.list.size)
         }
         val (sealed, plain) = plan.published.entries.partition { ExtSyncLogic.channelOf(it.key)?.secret == true }
         val block = if (!secrets || sealed.isEmpty()) null else {
@@ -274,14 +298,21 @@ object ExtSync {
         // Without the safety copy nothing is written; the next start tries again
         if (!Backup.saveSyncSafety(c)) return
         val profiles = cats.filterTo(HashSet()) { it == ExtSyncLogic.Category.PROFILES }
-        // Profiles first: the areas of a new profile are merged in the same start
-        for (step in listOf(profiles, cats - profiles)) {
-            if (step.isEmpty()) continue
-            val instances = ExtSyncLogic.instances(step, profileIds(c), secrets)
+        fun of(step: Set<ExtSyncLogic.Category>) = ExtSyncLogic.instances(step, profileIds(c), secrets)
+        // Names first: the areas of a new profile are merged in the same start. Then the Kids profiles (T-802), which take the
+        // places that are left, then the rest
+        val steps = listOf(
+            { of(profiles).filter { it.file != ExtSyncLogic.KIDS_FILE } },
+            { of(profiles).filter { it.file == ExtSyncLogic.KIDS_FILE } },
+            { of(cats - profiles) },
+        )
+        for (step in steps) {
+            val instances = step()
+            if (instances.isEmpty()) continue
             val plan = ExtSyncLogic.plan(files(c), instances, bases, others, System.currentTimeMillis(), true, keepRemovals(c, instances))
             for ((file, values) in plan.writes) write(c, file, values)
             saveBases(c, plan.bases)
-            if (ExtSyncLogic.Category.PROFILES in step) Profiles.reload(c)
+            if (instances.any { it.ch.cat == ExtSyncLogic.Category.PROFILES }) Profiles.reload(c)
         }
         setPending(c, false)
     }
@@ -289,6 +320,10 @@ object ExtSync {
     private fun write(c: Context, file: String, values: Map<String, Any?>) {
         if (file == ExtSyncLogic.PLAYLIST_FILE) {
             PlaylistStore.applySynced(c, JSONArray(values["list"] as String))
+            return
+        }
+        if (file == ExtSyncLogic.KIDS_FILE) {
+            for (k in ExtSyncLogic.kidsList(values["list"] as String)) Profiles.putKids(c, k)
             return
         }
         val e: SharedPreferences.Editor = c.applicationContext.getSharedPreferences(file, Context.MODE_PRIVATE).edit()

@@ -629,6 +629,10 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T775 | TV guide opens on the category of the playing channel (`GuideStartLogicTest`); steps in `docs/tasks/T-775-guide-start-category.md`, B-1190 | JVM; not device tested |
 | T776 | Cursor stays when a category jumps away (`CatStayLogicTest`); steps in `docs/tasks/T-776-category-cursor-stays.md`, B-1191 | JVM; not device tested |
 | T777 | Several channels per team (`SportTeamLinkLogicTest`); steps in `docs/tasks/T-777-several-team-channels.md`, B-1186 | JVM; not device tested |
+| T804 | Renaming a profile (T-804): `ProfileRenameLogicTest` (default name left as shown, typed name); the window with the remote: steps in B-1224 | JVM; emulators; not device tested |
+| T801 | Profile pictures in the live sync (T-801): `ProfileSyncAreasTest` (travels, letter, joining without a picture); steps in B-1221 | JVM; not device tested |
+| T802 | Kids profiles in the live sync (T-802): `ProfileSyncAreasTest` (limits arrive, later change, no PIN or no place, same name, removal, restore, unreadable value); steps in B-1222 | JVM; not tested between two devices |
+| T803 | "Sync now" in the Drive tab (T-803): no JVM test, it only calls the network round of the live sync; steps in B-1223 | not device tested |
 | T783 | Preferred version order (`VersionOrderLogicTest`, `DictT783Test`); steps in `docs/tasks/T-783-preferred-version-order.md`, B-1197 | JVM; not device tested |
 | T784 | Playback check: cause, reasons, what one run counts, texts (`PlaybackCheckLogicTest`); steps in `docs/tasks/T-784-playback-check.md`, B-1198 | JVM; not device tested |
 | T785 | Genre detection with several large playlists, kids categories first (`ClassifierLogicTest`, `KidsLogicTest`); steps in `docs/tasks/T-785-genres-several-playlists.md`, B-1199 | JVM; not device tested |

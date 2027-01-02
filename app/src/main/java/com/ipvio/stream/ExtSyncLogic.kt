@@ -9,7 +9,7 @@ import org.json.JSONObject
  *
  * Two kinds of channels:
  * - with [Channel.removals] a removed entry is removed on the other devices too (hidden categories, own lists, ...),
- * - without (playlists, profiles, settings) nothing is ever removed by the sync. What was removed here is only remembered
+ * - without (playlists, profiles and their pictures, Kids profiles, settings) nothing is ever removed by the sync. What was removed here is only remembered
  *   here, so it does not come back; the other devices are not told.
  *
  * A device that joins an area (no base yet) keeps its own entries. Where another device already has the same entry, that
@@ -264,6 +264,145 @@ object ExtSyncLogic {
         }
     }
 
+    /**
+     * T-801: the chosen profile pictures (`ipvio_profiles`, "pic_<id>", "0" = the letter). An area of its own next to the
+     * names, so a version without it keeps reading them. A profile whose picture was never chosen has no entry, so it does not
+     * take the picture of another device away. Without the Kids profiles (their picture travels with them, [KidsProfiles]).
+     */
+    class ProfilePics : Codec {
+        private fun ids(all: Map<String, Any?>) = syncedProfiles(ProfileFilesLogic.ids(all["ids"] as? String), all["kids"] as? String)
+
+        override fun read(all: Map<String, Any?>): LinkedHashMap<String, String> {
+            val out = LinkedHashMap<String, String>()
+            for (id in ids(all)) (all["pic_$id"] as? String)?.let { out[id.toString()] = it }
+            return out
+        }
+
+        override fun write(all: Map<String, Any?>, want: Map<String, String>): Map<String, Any?> {
+            val out = LinkedHashMap<String, Any?>()
+            val here = ids(all).toHashSet()
+            for ((k, v) in want) {
+                val id = k.toIntOrNull()?.takeIf { it in here } ?: continue
+                if (v.toIntOrNull() != null && all["pic_$id"] != v) out["pic_$id"] = v
+            }
+            return out
+        }
+    }
+
+    // ---- T-802: Kids profiles ----
+
+    /** A Kids profile as it travels: what its restrictions need. Never a PIN and never the TMDB consent. */
+    data class KidsProfile(
+        val uid: String, val name: String, val pic: Int, val age: Int, val unrated: Boolean, val live: List<String>,
+        /** The uid under which the same profile is stored here, when the merge gives it another one. */
+        val was: String? = null,
+    )
+
+    /** The list of the virtual file [KIDS_FILE]. */
+    fun kidsJson(list: List<KidsProfile>): String {
+        val a = JSONArray()
+        for (k in list) {
+            val o = JSONObject().put("uid", k.uid).put("name", k.name).put("pic", k.pic).put("age", k.age)
+                .put("unrated", k.unrated).put("live", JSONArray(k.live))
+            k.was?.let { o.put("was", it) }
+            a.put(o)
+        }
+        return a.toString()
+    }
+
+    fun kidsList(text: String?): List<KidsProfile> {
+        val a = runCatching { JSONArray(text ?: "[]") }.getOrNull() ?: return emptyList()
+        return (0 until a.length()).mapNotNull { i ->
+            val o = a.optJSONObject(i) ?: return@mapNotNull null
+            val live = o.optJSONArray("live") ?: JSONArray()
+            KidsProfile(
+                o.optString("uid"), o.optString("name"), o.optInt("pic"), o.optInt("age"), o.optBoolean("unrated"),
+                (0 until live.length()).map { live.optString(it) }, o.optString("was").takeIf { it.isNotEmpty() },
+            )
+        }
+    }
+
+    /** One value of the live file, in a fixed order, so the same profile is the same text on every device. */
+    private fun kidsValue(k: KidsProfile): String =
+        JSONArray().put(k.name).put(k.pic).put(k.age).put(k.unrated).put(JSONArray(k.live)).toString()
+
+    /** Null for a value that cannot be read. An age this version does not know is rounded down. */
+    private fun kidsProfile(uid: String, value: String): KidsProfile? {
+        val p = runCatching { JSONArray(value) }.getOrNull() ?: return null
+        val name = p.optString(0).take(Profiles.MAX_NAME)
+        val live = p.optJSONArray(4) ?: return null
+        if (uid.isBlank() || name.isBlank()) return null
+        return KidsProfile(
+            uid, name, p.optInt(1), SmartCatPrefsLogic.age(p.optInt(2)), p.optBoolean(3), (0 until live.length()).map { live.optString(it) },
+        )
+    }
+
+    private fun sameName(a: String, b: String) = a.trim().equals(b.trim(), ignoreCase = true)
+
+    /**
+     * The Kids profiles as the virtual file [KIDS_FILE]: "list" ([kidsJson]), "room" (how many may be added now, 0 while the
+     * main profile has no PIN) and [KIDS_THEIRS] (one set of uids per other device, set by [plan]). An area of its own, so a
+     * version without it never sees a Kids profile, and one profile is one entry, so it never arrives without its limits.
+     * The id is a random uid, not the profile number: the numbers of two devices say nothing about each other. Two profiles
+     * with the same name become one, unless one device publishes both (then they are two children); the smaller uid is kept.
+     */
+    class KidsProfiles : Codec {
+        override fun read(all: Map<String, Any?>) =
+            LinkedHashMap<String, String>().also { m -> for (k in kidsList(all["list"] as? String)) m[k.uid] = kidsValue(k) }
+
+        override fun write(all: Map<String, Any?>, want: Map<String, String>): Map<String, Any?> {
+            val list = kidsList(all["list"] as? String).toMutableList()
+            val theirs = (all[KIDS_THEIRS] as? List<*>).orEmpty().filterIsInstance<Set<*>>()
+            var room = all["room"] as? Int ?: 0
+            var changed = false
+            val known = list.mapTo(HashSet()) { it.uid }
+            for (i in list.indices) {
+                val new = want[list[i].uid]?.let { kidsProfile(list[i].uid, it) } ?: continue
+                if (new == list[i]) continue
+                list[i] = new
+                changed = true
+            }
+            for (uid in want.keys.filter { it !in known }.sorted()) {
+                val new = kidsProfile(uid, want.getValue(uid)) ?: continue
+                // The same name and no device that has both: one and the same child. The smaller uid is kept.
+                val twin = list.indexOfFirst { old -> sameName(old.name, new.name) && theirs.none { old.uid in it && uid in it } }
+                if (twin >= 0) {
+                    if (uid < list[twin].uid) { list[twin] = new.copy(was = list[twin].uid); changed = true }
+                } else if (room > 0) {
+                    list += new
+                    room--
+                    changed = true
+                }
+            }
+            return if (changed) mapOf("list" to kidsJson(list)) else emptyMap()
+        }
+    }
+
+    const val KIDS_FILE = "@kids"
+    const val KIDS_THEIRS = "theirs"
+
+    /** Why a Kids profile of another device is not added here. */
+    enum class KidsWait { NONE, PIN, ROOM }
+
+    /** [gone]: uids removed on this device, they stay removed. [room]: free places for a profile. */
+    fun kidsWaiting(
+        list: String?, others: List<Map<String, LiveSyncLogic.Log>>, gone: Set<String>, hasPin: Boolean, room: Int,
+    ): KidsWait {
+        val here = kidsList(list)
+        val missing = others.any { logs ->
+            logs["$KIDS_FILE/x.kids"]?.items.orEmpty().any { (uid, r) ->
+                val k = if (uid in gone || here.any { it.uid == uid }) null else kidsProfile(uid, r.value)
+                k != null && here.none { sameName(it.name, k.name) }
+            }
+        }
+        return when {
+            !missing -> KidsWait.NONE
+            !hasPin -> KidsWait.PIN
+            room <= 0 -> KidsWait.ROOM
+            else -> KidsWait.NONE
+        }
+    }
+
     /** `Profiles.MAX`; the number of a profile stays small (it grows only when profiles are deleted and added). */
     const val MAX_PROFILES = 5
     private const val MAX_ID = 999
@@ -338,13 +477,15 @@ object ExtSyncLogic {
     )
 
     /**
-     * Every synced area. Left out on purpose (this device only): parental PIN and its switches, TMDB consent, smart categories,
+     * Every synced area. The Kids profiles travel in an area of their own (T-802). Left out on purpose (this device only): parental PIN and its switches, TMDB consent, smart categories,
      * VPN, DNS, TLS exceptions, screen fit, text size, cards per row, autostart, remote colour keys, sound and decoder
      * settings, buffer learning, storage places.
      */
     val CHANNELS: List<Channel> = listOf(
         // Profiles first: the other areas of a new profile need it
         Channel("ipvio_profiles", "profiles", Category.PROFILES, ProfileNames(), scoped = false, removals = false),
+        Channel("ipvio_profiles", "profilepics", Category.PROFILES, ProfilePics(), scoped = false, removals = false),
+        Channel(KIDS_FILE, "kids", Category.PROFILES, KidsProfiles(), scoped = false, removals = false),
         Channel(PLAYLIST_FILE, "playlists", Category.PLAYLISTS, Playlists(), scoped = false, removals = false, secret = true),
         Channel("ipvio_keys", "keys", Category.PLAYLISTS, settings("tmdb", "omdb", "opensubtitles", "subdl"), scoped = false,
             removals = false, secret = true),
@@ -461,6 +602,7 @@ object ExtSyncLogic {
             val key = x.logKey
             val stored = files.get(x.file)
             val remote = others.mapNotNull { it[key] }
+            if (x.file == KIDS_FILE) stored[KIDS_THEIRS] = remote.map { it.items.keys }
             val current = x.ch.codec.read(stored)
             val local = track(bases[key], current, remote, now)
             val removals = x.ch.removals && key !in keepRemovals
@@ -504,8 +646,15 @@ object ExtSyncLogic {
         val out = LinkedHashMap<String, LiveSyncLogic.Log>()
         for ((k, log) in bases) {
             val ch = channelOf(k) ?: continue
-            val content = restored[k.substringBeforeLast('/')] ?: continue
-            val ids = ch.codec.read(LinkedHashMap<String, Any?>().also { m -> for ((key, v) in content) m[key] = v }).keys
+            val ids: Set<String> = if (ch.file == KIDS_FILE) {
+                // The Kids profiles come back with the profile list of the backup
+                val meta = restored["ipvio_profiles"] ?: continue
+                KidsLogic.ids(meta["kids"] as? String, ProfileFilesLogic.ids(meta["ids"] as? String))
+                    .mapNotNullTo(HashSet()) { meta["uid_$it"] as? String }
+            } else {
+                val content = restored[k.substringBeforeLast('/')] ?: continue
+                ch.codec.read(LinkedHashMap<String, Any?>().also { m -> for ((key, v) in content) m[key] = v }).keys
+            }
             // What the backup brings back is no longer "removed here"
             out[k] = LiveSyncLogic.Log(log.items.filterKeys { it in ids }, log.gone.filterKeys { it !in ids })
         }

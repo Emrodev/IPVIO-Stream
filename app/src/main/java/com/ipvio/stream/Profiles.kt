@@ -118,6 +118,11 @@ object Profiles {
 
     fun defaultName(id: Int) = if (id == 0) "Hauptprofil" else "Profil ${id + 1}"
 
+    const val MAX_NAME = 20
+
+    /** T-804: what to store for [typed]: the translated default left as it was shown stays the default, so it follows the language. */
+    fun typedName(id: Int, typed: String, shownDefault: String): String = if (typed.trim() == shownDefault) defaultName(id) else typed
+
     /** Display name: default names are translated, custom names stay as they are. */
     fun displayName(p: Profile): String = if (p.name == defaultName(p.id)) Lang.tr(p.name) else p.name
 
@@ -169,7 +174,41 @@ object Profiles {
     fun setPicture(c: Context, id: Int, pic: Int) {
         val v = ProfilePicLogic.valid(pic)
         pics = if (v == ProfilePicLogic.NONE) pics - id else pics + (id to v)
-        meta(c).edit().also { e -> if (v == ProfilePicLogic.NONE) e.remove("pic_$id") else e.putString("pic_$id", v.toString()) }.apply()
+        // T-801: "0" is stored too: the letter was chosen, and the live sync takes that to the other devices
+        meta(c).edit().putString("pic_$id", v.toString()).apply()
+    }
+
+    /** T-802: the id of a Kids profile that is the same on every device, made on first use. */
+    fun uid(c: Context, id: Int): String {
+        val m = meta(c)
+        m.getString("uid_$id", null)?.let { return it }
+        return java.util.UUID.randomUUID().toString().also { m.edit().putString("uid_$id", it).commit() }
+    }
+
+    /**
+     * T-802: adds or updates a Kids profile that came over the live sync, at the start of the app. A new one needs a PIN on the
+     * main profile and a free place. Its limits are stored before the profile shows up, and the profile list and the Kids mark
+     * are written in one step, so it is never there as a normal profile.
+     */
+    fun putKids(c: Context, k: ExtSyncLogic.KidsProfile) {
+        init(c)
+        val m = meta(c)
+        var id = kids.firstOrNull { m.getString("uid_$it", null).let { u -> u != null && (u == k.uid || u == k.was) } }
+        val fresh = id == null
+        if (id == null) {
+            if (list.size >= MAX || !Kids.mainHasPin(c)) return
+            id = (list.maxOfOrNull { it.id } ?: 0) + 1
+            clearFiles(c, id)
+            awaitEmptied()
+        }
+        Kids.putSynced(c, id, k.age, k.unrated, k.live)
+        m.edit().putString("uid_$id", k.uid).commit()
+        setPicture(c, id, k.pic)
+        if (fresh) {
+            list.add(Profile(id, k.name))
+            kids = kids + id
+        } else list[list.indexOfFirst { it.id == id }] = Profile(id, k.name)
+        save(c)
     }
 
     fun setAsk(c: Context, v: Boolean) { askAtStart = v; save(c) }
@@ -210,7 +249,7 @@ object Profiles {
     fun rename(c: Context, id: Int, name: String) {
         val i = list.indexOfFirst { it.id == id }
         if (i < 0) return
-        val n = name.trim().take(20).ifEmpty { defaultName(id) }
+        val n = name.trim().take(MAX_NAME).ifEmpty { defaultName(id) }
         list[i] = Profile(id, n)
         save(c)
     }
@@ -220,7 +259,9 @@ object Profiles {
         if (id == 0 || id == active || id == nextStart) return false
         if (!list.removeAll { it.id == id }) return false
         kids = kids - id
-        setPicture(c, id, ProfilePicLogic.NONE)   // the number is given to the next new profile
+        // The number is given to the next new profile
+        pics = pics - id
+        meta(c).edit().remove("pic_$id").remove("uid_$id").apply()
         clearFiles(c, id)
         save(c)
         return true

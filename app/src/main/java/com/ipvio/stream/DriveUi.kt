@@ -135,6 +135,14 @@ internal fun DriveTab(ctx: Context) {
                 color = Muted, fontSize = 15.sp
             )
             if (LiveSync.lastError.isNotEmpty()) Text(raw = true, text = Lang.tr("Letzter Fehler") + ": " + LiveSync.lastError, color = Muted, fontSize = 15.sp)
+            PillRow {
+                PillButton(if (LiveSync.syncing) "Wird synchronisiert …" else "Jetzt synchronisieren", icon = AIcon.Refresh) { LiveSync.syncNow() }
+            }
+            // T-803: right under the button, so it is seen after "Sync now"
+            if (ExtSync.pending) SettingBox {
+                Hint("Änderungen von anderen Geräten warten.")
+                PillRow { PillButton("Jetzt neu starten") { Profiles.restart(ctx) } }
+            }
             ExtSyncRows(ctx)
         }
         SyncUndoRow(ctx)
@@ -172,13 +180,15 @@ private fun ExtSyncRows(ctx: Context) {
     ExtSyncRow(ctx, ExtSyncLogic.Category.ORDER, "Reihenfolge von Kategorien, Sendern und Favoriten", null)
     ExtSyncRow(ctx, ExtSyncLogic.Category.EPG, "TV-Programm und Senderzuordnung",
         "Die Adresse eines eigenen TV-Programms wird nur mit Sync-Passwort übertragen.")
-    ExtSyncRow(ctx, ExtSyncLogic.Category.PROFILES, "Profile", null)
+    ExtSyncRow(ctx, ExtSyncLogic.Category.PROFILES, "Profile",
+        "Namen, Bilder und Kinderprofile. Ein Kinderprofil kommt nur auf Geräten an, deren Hauptprofil eine PIN hat. Die PIN selbst wird nie übertragen.")
     ExtSyncRow(ctx, ExtSyncLogic.Category.SETTINGS, "App- und Wiedergabe-Einstellungen",
         "Einstellungen, die nur zu diesem Gerät passen, bleiben hier, zum Beispiel Bildschirmanpassung, Textgröße und Ton.")
     if (ExtSync.problem.isNotEmpty()) Hint(ExtSync.problem)
-    if (ExtSync.pending) SettingBox {
-        Hint("Änderungen von anderen Geräten warten.")
-        PillRow { PillButton("Jetzt neu starten") { Profiles.restart(ctx) } }
+    when (ExtSync.kidsWait) {
+        ExtSyncLogic.KidsWait.PIN -> Hint("Ein Kinderprofil eines anderen Geräts wartet: Lege zuerst eine PIN für das Hauptprofil fest.")
+        ExtSyncLogic.KidsWait.ROOM -> Hint("Ein Kinderprofil eines anderen Geräts wartet: Hier ist kein Platz für ein weiteres Profil.")
+        ExtSyncLogic.KidsWait.NONE -> {}
     }
 }
 

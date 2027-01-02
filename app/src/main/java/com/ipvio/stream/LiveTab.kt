@@ -985,12 +985,14 @@ internal fun Modifier.touchCard(): Modifier =
 /** Small dialog: enter a name (on-screen keyboard), save or cancel. */
 @Composable
 internal fun NameDialog(
-    title: String, initial: String, onDismiss: () -> Unit, maxLength: Int = ChannelListLogic.MAX_NAME, label: String = "Name", onSave: (String) -> Unit
+    title: String, initial: String, onDismiss: () -> Unit, maxLength: Int = ChannelListLogic.MAX_NAME, label: String = "Name",
+    /** T-804: a window of its own on phone and tablet too, for a page that scrolls. */
+    ownWindow: Boolean = false, onSave: (String) -> Unit
 ) {
     var text by remember { mutableStateOf(initial) }
     val fr = remember { FocusRequester() }
     // Focus on "Save", not in the text field: otherwise the on-screen keyboard opens immediately and "Back" first closes it, only then the window
-    PageWindow(onDismiss) { CompositionLocalProvider(LocalInWindow provides true) {
+    val window: @Composable () -> Unit = { CompositionLocalProvider(LocalInWindow provides true) {
     // T-230 (C2); T-601: inside the window, so the request starts when its content exists
     LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(600)) { runCatching { fr.requestFocus() }.getOrDefault(false) } }
     Box(Modifier.fillMaxSize().background(DS.Scrim).touchScrim(onDismiss), contentAlignment = Alignment.Center) {
@@ -1008,6 +1010,7 @@ internal fun NameDialog(
             }
         }
     } } }
+    if (ownWindow) AppDialog(onDismiss, content = window) else PageWindow(onDismiss, window)
 }
 
 /** T-649: what the field of the search asks for. */

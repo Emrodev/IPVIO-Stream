@@ -82,6 +82,10 @@ object LiveSync {
     var lastError by mutableStateOf("")
         private set
 
+    /** T-803: "Sync now" is running. */
+    var syncing by mutableStateOf(false)
+        private set
+
     private fun drivePrefs(c: Context) = c.applicationContext.getSharedPreferences(DRIVE_PREFS, Context.MODE_PRIVATE)
     private fun basePrefs(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -114,6 +118,28 @@ object LiveSync {
         dirtyHist = true
         // Records with the new set of areas, then uploads
         scope.launch { pull(); schedule(0L) }
+    }
+
+    /**
+     * T-803: "Sync now": fetches and merges what the other devices changed, then uploads. What the other areas bring is still
+     * written at the next start. Runs on, also when the settings page is left.
+     */
+    fun syncNow() {
+        val c = app ?: return
+        if (syncing || !enabled(c)) return
+        syncing = true
+        scope.launch {
+            try {
+                pull()
+                val failure = lastError
+                scheduled?.cancel()
+                scheduled = null
+                upload()
+                if (failure.isNotEmpty()) lastError = failure   // a good upload does not hide a failed fetch
+            } finally {
+                syncing = false
+            }
+        }
     }
 
     /** Starts the live sync once the data of the active profile is loaded (AppContent). Main thread. */

@@ -6944,11 +6944,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 
 ### B-1105 Profiles are added and renamed, never removed by the sync (T-690)
 
-- Expected: With "Profiles", a new profile and a new name reach the other device at its next start. Removing a profile affects only that device. A Kids profile (T-688) takes no part in these areas: it is not sent to other devices, and a normal profile with the same number does not change it.
+- Expected: With "Profiles", a new profile and a new name reach the other device at its next start. Removing a profile affects only that device. A Kids profile (T-688) takes no part in the areas of the normal profiles: names and settings of a normal profile with the same number do not change it. It travels in an area of its own (B-1222).
 - Marker: `fun syncedProfiles(` in `app/src/main/java/com/ipvio/stream/ExtSyncLogic.kt`
 - Marker: `class ProfileNames : Codec` in `app/src/main/java/com/ipvio/stream/ExtSyncLogic.kt`
 - Marker: `fun reload(c: Context)` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
-- Test steps: Two TVs A and B with the same Google account and sync password, live sync on. 1. Add a profile on A, restart B: it is in the picker. 2. Remove it on A, restart B: B still has it. 3. Once Kids profiles exist (T-688): add one on A, restart B: it is not in the picker of B.
+- Test steps: Two TVs A and B with the same Google account and sync password, live sync on. 1. Add a profile on A, restart B: it is in the picker. 2. Remove it on A, restart B: B still has it. 3. Kids profiles: B-1222.
 - Status: JVM `ExtSyncLogicTest.profilesAreAddedAndRenamedButNeverRemoved`, `ExtSyncLogicTest.aKidsProfileNeitherLeavesNorIsChanged`; **not device tested**.
 
 ### B-1106 Older app versions keep working with the same live files (T-690)
@@ -7279,7 +7279,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 
 ### B-1127 Profile pictures (T-721)
 
-- Expected: Settings > Profiles > "Choose picture" opens a window with the first letter and twelve drawn pictures. The choice shows on the page, at "Who's watching?" and as the round button in the header (without a picture: the person icon). Kids profile: the main PIN is asked first when there is one. Stored per profile as `pic_<id>` in `ipvio_profiles`, part of the backup, removed with the profile; not synced between devices.
+- Expected: Settings > Profiles > "Choose picture" opens a window with the first letter and twelve drawn pictures. The choice shows on the page, at "Who's watching?" and as the round button in the header (without a picture: the person icon). Kids profile: the main PIN is asked first when there is one. Stored per profile as `pic_<id>` in `ipvio_profiles`, part of the backup, removed with the profile; `0` = the letter was chosen. Between devices only through the live sync with "Profiles" (B-1221).
 - Marker: `m.getString("pic_$it", null)` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
 - Marker: `ProfileFace(Profiles.picture(p.id)` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
 - Marker: `Profiles.picture(Profiles.active)` in `app/src/main/java/com/ipvio/stream/Header.kt`
@@ -8048,6 +8048,39 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `var armed by remember(show) { mutableStateOf(false) }` in `app/src/main/java/com/ipvio/stream/LiveSettingsUi.kt`
 - Marker: `if (!ok || armed) false` in `app/src/main/java/com/ipvio/stream/LiveSettingsUi.kt`
 - Test steps (**not device tested**, Android TV or Fire TV): 1. TV guide: hold OK on a show that starts later. 2. Release OK: the window opens and no recording is planned (check Settings > Recordings or the list of planned recordings). 3. Press the menu key on another later show and release: the window opens, nothing is pressed. 4. Press OK on "Record" yourself: it is planned as before. 5. Hold OK on a show that is starting now: the window opens and nothing is pressed.
+
+### B-1224 Settings > Profiles: renaming a profile (T-804)
+
+- Expected: "Rename" opens a window with the name, "Save" and "Cancel"; the cursor is on "Save", Up reaches the name field. A Kids profile asks for the main PIN first when there is one. Back and "Cancel" change nothing. A translated default name saved as shown stays the default and follows the language; an empty name gives the default.
+- Marker: `maxLength = Profiles.MAX_NAME, label = "Name des Profils", ownWindow = true` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `if (ownWindow) AppDialog(onDismiss, content = window)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Test steps: TV: 1. Settings > Profiles > "Rename": Up, OK, type, Done, "Save": the new name shows. 2. "Rename", Back: nothing changes. Phone: 3. The same by touch.
+- Status: JVM `ProfileRenameLogicTest`; window checked on emulators; **not device tested**.
+
+### B-1221 Live sync: profile pictures travel with the names (T-801)
+
+- Expected: With "Profiles", a chosen picture, or the choice of the letter, reaches the other device at its next start. A device without a chosen picture does not remove the picture of another one.
+- Marker: `class ProfilePics : Codec` in `app/src/main/java/com/ipvio/stream/ExtSyncLogic.kt`
+- Marker: `putString("pic_$id", v.toString())` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
+- Test steps: Two devices A and B, same Google account, live sync with "Profiles" on. 1. Choose a picture on A, restart B: same picture. 2. Choose the letter on A, restart B: letter. 3. B has a picture, A never chose one: after both restarts both show B's picture.
+- Status: JVM `ProfileSyncAreasTest`; **not device tested**.
+
+### B-1222 Live sync: Kids profiles travel with their limits (T-802)
+
+- Expected: With "Profiles", a Kids profile reaches the other device at its next start with name, picture, age, the "unrated" switch and its Live TV channels, as a Kids profile. Without a PIN on the main profile there, or without a free place, it is not added and the Drive tab says why. The PIN and the TMDB consent never travel. Removing it affects only that device. Older versions do not see it.
+- Marker: `class KidsProfiles : Codec` in `app/src/main/java/com/ipvio/stream/ExtSyncLogic.kt`
+- Marker: `if (list.size >= MAX || !Kids.mainHasPin(c)) return` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
+- Marker: `val room = if (Kids.mainHasPin(c))` in `app/src/main/java/com/ipvio/stream/ExtSync.kt`
+- Test steps: Two devices A and B, same Google account, live sync with "Profiles" on. 1. B's main profile has no PIN; add a Kids profile on A: B shows the note about the PIN and no new profile. 2. Set the PIN on B, restart when asked: the Kids profile is in "Who's watching?", leaving it asks for B's PIN. 3. Settings > Profiles on B: same age and channels; allow the age ratings. 4. Change the age on A, restart B: it follows. 5. Remove it on B: A keeps it, B does not get it back. 6. A device with the previous release sees no new profile. 7. Three devices, each with its own Kids profile of the same name: each ends with one.
+- Status: JVM `ProfileSyncAreasTest`; **not device tested**.
+
+### B-1223 Google Drive: "Sync now" (T-803)
+
+- Expected: With live sync on, "Sync now" under "Last synced" fetches the changes of the other devices and uploads the own ones. "Last synced" shows the new time; a failure is shown under "Last error". Changes in the areas under "Sync more areas" wait for the next start as before; the note with "Restart now" stands right under the button.
+- Marker: `fun syncNow()` in `app/src/main/java/com/ipvio/stream/LiveSync.kt`
+- Marker: `LiveSync.syncNow()` in `app/src/main/java/com/ipvio/stream/DriveUi.kt`
+- Test steps: 1. D-pad: the button is reached from "History and continue watching" and left again downwards. 2. Add a favorite on A, "Sync now" on A, then on B: it shows on B. 3. Offline: "Last error" shows a reason.
+- Status: **not device tested**.
 
 ### B-1197 Settings > Player: preferred version order (T-783)
 

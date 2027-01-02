@@ -1947,7 +1947,6 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
 @Composable
 private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
     var editing by remember { mutableIntStateOf(-1) }
-    var name by remember { mutableStateOf("") }
     Profiles.init(ctx)
     // Locked profile (parental control with PIN): switching and editing profiles only after PIN entry
     var unlocked by remember { mutableStateOf(!Parental.profileLocked(ctx, Profiles.active)) }
@@ -2004,7 +2003,7 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
             Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 // T-688: a Kids profile opens without a PIN
                 if (!isActive) SmallPill("Wechseln") { if (!isKids && Parental.hasPinFor(ctx, p.id)) { enterFor = p.id; enterMsg = null } else Profiles.switchTo(ctx, p.id) }
-                SmallPill("Umbenennen", profileFocus.target(p.id.toString())) { val edit = { editing = p.id; name = p.name }; if (isKids) gate.run(edit) else edit() }
+                SmallPill("Umbenennen", profileFocus.target(p.id.toString())) { val edit = { editing = p.id }; if (isKids) gate.run(edit) else edit() }
                 SmallPill("Bild wählen") { if (isKids) gate.run { picFor = p.id } else picFor = p.id }   // T-721
                 if (isKids) SmallPill("Einstellungen") { gate.run { kidsOptions = p.id } }
                 else SmallPill(if (Parental.hasPinFor(ctx, p.id)) "PIN ändern" else "PIN hinzufügen") {
@@ -2021,9 +2020,12 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
             }
         }
     } }
-    if (editing >= 0) {
-        Field(name, { name = it }, "Name des Profils", phone = PhoneKeyboardLogic.Mode.SHARED)
-        PillButton("Name speichern", light = true) { Profiles.rename(ctx, editing, name); editing = -1 }
+    // T-804: a window of its own. As a full-width field below all profiles the remote jumped over it (the narrow button under it
+    // was nearer to "Rename" than the middle of the field)
+    Profiles.list.firstOrNull { it.id == editing }?.let { p ->
+        NameDialog("Umbenennen", Profiles.displayName(p), { editing = -1 }, maxLength = Profiles.MAX_NAME, label = "Name des Profils", ownWindow = true) {
+            Profiles.rename(ctx, p.id, Profiles.typedName(p.id, it, Lang.tr(Profiles.defaultName(p.id)))); editing = -1
+        }
     }
     Profiles.list.firstOrNull { it.id == picFor }?.let { p ->
         ProfilePictureDialog(Profiles.displayName(p), Profiles.displayName(p).take(1).uppercase(), Profiles.pics[p.id] ?: ProfilePicLogic.NONE, { picFor = -1 }) {
