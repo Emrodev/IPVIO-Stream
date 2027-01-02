@@ -11,15 +11,16 @@ Kids profile showed neither the retry message nor the loading sign between two t
 
 ## Change
 
-- Movie or episode, provider's own server, 406 or a connection limit answer: pauses of 5, 10 and 15 s.
-- 406 does not count towards "broken" any more.
+- Movie, episode or catch-up, provider's own server, 406 or a connection limit answer: pauses of 5, 10 and 15 s.
+- 406 does not count towards "broken" any more, for channels too.
 - Simple player (Kids profile and Simple Mode): the loading sign stays during the retries; at the end the provider's answer
-  stands under the message, and the way back takes 10 s instead of 6 s.
-- Live TV is unchanged.
+  stands under the message, and the way back takes 10 s instead of 6 s. This applies to channels as well.
+- The retry pauses of live TV are unchanged.
 
 ## Cost
 
-A title that answers 406 for good now takes about 30 s longer to report, and gets no "broken" badge.
+A title that answers 406 for good is reported after about 30 s instead of about 9 s (a title with a second source switches that
+much later), and gets no "broken" badge.
 
 ## Not tested
 

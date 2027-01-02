@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
@@ -83,7 +84,8 @@ internal fun KidsRoot() {
     val loading = PlaylistStore.loading
     // T-805: the list of the last time, shown until the new one is final
     val saved by produceState<KidsTitles?>(null) {
-        value = withContext(BgWork.io) {
+        // Not on the low-priority pool: it must not queue behind the playlist load
+        value = withContext(Dispatchers.IO) {
             runCatching {
                 KidsSnapshot.read(ctx, Profiles.active, KidsSnapshot.header(ctx, Profiles.active))
                     ?.let { KidsTitles(LangVersions.merge(it.movies), LangVersions.merge(it.series), it.live, null) }
@@ -91,7 +93,7 @@ internal fun KidsRoot() {
         }
     }
     val built by produceState<KidsTitles?>(
-        null, all, loading, SmartCatFetch.version, SmartCatFetch.ageVersion, Classifier.version, MetaRepo.indexReady, PrivateCats.version, ChannelData.version
+        null, all, loading, PlaylistStore.dbKey, SmartCatFetch.version, SmartCatFetch.ageVersion, Classifier.version, MetaRepo.indexReady, PrivateCats.version, ChannelData.version
     ) {
         value = withContext(BgWork.io) {
             runCatching {
@@ -104,7 +106,8 @@ internal fun KidsRoot() {
                 )
                 val index = ChannelIndexes.of(all.filter { it.kind == Kind.LIVE })
                 val live = liveIds.mapNotNull { index.find(it) }.filterNot { ParentalLogic.isAdult(it) }
-                val done = KidsSnapshotLogic.isFinal(all.isEmpty(), loading, indexReady, SmartCatTitles.failed(hub))
+                val windowOnly = PlaylistStore.waitingForCalm && PlaylistStore.dbKey == null
+                val done = KidsSnapshotLogic.isFinal(all.isEmpty(), loading, windowOnly, indexReady, SmartCatTitles.failed(hub))
                 KidsTitles(
                     LangVersions.merge(hub?.movies.orEmpty()), LangVersions.merge(hub?.series.orEmpty()), live, hub,
                     if (done) KidsSnapshot.Lists(hub?.movies.orEmpty(), hub?.series.orEmpty(), live) else null, header

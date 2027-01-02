@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Kids profile (T-805, B-1225): the titles shown the last time are there at once after a switch or start, while the playlist is still loading. A change of the age or of other limits drops that saved list.
-- Playback (T-806, B-1226): a movie or episode the provider refuses for a moment (406 or a connection limit) is tried again after longer pauses and no longer marked as broken on 406. In the Kids profile and Simple Mode the loading sign stays during the retries and the provider's answer is shown.
+- Playback (T-806, B-1226): a movie or episode the provider refuses for a moment (406 or a connection limit) is tried again after longer pauses and no longer marked as broken on 406 (channels too). In the Kids profile and Simple Mode the loading sign stays during the retries and the provider's answer is shown.
 - Player (T-784, B-1198): new entry "Playback check" in the player menu, for live channels, movies and episodes. It watches the playback for a minute and names the likely cause of stutter: the provider, the internet connection or this device, with what it saw. When provider and internet cannot be told apart, it says so. It changes and stores nothing. Not device tested.
 - Preferred version order (T-783, B-1197): under Settings > Player, below "With several sources", the tags 4K, 1080p, 720p, SD, HEVC and WEB each get a place. The order decides which version of a movie or series is picked first. The default (the order as listed) picks as before. The device limit and a choice on the detail page still apply; HEVC and WEB are read from the category name. Not device tested.
 - TV guide: holding OK on a show opens the record window without confirming "Record" when OK is released (B-1195). Not device tested.

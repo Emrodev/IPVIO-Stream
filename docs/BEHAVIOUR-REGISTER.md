@@ -8061,7 +8061,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 
 ### B-1226 Playback: a film the provider refuses for a moment (T-806)
 
-- Expected: a movie or episode answered with 406 or a connection limit is tried again after 5, 10 and 15 s; 406 does not mark the title as broken. Kids profile and Simple Mode: the loading sign stays between the tries, at the end the provider's answer stands under the message. Live TV as before.
+- Expected: a movie, episode or catch-up answered with 406 or a connection limit is tried again after 5, 10 and 15 s; 406 does not mark a title or channel as broken. Kids profile and Simple Mode: the loading sign stays between the tries, at the end the provider's answer stands under the message. Retry pauses of live TV as before.
 - Marker: `fun filmRefused(live: Boolean, status: Int, providerHost: Boolean)` in `app/src/main/java/com/ipvio/stream/LiveRecoverLogic.kt`
 - Marker: `SimplePlayer.on && retries > 0 && !stuck && !boomerFail` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `reason = boomerReason` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`

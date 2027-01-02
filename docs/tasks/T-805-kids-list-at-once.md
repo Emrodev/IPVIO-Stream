@@ -9,7 +9,8 @@ has a saved copy of its rows for this (T-285c); the Kids screen had none.
 ## Change
 
 - When the list is final, it is saved per playlist and profile (`pl_<key>_p<id>.kids`, the same format as the home copy).
-- At the next start it is shown until the new list is final: playlist loaded, cover data read, matching done.
+- At the next start it is shown until the new list is final: playlist loaded, cover data read, matching done. While the silent
+  refresh waits for a calm moment and the database is not entered, the list can be only its first window: not final.
 - The load itself is not faster.
 
 ## A saved list never shows a blocked title

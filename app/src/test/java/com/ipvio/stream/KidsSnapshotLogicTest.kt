@@ -45,11 +45,14 @@ class KidsSnapshotLogicTest {
     }
 
     @Test fun onlyAFullyBuiltListReplacesTheSavedOne() {
-        assertTrue(KidsSnapshotLogic.isFinal(listEmpty = false, loading = false, indexReady = true, failed = false))
-        assertFalse(KidsSnapshotLogic.isFinal(listEmpty = true, loading = false, indexReady = true, failed = false))
-        assertFalse(KidsSnapshotLogic.isFinal(listEmpty = false, loading = true, indexReady = true, failed = false))
-        assertFalse(KidsSnapshotLogic.isFinal(listEmpty = false, loading = false, indexReady = false, failed = false))
-        assertFalse(KidsSnapshotLogic.isFinal(listEmpty = false, loading = false, indexReady = true, failed = true))
+        fun final(listEmpty: Boolean = false, loading: Boolean = false, windowOnly: Boolean = false, indexReady: Boolean = true, failed: Boolean = false) =
+            KidsSnapshotLogic.isFinal(listEmpty, loading, windowOnly, indexReady, failed)
+        assertTrue(final())
+        assertFalse(final(listEmpty = true))
+        assertFalse(final(loading = true))
+        assertFalse(final(windowOnly = true))
+        assertFalse(final(indexReady = false))
+        assertFalse(final(failed = true))
     }
 
     @Test fun aSeriesOrAPortalTitleWaitsForThePlaylist() {

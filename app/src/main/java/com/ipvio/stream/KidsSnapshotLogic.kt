@@ -36,10 +36,11 @@ object KidsSnapshotLogic {
 
     /**
      * May the list just built replace the saved one (and be saved itself)? Only with the whole playlist there, the stored
-     * cover data read and the matching done. Before that it is empty or partial.
+     * cover data read and the matching done. Before that it is empty or partial. [windowOnly]: the load only pauses and the
+     * database is not entered, so the list in memory may be just its first titles.
      */
-    fun isFinal(listEmpty: Boolean, loading: Boolean, indexReady: Boolean, failed: Boolean): Boolean =
-        !listEmpty && !loading && indexReady && !failed
+    fun isFinal(listEmpty: Boolean, loading: Boolean, windowOnly: Boolean, indexReady: Boolean, failed: Boolean): Boolean =
+        !listEmpty && !loading && !windowOnly && indexReady && !failed
 
     /**
      * May a title of the saved list be opened at once? A movie or channel with an address of its own, yes. A series needs its

@@ -582,6 +582,11 @@ object PlaylistStore {
 
     /** T-318d: the silent start refresh is waiting for a calm moment (it holds [loadLock] as SILENT_WAIT while it waits). */
     @Volatile private var silentWaiting = false
+    /**
+     * T-805: true while the silent refresh waits for a calm moment. [loading] is false then although the load is not over: with
+     * the database not yet entered (several playlists, an own selection) the list on screen can be only its first window.
+     */
+    val waitingForCalm: Boolean get() = silentWaiting
 
     /** T-318d: a viewer's action asked the waiting silent refresh to give the lock back. */
     @Volatile private var silentAbort = false
