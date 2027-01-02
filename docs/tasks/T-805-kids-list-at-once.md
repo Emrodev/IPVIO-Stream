@@ -24,8 +24,8 @@ replaces the saved one.
 
 ## While the saved list is shown
 
-Movies and channels with an address of their own play at once. A series or a portal title shows the loading text and opens
-when the playlist is there.
+Movies and channels with an address of their own play at once. A series or a portal title opens with its entry of the loaded
+list; as long as that list does not hold it, the loading text is shown and it opens when it does.
 
 ## Not tested
 

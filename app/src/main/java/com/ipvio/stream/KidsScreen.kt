@@ -147,11 +147,14 @@ internal fun KidsRoot() {
     }
 
     var waiting by remember { mutableStateOf<String?>(null) }
-    fun open(item: Item) {
-        lastId = item.id
-        // T-805: a series or a portal title of the saved list opens once the playlist is there
-        if (early && !KidsSnapshotLogic.opensAtOnce(item.kind == Kind.SERIES, item.url)) {
-            waiting = item.id
+    fun open(chosen: Item) {
+        lastId = chosen.id
+        // T-805: a series or a portal title of the saved list opens with its entry of the loaded list. That list may hold it
+        // long before it is final (the silent refresh can wait minutes for a calm moment).
+        val item = if (early && !KidsSnapshotLogic.opensAtOnce(chosen.kind == Kind.SERIES, chosen.url)) built?.all?.firstOrNull { it.id == chosen.id }
+            else chosen
+        if (item == null) {
+            waiting = chosen.id
             AppToast.show(ctx, Lang.tr("Die Inhalte werden geladen …"))
             return
         }
@@ -167,12 +170,13 @@ internal fun KidsRoot() {
         }
     }
 
-    LaunchedEffect(early) {
+    LaunchedEffect(early, built) {
         val id = waiting ?: return@LaunchedEffect
-        if (early) return@LaunchedEffect
+        val found = (if (early) built else titles)?.all?.firstOrNull { it.id == id }
+        if (early && found == null) return@LaunchedEffect   // not loaded yet
         waiting = null
         // A title the new list does not hold stays closed; so does one chosen before the viewer started something else
-        if (playing == null && series == null && !leaving) titles?.all?.firstOrNull { it.id == id }?.let { open(it) }
+        if (playing == null && series == null && !leaving) found?.let { open(it) }
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Bg)) {

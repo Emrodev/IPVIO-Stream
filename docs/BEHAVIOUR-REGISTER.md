@@ -8051,7 +8051,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 
 ### B-1225 Kids profile: the last list is shown while the playlist loads (T-805)
 
-- Expected: after a switch or start, the Kids screen shows the titles of the last time at once; the new list replaces it when it is complete, the cursor stays on its title. After a change of age, "unrated", channels, titles added or removed by hand, private categories or the shown playlists, the old list is not shown. A series chosen early opens when the playlist is there.
+- Expected: after a switch or start, the Kids screen shows the titles of the last time at once; the new list replaces it when it is complete, the cursor stays on its title. After a change of age, "unrated", channels, titles added or removed by hand, private categories or the shown playlists, the old list is not shown. A series chosen early opens as soon as the loaded list holds it, also while the silent refresh still waits.
 - Marker: `object KidsSnapshotLogic` in `app/src/main/java/com/ipvio/stream/KidsSnapshotLogic.kt`
 - Marker: `KidsSnapshot.read(ctx, Profiles.active, KidsSnapshot.header(ctx, Profiles.active))` in `app/src/main/java/com/ipvio/stream/KidsScreen.kt`
 - Marker: `val early = !fresh && built?.toSave == null && saved != null` in `app/src/main/java/com/ipvio/stream/KidsScreen.kt`
