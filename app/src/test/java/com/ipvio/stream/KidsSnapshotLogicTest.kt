@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 
-/** T-787: the saved Kids list. */
+/** T-788: the saved Kids list. */
 class KidsSnapshotLogicTest {
     private val mark = SmartCatPrefsLogic.MarkKey("kids", "MOVIE|a")
 

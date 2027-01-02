@@ -499,7 +499,7 @@ internal class BoomerPlayerKeys(val back: () -> Unit, val toggle: () -> Unit, va
 internal fun BoomerPlayerOverlay(title: String, tick: Int, live: Boolean, paused: Boolean, failed: Boolean, keys: BoomerPlayerKeys, reason: String? = null) {
     var show by remember { mutableStateOf(false) }
     LaunchedEffect(tick, title) { show = true; delay(5000); show = false }
-    // T-788: with a reason to read, a little longer
+    // T-789: with a reason to read, a little longer
     LaunchedEffect(failed) { if (failed) { delay(if (reason == null) 6000L else 10_000L); keys.back() } }
     val touch = isTouch()
     BoxWithConstraints(Modifier.fillMaxSize()) {

@@ -214,7 +214,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     var bannerTick by remember { mutableIntStateOf(0) }
     // Boomer mode: channel permanently unplayable → big friendly message, then back to the tiles
     var boomerFail by remember { mutableStateOf(false) }
-    var boomerReason by remember { mutableStateOf<String?>(null) }   // T-788: why, when the provider said no
+    var boomerReason by remember { mutableStateOf<String?>(null) }   // T-789: why, when the provider said no
     // T-489: nothing more happens by itself: the message box offers its buttons (PlayerRecoveryLogic)
     var stuck by remember { mutableStateOf(false) }
     var stuckIndex by remember { mutableIntStateOf(0) }
@@ -1888,7 +1888,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         // ---------------------------------------------------------------- Messages
         // On a phone the open bar reaches the middle of the picture: loading and errors move up
         val midAlign: Alignment = if (touchUi && controls) BiasAlignment(0f, if (liveLook) -0.2f else -0.45f) else Alignment.Center
-        // T-788: the simple player shows no message, so the loading sign stays through the pauses between two tries
+        // T-789: the simple player shows no message, so the loading sign stays through the pauses between two tries
         if (!showGuide && (buffering && msg == null || SimplePlayer.on && retries > 0 && !stuck && !boomerFail)) {
             PlayerLoading(Modifier.align(midAlign)) { flash == null && scrubTarget < 0 }   // the short confirmation has the same place
         }

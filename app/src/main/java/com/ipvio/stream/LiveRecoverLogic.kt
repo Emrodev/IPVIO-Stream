@@ -66,7 +66,7 @@ object LiveRecoverLogic {
         else retryDelayMs(live, attempt, errorCode)
 
     /**
-     * T-788: a movie or episode the provider's own server refuses for now: a used-up connection limit, or 406, which some
+     * T-789: a movie or episode the provider's own server refuses for now: a used-up connection limit, or 406, which some
      * providers answer for a short time. It gets the long pauses (5, 10, 15 s) instead of giving up within 9 s. Live TV is
      * left as it was: it keeps trying anyway.
      */

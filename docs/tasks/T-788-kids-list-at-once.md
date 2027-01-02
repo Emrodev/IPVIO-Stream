@@ -1,4 +1,4 @@
-# T-787: the Kids screen shows the last list while it loads
+# T-788: the Kids screen shows the last list while it loads
 
 ## Problem
 

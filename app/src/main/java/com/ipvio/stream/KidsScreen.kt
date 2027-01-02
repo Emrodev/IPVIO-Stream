@@ -44,7 +44,7 @@ import kotlinx.coroutines.withContext
 private enum class KidsTab(val label: String) { RESUME("Weiterschauen"), MOVIES("Filme"), SERIES("Serien"), LIVE("Live TV"), SEARCH("Suche") }
 
 /** What the Kids profile may show: everything on screen comes from these lists. */
-/** [toSave] and [header] are set once the list is final (T-787): what to keep for the next start, and the settings it was made with. */
+/** [toSave] and [header] are set once the list is final (T-788): what to keep for the next start, and the settings it was made with. */
 private class KidsTitles(
     val movies: List<Item>, val series: List<Item>, val live: List<Item>, val hub: SmartCatTitles.Hub?,
     val toSave: KidsSnapshot.Lists? = null, val header: Set<String> = emptySet()
@@ -81,7 +81,7 @@ internal fun KidsRoot() {
 
     val all = PlaylistStore.channels
     val loading = PlaylistStore.loading
-    // T-787: the list of the last time, shown until the new one is final
+    // T-788: the list of the last time, shown until the new one is final
     val saved by produceState<KidsTitles?>(null) {
         value = withContext(BgWork.io) {
             runCatching {
@@ -146,7 +146,7 @@ internal fun KidsRoot() {
     var waiting by remember { mutableStateOf<String?>(null) }
     fun open(item: Item) {
         lastId = item.id
-        // T-787: a series or a portal title of the saved list opens once the playlist is there
+        // T-788: a series or a portal title of the saved list opens once the playlist is there
         if (early && !KidsSnapshotLogic.opensAtOnce(item.kind == Kind.SERIES, item.url)) {
             waiting = item.id
             AppToast.show(ctx, Lang.tr("Die Inhalte werden geladen …"))
@@ -305,7 +305,7 @@ private fun KidsHome(
             else -> "Hier gibt es noch nichts. Die Altersfreigaben werden vielleicht noch geladen."
         }
         if (message != null) Text(message, color = Tok.TextMid, fontSize = DS.TextLead, modifier = Modifier.padding(horizontal = 32.dp))
-        // T-787: by title, not by place: the new list replaces the saved one while the cursor is in it
+        // T-788: by title, not by place: the new list replaces the saved one while the cursor is in it
         val cells = remember(list) { KidsSnapshotLogic.keys(list.map { it.id }) }
         KeyGroup { group ->
             LazyVerticalGrid(
