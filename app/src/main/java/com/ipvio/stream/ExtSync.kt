@@ -32,7 +32,7 @@ object ExtSync {
     /** Why playlists and logins are not synced; German source text, empty = no problem. */
     var problem by mutableStateOf("")
         private set
-    /** T-777: why a Kids profile of another device is not added here. */
+    /** T-785: why a Kids profile of another device is not added here. */
     var kidsWait by mutableStateOf(ExtSyncLogic.KidsWait.NONE)
         private set
 
@@ -178,7 +178,7 @@ object ExtSync {
         }
     }
 
-    /** T-777: the virtual file of the Kids profiles. A new one is only taken where the main profile has a PIN. */
+    /** T-785: the virtual file of the Kids profiles. A new one is only taken where the main profile has a PIN. */
     private fun kidsFile(c: Context): Map<String, Any> {
         Profiles.init(c)
         val here = Profiles.list.filter { it.id in Profiles.kids }.map {
@@ -299,7 +299,7 @@ object ExtSync {
         if (!Backup.saveSyncSafety(c)) return
         val profiles = cats.filterTo(HashSet()) { it == ExtSyncLogic.Category.PROFILES }
         fun of(step: Set<ExtSyncLogic.Category>) = ExtSyncLogic.instances(step, profileIds(c), secrets)
-        // Names first: the areas of a new profile are merged in the same start. Then the Kids profiles (T-777), which take the
+        // Names first: the areas of a new profile are merged in the same start. Then the Kids profiles (T-785), which take the
         // places that are left, then the rest
         val steps = listOf(
             { of(profiles).filter { it.file != ExtSyncLogic.KIDS_FILE } },

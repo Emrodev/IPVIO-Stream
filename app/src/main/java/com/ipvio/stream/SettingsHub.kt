@@ -2019,7 +2019,7 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
             }
         }
     } }
-    // T-775: a window of its own. As a full-width field below all profiles the remote jumped over it (the narrow button under it
+    // T-783: a window of its own. As a full-width field below all profiles the remote jumped over it (the narrow button under it
     // was nearer to "Rename" than the middle of the field)
     Profiles.list.firstOrNull { it.id == editing }?.let { p ->
         NameDialog("Umbenennen", Profiles.displayName(p), { editing = -1 }, maxLength = Profiles.MAX_NAME, label = "Name des Profils", ownWindow = true) {

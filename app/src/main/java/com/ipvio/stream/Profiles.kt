@@ -120,7 +120,7 @@ object Profiles {
 
     const val MAX_NAME = 20
 
-    /** T-775: what to store for [typed]: the translated default left as it was shown stays the default, so it follows the language. */
+    /** T-783: what to store for [typed]: the translated default left as it was shown stays the default, so it follows the language. */
     fun typedName(id: Int, typed: String, shownDefault: String): String = if (typed.trim() == shownDefault) defaultName(id) else typed
 
     /** Display name: default names are translated, custom names stay as they are. */
@@ -174,11 +174,11 @@ object Profiles {
     fun setPicture(c: Context, id: Int, pic: Int) {
         val v = ProfilePicLogic.valid(pic)
         pics = if (v == ProfilePicLogic.NONE) pics - id else pics + (id to v)
-        // T-776: "0" is stored too: the letter was chosen, and the live sync takes that to the other devices
+        // T-784: "0" is stored too: the letter was chosen, and the live sync takes that to the other devices
         meta(c).edit().putString("pic_$id", v.toString()).apply()
     }
 
-    /** T-777: the id of a Kids profile that is the same on every device, made on first use. */
+    /** T-785: the id of a Kids profile that is the same on every device, made on first use. */
     fun uid(c: Context, id: Int): String {
         val m = meta(c)
         m.getString("uid_$id", null)?.let { return it }
@@ -186,7 +186,7 @@ object Profiles {
     }
 
     /**
-     * T-777: adds or updates a Kids profile that came over the live sync, at the start of the app. A new one needs a PIN on the
+     * T-785: adds or updates a Kids profile that came over the live sync, at the start of the app. A new one needs a PIN on the
      * main profile and a free place. Its limits are stored before the profile shows up, and the profile list and the Kids mark
      * are written in one step, so it is never there as a normal profile.
      */

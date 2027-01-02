@@ -1,4 +1,4 @@
-# T-777 Kids profiles in the live sync
+# T-785 Kids profiles in the live sync
 
 Status: **needs the maintainer's approval** (CLAUDE.md 6 and 7). It reverses the decision of T-690 that a Kids profile takes
 no part in the sync.
@@ -26,7 +26,7 @@ area, encrypted), age ratings, favorites and history of the profile (older live 
 - Without consent for the age ratings on a device, the profile there stays empty until a parent allows them.
 
 ## Affected files
-`ExtSyncLogic.kt`, `ExtSync.kt`, `Profiles.kt`, `Kids.kt`, `DriveUi.kt`, `DictT776.kt`, `Lang.kt`, `ProfileSyncAreasTest.kt`.
+`ExtSyncLogic.kt`, `ExtSync.kt`, `Profiles.kt`, `Kids.kt`, `DriveUi.kt`, `DictT784.kt`, `Lang.kt`, `ProfileSyncAreasTest.kt`.
 
 ## Risks
 - Parental control: a mistake here could show a Kids profile without its limits. Covered by JVM tests of the merge only.
@@ -35,7 +35,7 @@ area, encrypted), age ratings, favorites and history of the profile (older live 
 - **Not tested between two real devices with Google Drive.**
 
 ## Acceptance criteria
-B-1192.
+B-1199.
 
 ## Test results
 - CI on the fork: unit tests (with `ProfileSyncAreasTest`), debug and bench build passed on `c6db1af4`.

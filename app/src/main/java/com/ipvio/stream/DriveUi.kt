@@ -138,7 +138,7 @@ internal fun DriveTab(ctx: Context) {
             PillRow {
                 PillButton(if (LiveSync.syncing) "Wird synchronisiert …" else "Jetzt synchronisieren", icon = AIcon.Refresh) { LiveSync.syncNow() }
             }
-            // T-778: right under the button, so it is seen after "Sync now"
+            // T-786: right under the button, so it is seen after "Sync now"
             if (ExtSync.pending) SettingBox {
                 Hint("Änderungen von anderen Geräten warten.")
                 PillRow { PillButton("Jetzt neu starten") { Profiles.restart(ctx) } }

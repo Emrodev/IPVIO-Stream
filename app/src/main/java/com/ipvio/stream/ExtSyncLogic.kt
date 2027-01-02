@@ -265,7 +265,7 @@ object ExtSyncLogic {
     }
 
     /**
-     * T-776: the chosen profile pictures (`ipvio_profiles`, "pic_<id>", "0" = the letter). An area of its own next to the
+     * T-784: the chosen profile pictures (`ipvio_profiles`, "pic_<id>", "0" = the letter). An area of its own next to the
      * names, so a version without it keeps reading them. A profile whose picture was never chosen has no entry, so it does not
      * take the picture of another device away. Without the Kids profiles (their picture travels with them, [KidsProfiles]).
      */
@@ -289,7 +289,7 @@ object ExtSyncLogic {
         }
     }
 
-    // ---- T-777: Kids profiles ----
+    // ---- T-785: Kids profiles ----
 
     /** A Kids profile as it travels: what its restrictions need. Never a PIN and never the TMDB consent. */
     data class KidsProfile(
@@ -477,7 +477,7 @@ object ExtSyncLogic {
     )
 
     /**
-     * Every synced area. The Kids profiles travel in an area of their own (T-777). Left out on purpose (this device only): parental PIN and its switches, TMDB consent, smart categories,
+     * Every synced area. The Kids profiles travel in an area of their own (T-785). Left out on purpose (this device only): parental PIN and its switches, TMDB consent, smart categories,
      * VPN, DNS, TLS exceptions, screen fit, text size, cards per row, autostart, remote colour keys, sound and decoder
      * settings, buffer learning, storage places.
      */
