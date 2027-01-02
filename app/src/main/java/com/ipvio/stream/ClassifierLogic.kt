@@ -93,7 +93,13 @@ object ClassifierLogic {
      */
     const val GENRE_TARGET = 6_000
 
-    /** T-291b: does the list get a bounded target? [dbTotal] = movies and series of the whole database list, null = unknown (memory mode). */
+    /**
+     * T-785 (#709): how many movies and series the list has. [dbTotal] = the whole database list; null = memory mode (several
+     * playlists at once, a sublist): then the list in hand is the whole one. Before, a large list there got no detection at all.
+     */
+    fun listTotal(dbTotal: Int?, inMemory: Int): Int = dbTotal ?: inMemory
+
+    /** T-291b: does the list get a bounded target? [dbTotal] = movies and series of the whole list ([listTotal]), null = unknown. */
     fun bounded(dbTotal: Int?, max: Int): Boolean = dbTotal != null && dbTotal > max
 
     /**
@@ -101,15 +107,18 @@ object ClassifierLogic {
      * are ("every title", unchanged). Above it: every title whose id is in [refIds] plus the newest [limit] of the others
      * (`Item.added` descending, 0 = unknown last, equal values keep the list order). The result is newest first inside each kind;
      * [kindRank] orders the kinds (the caller passes series before movies, as the detection always did).
+     * T-785: titles that are [first] (kids categories in a Kids profile) fill the [limit] before the others and are worked on first.
      */
     fun <T> target(
         items: List<T>, dbTotal: Int?, max: Int, limit: Int, refIds: Set<String>,
-        idOf: (T) -> String, addedOf: (T) -> Long, kindRank: (T) -> Int,
+        idOf: (T) -> String, addedOf: (T) -> Long, kindRank: (T) -> Int, first: (T) -> Boolean = { false },
     ): List<T> {
         if (!bounded(dbTotal, max)) return items
         val refs = items.filter { idOf(it) in refIds }
-        val newest = items.filter { idOf(it) !in refIds }.sortedByDescending(addedOf).take(limit.coerceAtLeast(0))
-        return (refs + newest).sortedWith(compareBy<T> { kindRank(it) }.thenByDescending(addedOf))
+        val early = items.filter(first).mapTo(HashSet(), idOf)
+        val newest = items.filter { idOf(it) !in refIds }
+            .sortedWith(compareBy<T> { idOf(it) !in early }.thenByDescending(addedOf)).take(limit.coerceAtLeast(0))
+        return (refs + newest).sortedWith(compareBy<T> { idOf(it) !in early }.thenBy { kindRank(it) }.thenByDescending(addedOf))
     }
 
     /** T-291b: Diagnostics line (numbers only) with the target of a pass above the limit and the TMDB requests of the pass so far. */

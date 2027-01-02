@@ -87,4 +87,11 @@ class KidsLogicTest {
         assertEquals("s", BackupCheckLogic.typeOf("ipvio_profiles", "kids"))
         assertTrue(SyncLogic.travels("ipvio_kidslive_p2"))
     }
+
+    /** T-785 */
+    @Test fun kidsCategoriesAreFoundByTheirName() {
+        for (g in listOf("EN | KIDS", "Animation Movies", "DE - Kinderfilme", "Family", "Disney+", "Dessins Animés / Enfants", "Çocuk Filmleri"))
+            assertTrue(g, KidsLogic.isKidsGroup(g))
+        for (g in listOf("Action", "Anime 18", "Horror", "4K Movies", "Kidnapping Thriller", "")) assertFalse(g, KidsLogic.isKidsGroup(g))
+    }
 }
