@@ -98,6 +98,9 @@ object PlaybackPrefs {
     /** H.264 tries the FFmpeg decoder first ([H264DecoderLogic]). Off by default. */
     var ffmpegH264 by mutableStateOf(false)
         private set
+    /** T-783: the order of the version tags, [VersionOrderLogic.DEFAULT] = as before. */
+    var versionOrder by mutableStateOf(VersionOrderLogic.DEFAULT)
+        private set
     /** T-222: automatic retries after errors, [PlaybackTuningLogic.FEWER] … [PlaybackTuningLogic.MORE]; NORMAL = the old limits. */
     var retryLevel by mutableIntStateOf(PlaybackTuningLogic.NORMAL)
         private set
@@ -127,6 +130,7 @@ object PlaybackPrefs {
         DeviceCaps.initAsync(c)
         val p = prefs(c)
         quality = p.getInt("quality", QualityLogic.AUTO).coerceIn(0, 3)
+        setVersions(VersionOrderLogic.decode(p.getString("version_order", null)))
         autoFallback = p.getBoolean("fallback", true)
         probe = p.getBoolean("probe", true)
         tunneling = p.getBoolean("tunneling", false)
@@ -161,6 +165,9 @@ object PlaybackPrefs {
     }
 
     fun setQuality(c: Context, v: Int) { quality = v.coerceIn(0, 3); prefs(c).edit().putInt("quality", quality).apply() }
+    /** T-783: "Preferred version order"; a changed one is read by every pick ([VersionOrderLogic.current]). */
+    fun setVersionOrder(c: Context, v: List<String>) { setVersions(v); prefs(c).edit().putString("version_order", VersionOrderLogic.encode(v)).apply() }
+    private fun setVersions(v: List<String>) { versionOrder = v; VersionOrderLogic.current = v }
     fun setFallback(c: Context, v: Boolean) { autoFallback = v; prefs(c).edit().putBoolean("fallback", v).apply() }
     fun setProbe(c: Context, v: Boolean) { probe = v; prefs(c).edit().putBoolean("probe", v).apply() }
     fun setTunneling(c: Context, v: Boolean) { tunneling = v; prefs(c).edit().putBoolean("tunneling", v).apply() }

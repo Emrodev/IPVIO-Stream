@@ -278,6 +278,7 @@ after a probe result; at another playback speed the request is given back. Fire 
 | Setting | Code | Storage |
 |---|---|---|
 | Quality with several sources | `PlaybackPrefs.quality` | `ipvio_playback` / `quality` |
+| Preferred version order (T-783) | `PlaybackPrefs.versionOrder` | `ipvio_playback` / `version_order` |
 | Switch source on trouble | `PlaybackPrefs.autoFallback` | `ipvio_playback` / `fallback` |
 | Live TV: other quality on stutter | `PlaybackPrefs.liveFallback` | `ipvio_playback` / `live_fallback` |
 | Automatic retries | `PlaybackPrefs.retryLevel` | `ipvio_playback` / `retry_level` |

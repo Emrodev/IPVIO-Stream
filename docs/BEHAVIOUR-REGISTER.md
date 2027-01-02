@@ -8048,3 +8048,15 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `var armed by remember(show) { mutableStateOf(false) }` in `app/src/main/java/com/ipvio/stream/LiveSettingsUi.kt`
 - Marker: `if (!ok || armed) false` in `app/src/main/java/com/ipvio/stream/LiveSettingsUi.kt`
 - Test steps (**not device tested**, Android TV or Fire TV): 1. TV guide: hold OK on a show that starts later. 2. Release OK: the window opens and no recording is planned (check Settings > Recordings or the list of planned recordings). 3. Press the menu key on another later show and release: the window opens, nothing is pressed. 4. Press OK on "Record" yourself: it is planned as before. 5. Hold OK on a show that is starting now: the window opens and nothing is pressed.
+
+### B-1197 Settings > Player: preferred version order (T-783)
+
+- Expected: below "With several sources", six rows 4K, 1080p, 720p, SD, HEVC, WEB, each with its place. At the default order every pick is as without the setting (a movie keeps the opened entry unless it is above the device limit or broken). With a changed order, a movie, its "Language" button and series episodes take the first version in that order within the limit of "With several sources". A source or quality chosen on the detail page wins; the language never changes; a downloaded file stays. "Reset all settings" (player) restores the default.
+- Marker: `if (order == VersionOrderLogic.DEFAULT) return order(vars.map { it.quality }, cap)` in `app/src/main/java/com/ipvio/stream/PlaybackLogic.kt`
+- Marker: `QualityLogic.orderVersions(c, cap)` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Marker: `QualityLogic.orderVersions(c, cap)` in `app/src/main/java/com/ipvio/stream/PlayLangLogic.kt`
+- Marker: `VersionOrderLogic.current != VersionOrderLogic.DEFAULT && alts.any { it.url == url }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `p.getString("version_order", null)` in `app/src/main/java/com/ipvio/stream/Playback.kt`
+- Marker: `PlaybackPrefs.setVersionOrder(ctx, VersionOrderLogic.move(order, tag, it))` in `app/src/main/java/com/ipvio/stream/SettingsExtra.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-783-preferred-version-order.md`.
+- Status: JVM `VersionOrderLogicTest`; **not device tested**.

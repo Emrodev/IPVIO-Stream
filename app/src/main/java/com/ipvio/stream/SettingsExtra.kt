@@ -93,6 +93,13 @@ fun SourceSettingsSection(ctx: Context) {
     val opts = listOf("Automatisch (passend zum Gerät)", "Immer die höchste", "Höchstens Full HD", "Höchstens HD (spart Daten)")
     SelectRow("Bei mehreren Quellen", opts[PlaybackPrefs.quality], opts, PlaybackPrefs.quality, help = listOf("Viele Anbieter haben denselben Film mehrfach (4K, FHD, HD). „Automatisch“ nimmt die beste Quelle, die dein Gerät flüssig " +
             "schafft: 4K nur mit 4K-Bildschirm und passendem Decoder. Eine feste Wahl auf der Detailseite hat immer Vorrang.", "Dieses Gerät: " + DeviceCaps.summary())) { PlaybackPrefs.setQuality(ctx, it) }
+    // T-783: one row per tag with its place, as for the order of the player buttons
+    Hint(VERSION_ORDER_HELP)
+    val order = PlaybackPrefs.versionOrder
+    val places = order.indices.map { (it + 1).toString() }
+    for ((i, tag) in order.withIndex()) {
+        SelectRow(tag, places[i], places, i) { PlaybackPrefs.setVersionOrder(ctx, VersionOrderLogic.move(order, tag, it)) }
+    }
     ToggleRow(
         "Bei Störung automatisch wechseln",
         "Ruckelt ein Titel mehrmals oder lässt er sich nicht abspielen, nimmt die App eine andere (kleinere) Quelle desselben Titels – an derselben Stelle.",

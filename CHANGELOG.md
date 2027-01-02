@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Preferred version order (T-783, B-1197): under Settings > Player, below "With several sources", the tags 4K, 1080p, 720p, SD, HEVC and WEB each get a place. The order decides which version of a movie or series is picked first. The default (the order as listed) picks as before. The device limit and a choice on the detail page still apply; HEVC and WEB are read from the category name. Not device tested.
 - TV guide: holding OK on a show opens the record window without confirming "Record" when OK is released (B-1195). Not device tested.
 - Public TV guides (B-1196): the file list of the source is read again at each guide download, so files renamed or removed by the source no longer leave the guide empty. If the list cannot be read, the saved addresses are used. Not device tested.
 - Live TV: a favorite channel in the Favorites category can be held and moved with Up and Down, like on the Favorites tab (menu > "Move with Up/Down"). OK or Back puts it down. Not device tested.
