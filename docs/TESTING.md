@@ -633,3 +633,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T780 | Profile pictures in the live sync (T-784): `ProfileSyncAreasTest` (travels, letter, joining without a picture); steps in B-1198 | JVM; not device tested |
 | T781 | Kids profiles in the live sync (T-785): `ProfileSyncAreasTest` (limits arrive, later change, no PIN or no place, same name, removal, restore, unreadable value); steps in B-1199 | JVM; not tested between two devices |
 | T782 | "Sync now" in the Drive tab (T-786): no JVM test, it only calls the network round of the live sync; steps in B-1200 | not device tested |
+| T783 | Preferred version order (`VersionOrderLogicTest`, `DictT783Test`); steps in `docs/tasks/T-783-preferred-version-order.md`, B-1197 | JVM; not device tested |

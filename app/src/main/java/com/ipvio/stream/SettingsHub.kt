@@ -136,6 +136,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Standard-Bildformat", 5, "player format aspect", SettingsTabLogic.PLAYBACK),
     SettingHit("Steuerleiste ausblenden", 5, "player controls", SettingsTabLogic.PLAYBACK),
     SettingHit("Stream-Info am Start", 5, "player info technik", SettingsTabLogic.PLAYBACK),
+    SettingHit("Reihenfolge der Fassungen", 5, "4k 1080p 720p sd hevc web", "Quelle & Qualität"),   // T-783
     SettingHit("Intro überspringen", 5, "serie intro", SettingsTabLogic.INTRO),
     SettingHit("Nächste Folge automatisch", 5, "serie autoplay folge", SettingsTabLogic.INTRO),
     SettingHit("Nach drei Folgen nachfragen", 5, "serie folge schlafen sleep", SettingsTabLogic.INTRO),   // T-727

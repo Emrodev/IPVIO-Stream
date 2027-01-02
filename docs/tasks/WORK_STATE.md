@@ -3,6 +3,13 @@
 - Done: T-784, T-785, T-786 next to T-787. Task files hold state and risks. T-784 and T-785 wait for the maintainer's approval.
 - **Not tested between two real devices** with Google Drive.
 
+## UPDATE 2027-01-02 - T-783 preferred version order (branch feature/preferred-version-order)
+
+- Implemented, no pull request: `docs/tasks/T-783-preferred-version-order.md` (plan, decisions, device steps, results), B-1197, TESTING T783.
+- New `VersionOrderLogic.kt`, `DictT783.kt`, two tests; key `version_order` in `ipvio_playback`.
+- Open: the decisions of the task file are not confirmed by the maintainer; HEVC and WEB only from the category name; the order is not in the backup (like "With several sources"); Gradle tests and **device tests not run**.
+- Next: review, CI, device steps. Next free: T-784, B-1198.
+
 ## UPDATE 2027-01-01 - tester feedback: T-775 guide category, T-776 cursor, T-777 team channels (branch claude/tester-feedback-guide-fav-team)
 
 - Done, pull request #706 into `dev` (maintainer's go-ahead 2027-01-01). Task files T-775 to T-777, B-1190, B-1191, B-1186.
