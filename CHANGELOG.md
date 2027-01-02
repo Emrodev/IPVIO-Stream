@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stalker portals (T-778, B-1192): movies that failed with "The portal did not return a playback address" because the portal lists no file for them are now asked for directly. Movies that started before are unchanged. Whether this helps depends on the portal. Not device tested.
 - TV guide (T-775, B-1190): it opens on the category of the playing channel instead of "Current list". After choosing a channel of another category there, Left in the player shows that category. Not device tested.
 - Categories in Live TV, Movies and Series (T-776, B-1191): after "favorite" on or off, "Move to top" or "Move to end", the cursor stays at its place instead of jumping along with the category. Not device tested.
 - Sports Hub (T-777, B-1186): several channels can be given to a team. In "Assign channel", OK adds or removes a channel; with several, "Watch" asks which one. Existing assignments are kept. Going back to an older app version keeps only the last channel of a team. Not device tested.

@@ -146,6 +146,46 @@ class StalkerResolveTest {
         assertEquals(0, count("handshake"))
     }
 
+    private fun askedFor(cmd: String) = synchronized(asked) { asked.count { "action=create_link" in it && "cmd=$cmd&" in it } }
+
+    @Test fun aMovieWithoutAFileListIsAskedForDirectly() {
+        // Empty list, and a whole category from a portal that ignores movie_id
+        val category = (1..30).joinToString(prefix = """{"data":[""", postfix = "]}") { """{"id":"$it"}""" }
+        for (list in listOf("""{"data":[]}""", "[]", category)) {
+            loggedIn()
+            link = { url, _ -> 200 to if ("get_ordered_list" in url) list else ok }
+            assertEquals(list, address, resolve("mfile", "77"))
+            assertEquals(list, 1, count("create_link"))
+            assertEquals(list, 1, askedFor("%2Fmedia%2F77.mpg"))
+        }
+    }
+
+    @Test fun aMovieWithAFileIsAskedAsBefore() {
+        loggedIn()
+        link = { url, _ -> 200 to if ("get_ordered_list" in url) """{"data":[{"id":"5"}]}""" else """{"error":"nothing_to_play"}""" }
+        assertNull(resolve("mfile", "77"))
+        assertEquals(0, askedFor("%2Fmedia%2F77.mpg"))
+        assertTrue(askedFor("%2Fmedia%2Ffile_5.mpg") > 0)
+    }
+
+    @Test fun aFailedFileLookupSendsNoDirectCommand() {
+        for (answer in listOf(500 to "null", 429 to "null", 200 to "\"Authorization failed\"")) {
+            loggedIn()
+            link = { _, _ -> answer }
+            assertNull(resolve("mfile", "77"))
+            assertEquals("$answer", 0, count("create_link"))
+        }
+    }
+
+    @Test fun aMovieThePortalDoesNotPlayEndsAfterTheDirectForms() {
+        loggedIn()
+        link = { url, _ -> 200 to if ("get_ordered_list" in url) """{"data":[]}""" else """{"error":"nothing_to_play"}""" }
+        assertNull(resolve("mfile", "77"))
+        assertEquals(3, count("create_link"))
+        assertEquals(0, count("handshake"))
+        assertTrue(StalkerApi.lastDetail, "none (0 entries)" in StalkerApi.lastDetail)
+    }
+
     @Test fun oneRefusedFormDoesNotHideTheOther() {
         loggedIn()
         link = { url, _ -> if ("forced_storage=undefined" in url) 403 to "null" else 200 to ok }

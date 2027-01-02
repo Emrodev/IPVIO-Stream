@@ -697,13 +697,16 @@ object StalkerApi {
      * Play command of the first file of a movie/episode with its own files ("/media/file_<file ID>.mpg"), as the MAG box
      * asks for it when the title is opened. [listType] "vod" or "series", [extra] = movie_id (+ season_id, episode_id).
      */
-    private fun fileCmd(src: StalkerLogic.Source, s: Session, listType: String, extra: String): String? {
+    private fun fileCmd(src: StalkerLogic.Source, s: Session, listType: String, extra: String): FileAnswer {
         val o = js(src, StalkerLogic.api(s.endpoint, listType, "get_ordered_list", "$extra&p=1"), s.token)
-        val a = (o as? JSONObject)?.optJSONArray("data") ?: (o as? JSONArray) ?: return null
+        val a = (o as? JSONObject)?.optJSONArray("data") ?: (o as? JSONArray) ?: return FileAnswer(null, 0)
         val items = (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(::fields) }
         val total = (o as? JSONObject)?.optInt("total_items", items.size) ?: items.size
-        return StalkerLink.fileCmd(items, total)
+        return FileAnswer(StalkerLink.fileCmd(items, total), total)
     }
+
+    /** [cmd] = play command of the first file, null = none; [entries] = size of the list, as a hint for [lastDetail]. */
+    private class FileAnswer(val cmd: String?, val entries: Int)
 
     /**
      * What the portal answered at the last failed start of a movie/episode, with MAC, tokens, server addresses and
@@ -830,10 +833,15 @@ object StalkerApi {
             // 2. Movie/episode with its own files (Ministra video club, "nothing_to_play" above): ask for its first file
             if (item.lookup != null) {
                 job?.ensureActive()
-                val fc = fileCmd(src, s, item.lookupType, item.lookup)
-                trace.add("$n.file: ${fc ?: "none ($note)"}")
+                val file = fileCmd(src, s, item.lookupType, item.lookup)
+                val fc = file.cmd
+                // An empty note means the portal answered: only then the list itself is the reason
+                val answered = note.isEmpty()
+                trace.add("$n.file: ${fc ?: if (answered) "none (${file.entries} entries)" else "none ($note)"}")
                 if (note == "HTTP 401" || note == "HTTP 403") denied = true
                 if (fc != null) ask(s, fc, null, "$n.F")?.let { return@withContext found(s, it, n) }
+                // T-778: some portals list no file for a movie: ask for the movie itself
+                else if (answered) item.direct?.let { d -> ask(s, d, null, "$n.D")?.let { return@withContext found(s, it, n) } }
                 if (stopped) break
                 if (rejected || note == "Authorization failed") continue
             }

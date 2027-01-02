@@ -629,3 +629,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T775 | TV guide opens on the category of the playing channel (`GuideStartLogicTest`); steps in `docs/tasks/T-775-guide-start-category.md`, B-1190 | JVM; not device tested |
 | T776 | Cursor stays when a category jumps away (`CatStayLogicTest`); steps in `docs/tasks/T-776-category-cursor-stays.md`, B-1191 | JVM; not device tested |
 | T777 | Several channels per team (`SportTeamLinkLogicTest`); steps in `docs/tasks/T-777-several-team-channels.md`, B-1186 | JVM; not device tested |
+| T778 | Stalker movie without a file list is asked for directly (T-778, `StalkerResolveTest`, `StalkerLinkTest`): empty list and whole category, a list with a file unchanged, failed lookup, refused movie. The real portal: device only, steps in `docs/tasks/T-778-stalker-movie-empty-file-list.md`, B-1192 | JVM; not device tested |

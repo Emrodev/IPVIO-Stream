@@ -8012,3 +8012,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `keepPlace(e.first); onFav?.invoke(e.first)` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-776-category-cursor-stays.md`.
 - Status: JVM `CatStayLogicTest`; **not device tested**.
+
+### B-1192 Stalker: a movie without a file list is asked for directly (T-778)
+
+- Expected: a movie of a Stalker portal whose file list holds a file starts as before. When the portal answers the file list with no usable file (empty, or a whole category), the app asks for a play address with the movie's own command "/media/<movie id>.mpg". It never uses the movie ID as a file ID, so no other movie can start. A failed file lookup sends no such request. The detail line under the error names the number of entries of the list.
+- Marker: `else if (answered) item.direct?.let` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
+- Marker: `direct = cmd.takeIf` in `app/src/main/java/com/ipvio/stream/StalkerLink.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-778-stalker-movie-empty-file-list.md`.
+- Status: JVM `StalkerResolveTest`, `StalkerLinkTest`; **not device tested**, not tried against the portal of the report.

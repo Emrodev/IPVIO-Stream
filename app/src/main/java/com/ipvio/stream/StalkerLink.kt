@@ -180,8 +180,12 @@ object StalkerLink {
     /**
      * What to ask the portal for one item. [cmd] = command for create_link first (null = go straight to the file),
      * [lookup] = get_ordered_list parameters that list the item's own files ([lookupType] "vod"/"series"), null = none.
+     * [direct] = command for create_link when the portal answered [lookup] without a usable file (T-778), null = none.
      */
-    class Play(val linkType: String, val cmd: String?, val series: String?, val lookupType: String, val lookup: String?) {
+    class Play(
+        val linkType: String, val cmd: String?, val series: String?, val lookupType: String, val lookup: String?,
+        val direct: String? = null,
+    ) {
         companion object {
             private const val SEP = '\u0002'
             private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
@@ -191,7 +195,9 @@ object StalkerLink {
                 listOf(cmd, listType, movieId, seasonId, episodeId).joinToString(SEP.toString())
 
             fun of(type: String, cmd: String, series: String?): Play = when (type) {
-                "mfile" -> Play("vod", null, null, "vod", "&movie_id=${enc(cmd)}")
+                // T-778: never "/media/file_<movie id>.mpg": file ids are other numbers, another movie could play
+                "mfile" -> Play("vod", null, null, "vod", "&movie_id=${enc(cmd)}",
+                    direct = cmd.takeIf { it.isNotEmpty() && it.all(Char::isDigit) }?.let { "/media/$it.mpg" })
                 "efile" -> {
                     val p = cmd.split(SEP)
                     if (p.size != 5) Play("vod", p[0], series, "vod", null)

@@ -141,6 +141,11 @@ class StalkerLinkTest {
         // Known movie with files: straight to the file
         val f = StalkerLink.Play.of("mfile", "77", null)
         assertNull(f.cmd); assertEquals("&movie_id=77", f.lookup)
+        // T-778: the direct command for an empty file list, only for an id of digits, never as a file id
+        assertEquals("/media/77.mpg", f.direct)
+        assertNull(StalkerLink.Play.of("mfile", "7a", null).direct)
+        assertNull(StalkerLink.Play.of("mfile", "", null).direct)
+        assertNull(StalkerLink.Play.of("vod", "/media/7.mpg", null).direct)
         // Single episode: own command, then movie/season/episode files
         val stored = StalkerLink.Play.episode("/media/9.mpg", "series", "5", "6", "9")
         val e = StalkerLink.Play.of("efile", stored, null)
