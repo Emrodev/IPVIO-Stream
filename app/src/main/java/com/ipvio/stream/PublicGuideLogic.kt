@@ -16,6 +16,17 @@ object PublicGuideLogic {
     fun urls(listing: Map<String, List<String>>, countries: List<String>): List<String> =
         countries.flatMap { c -> listing[c].orEmpty().map { BASE + it } }
 
+    /**
+     * B-1196: the addresses a load uses: those of the folder listing read now, since the source renames and removes files.
+     * Without a listing, or when it has no file of [countries], the [saved] ones stay.
+     */
+    fun current(listing: Map<String, List<String>>?, countries: List<String>, saved: List<String>): List<String> =
+        listing?.let { urls(it, countries) }.orEmpty().ifEmpty { saved }
+
+    /** B-1196: [used] replace the saved addresses only when they differ and the countries are still the ones loaded for. */
+    fun mustSave(loadedFor: List<String>, chosen: List<String>, used: List<String>, saved: List<String>): Boolean =
+        loadedFor == chosen && used != saved
+
     /** ISO country code of the source's code. */
     fun iso(code: String): String = if (code == "UK") "GB" else code
 
