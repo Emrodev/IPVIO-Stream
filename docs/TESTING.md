@@ -631,3 +631,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T777 | Several channels per team (`SportTeamLinkLogicTest`); steps in `docs/tasks/T-777-several-team-channels.md`, B-1186 | JVM; not device tested |
 | T784 | Saved Kids list (T-788): `KidsSnapshotLogicTest` (every limit changes the signature, final list only, which title opens early, grid keys, file removal); steps in B-1202 | JVM; not device tested |
 | T785 | Refused film (T-789): `RefusedFilmLogicTest` (pauses for 406 and connection limits, live TV unchanged, no "broken" mark); steps in B-1203 | JVM; not device tested |
+| T783 | Preferred version order (`VersionOrderLogicTest`, `DictT783Test`); steps in `docs/tasks/T-783-preferred-version-order.md`, B-1197 | JVM; not device tested |
