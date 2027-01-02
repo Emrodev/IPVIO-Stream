@@ -8048,3 +8048,12 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `var armed by remember(show) { mutableStateOf(false) }` in `app/src/main/java/com/ipvio/stream/LiveSettingsUi.kt`
 - Marker: `if (!ok || armed) false` in `app/src/main/java/com/ipvio/stream/LiveSettingsUi.kt`
 - Test steps (**not device tested**, Android TV or Fire TV): 1. TV guide: hold OK on a show that starts later. 2. Release OK: the window opens and no recording is planned (check Settings > Recordings or the list of planned recordings). 3. Press the menu key on another later show and release: the window opens, nothing is pressed. 4. Press OK on "Record" yourself: it is planned as before. 5. Hold OK on a show that is starting now: the window opens and nothing is pressed.
+
+### B-1198 Playback check in the player menu (T-784)
+
+- Expected: the player menu of a live channel, a film, an episode and an archive show has "Playback check" below "Technical info". The panel watches the running playback for 60 seconds, counts down, and then names one cause (provider, internet connection, this device, or "cannot be told apart") with what was seen, or says that no problem was found. OK on the row below cancels, afterwards it checks again. Back and Left go to the menu, at the entry. The check only listens: retries, source changes, settings and stored values are as without it, and it sends no request.
+- Marker: `Panel.CHECK -> PlaybackCheckPanel(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `player.removeAnalyticsListener(l)` in `app/src/main/java/com/ipvio/stream/PlaybackCheckPanel.kt`
+- Marker: `fun judge(s: Seen): Result` in `app/src/main/java/com/ipvio/stream/PlaybackCheckLogic.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-784-playback-check.md`.
+- Status: JVM `PlaybackCheckLogicTest`; **not device tested**.

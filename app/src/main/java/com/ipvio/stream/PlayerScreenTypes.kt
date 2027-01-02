@@ -14,7 +14,7 @@ internal const val STALKER_NO_ADDRESS = "Das Portal hat keine Abspiel-Adresse ge
 
 internal val SLEEP_MIN = listOf(0, 15, 30, 45, 60, 90, 120)
 
-internal enum class Panel { NONE, TRACKS, SUBSEARCH, SUBSTYLE, QUALITY, SPEED, ASPECT, MENU, STEP, EPISODES, SLEEP, ARCHIVE, CLOCK, ENDOV, SUBDELAY, AVDELAY, SECOND, GAMES }
+internal enum class Panel { NONE, TRACKS, SUBSEARCH, SUBSTYLE, QUALITY, SPEED, ASPECT, MENU, STEP, EPISODES, SLEEP, ARCHIVE, CLOCK, ENDOV, SUBDELAY, AVDELAY, SECOND, GAMES, CHECK }
 
 internal class Flash(val icon: PIcon?, val text: String?)
 

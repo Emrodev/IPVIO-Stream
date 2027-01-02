@@ -1,10 +1,11 @@
-## UPDATE 2027-01-02 - T-783 Playback check, plan only (branch feature/playback-check)
+## UPDATE 2027-01-02 - T-784 Playback check, step A (branch feature/playback-check)
 
-- Plan written: `docs/tasks/T-783-playback-check.md`. No code, no pull request.
-- Stopped there as the task asks: "Adjust automatically" needs more in `PlayerScreen.kt` than a menu entry (changing the version, holding back the automatic source switch and the values the player saves by itself).
-- Changed files: the task file and this file. Tests: none run, no code.
-- Open: five decisions of the maintainer in the task file. The check alone (step A) needs only the menu entry and new files.
-- Next: step A after the go-ahead, then step B. Next free: T-784, B-1197 (B-1197 is not used yet).
+- Built: "Playback check" in the player menu names the likely cause of stutter. `docs/tasks/T-784-playback-check.md`, B-1198, TESTING T784. No pull request yet.
+- New: `PlaybackCheckLogic.kt`, `PlaybackCheckPanel.kt`, `DictT784.kt`, `PlaybackCheckLogicTest.kt`. `PlayerScreen.kt` only got the menu entry and the panel call.
+- Decisions: the maintainer left them to the assistant; the recommendations of the task file apply.
+- Test results: see the task file. **Not device tested**; translations not checked by native speakers; limits are estimates.
+- Open: step B, "Adjust automatically" (changes in `PlayerScreen.kt`), as its own pull request after the device steps of step A.
+- Next free: T-785, B-1199.
 
 ## UPDATE 2027-01-01 - tester feedback: T-775 guide category, T-776 cursor, T-777 team channels (branch claude/tester-feedback-guide-fav-team)
 

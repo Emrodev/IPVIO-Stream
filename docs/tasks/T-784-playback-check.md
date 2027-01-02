@@ -1,6 +1,8 @@
-# T-783 – Playback check
+# T-784 – Playback check
 
-**Plan only. No code was changed.** Code read on `dev` at `1b4e7ada`; line numbers refer to that commit.
+The plan was first committed as T-783; `dev` took that number for another task meanwhile.
+
+**Step A (the check) is built. Step B ("Adjust automatically") is not.** Code read on `dev` at `1b4e7ada`; line numbers refer to that commit.
 
 ## Goal
 
@@ -109,7 +111,10 @@ Draft of the comparison: first the state as it is, then each candidate, 45 secon
 time wins, then fewer dropped frames, then the better quality. The present state wins a tie and small differences. If the
 present state did not stutter in its turn, the result says that the comparison is not reliable.
 
-## Decisions for the maintainer
+## Decisions
+
+The maintainer left all five to the assistant (2027-01-02, "decide yourself"). The recommendations below apply: step A first
+and alone; step B later as its own pull request with the four changes in `PlayerScreen.kt`; no new storage.
 
 1. **May `PlayerScreen.kt` get the four changes of step B?** Without them "Adjust automatically" cannot be built safely.
    Recommended: yes, as its own pull request after step A.
@@ -154,20 +159,38 @@ present state did not stutter in its turn, the result says that the comparison i
 
 ## Documentation
 
-With the code, not with this plan: `CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md` (next free: B-1197; its markers need the
-code), `docs/WEBSITE.md` (pages about stutter and the player), `docs/PLAYER.md`, `docs/FEATURES.md`, `docs/TESTING.md`.
+With the code, not with this plan: `CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md` (B-1198), `docs/WEBSITE.md` (pages about stutter and the player), `docs/PLAYER.md`, `docs/FEATURES.md`, `docs/TESTING.md`.
+
+## Step A as built
+
+- New: `PlaybackCheckLogic.kt`, `PlaybackCheckPanel.kt`, `DictT784.kt`, `PlaybackCheckLogicTest.kt`.
+- `PlayerScreen.kt`: the menu row, its action and the panel call (three places), nothing else. `PlayerMenuLogic.kt`,
+  `PlayerScreenTypes.kt`, `Lang.kt`: the entry and its texts. `PlayerMenuLogicTest.kt`: the new entry in both menus.
+- `PlaybackSummary.kt`, `PlaybackSummaryLogic.kt`: the time a playback ended, in memory, so that only the last 30 minutes count.
+- `DownloadStore.kt`: `isDownloaded`; a finished download never blames the provider or the internet.
+- Different from the draft: recent playbacks can also point to the internet, when playbacks of the own provider and of another
+  server both had trouble. A short wait together with many dropped frames counts as the device, repeated waits do not.
 
 ## Test results
 
-- Unit tests, Gradle build, device test: not run (no code)
-- `behaviour-check.sh`, `ui-check.sh`, `focus-check.py` on the unchanged code: no findings
+@@RESULTS@@
 
-Device steps for later, step A: 1. Play a channel that stutters, open the player options, "Playback check", wait for the
-result. 2. Same with the Wi-Fi weakened. 3. Same with a 4K film on a weak device. 4. Same with a smooth channel: no problem
-found. Step B: 5. Run "Adjust automatically" on a film with several versions, leave with Back: version, settings and Continue
-watching are as before. 6. Again, press "Apply": the film starts with the chosen version next time. 7. Change the channel
-during a trial: the new channel plays with the settings from before.
+## Device steps
+
+Step A (Android TV or Fire TV, and once on a phone):
+1. Smooth channel: player menu, "Playback check". The seconds count down, the picture goes on. Result: no problem found.
+2. Back during the check: the menu is there, the cursor on "Playback check". Open it again: it starts from the beginning.
+3. Channel that stutters: the result names interruptions and a cause. OK on "Check again" runs it once more.
+4. Pull the network cable or switch the Wi-Fi off during the check: the internet connection is named.
+5. 4K film on a weak device that drops frames: this device is named.
+6. Pause, then check: not enough playback for a result.
+7. Finished download, network off: no problem found.
+8. Settings and Continue watching are the same before and after.
+9. Large text, Arabic or Hebrew, and a phone upright: nothing is cut off.
+
+Step B, when it is built: run "Adjust automatically" on a film with several versions and leave with Back (everything as
+before); again with "Apply" (the film starts with that version); change the channel during a trial.
 
 ## Status
 
-Needs maintainer approval before implementation. Planned, waits for decisions 1 to 5.
+Step A implemented, **not device tested**. Step B planned, not started; best after the device steps of step A.
