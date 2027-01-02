@@ -139,4 +139,26 @@ class ClassifierLogicTest {
         assertEquals(false, ClassifierLogic.saveDue(500, 59_999))
         assertEquals(true, ClassifierLogic.saveDue(500, 60_000))
     }
+
+    // T-785 (#709)
+    @Test
+    fun severalPlaylistsInMemoryGetTheBoundedTarget() {
+        assertEquals(101_000, ClassifierLogic.listTotal(null, 101_000))
+        assertEquals("the database total wins over the window", 220_000, ClassifierLogic.listTotal(220_000, 5_000))
+        val big = (1..60_001).map { T("x$it", it.toLong(), false) }
+        val t = target(big, ClassifierLogic.listTotal(null, big.size), ClassifierLogic.GENRE_TARGET)
+        assertEquals(ClassifierLogic.GENRE_TARGET, t.size)
+        assertEquals("x60001", t.first().id)
+        val small = big.drop(1)
+        assertEquals("up to the limit every title", small, target(small, ClassifierLogic.listTotal(null, small.size), 5))
+    }
+
+    @Test
+    fun kidsTitlesFillTheTargetFirst() {
+        fun run(limit: Int) = ClassifierLogic.target(
+            list, 100_000, 60_000, limit, setOf("m20"), { it.id }, { it.added }, { if (it.series) 0 else 1 }, { it.id in setOf("m1", "m2", "s1") }
+        ).map { it.id }
+        assertEquals("kids first, then the user's title and the newest", listOf("s1", "m2", "m1", "s10", "m20"), run(4))
+        assertEquals("the limit holds for them too", listOf("s1", "m2", "m20"), run(2))
+    }
 }

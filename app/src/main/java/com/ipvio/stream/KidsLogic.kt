@@ -52,6 +52,17 @@ object KidsLogic {
 
     fun encodeLive(ids: List<String>): String = ids.filter { it.isNotBlank() }.distinct().joinToString("\n")
 
+    private val KIDS_GROUP = Regex(
+        """\bkids?\b|kinder|child|cartoon|disney|pixar|\bjunior|famil|\banima[tcz]|zeichentrick|ragazzi|bambini|niñ|infantil|enfant|jeunesse|çocuk|çizgi|dječ|crtani|dzieci|أطفال|ילדים|дит|儿童""",
+        RegexOption.IGNORE_CASE
+    )
+
+    /**
+     * T-785 (#709): a provider category of movies or series that likely holds titles for children. Only decides which titles the
+     * genre detection looks at first in a Kids profile; what the profile shows still follows the age rating.
+     */
+    fun isKidsGroup(group: String): Boolean = KIDS_GROUP.containsMatchIn(group)
+
     /** Search in the allowed titles only; an empty text finds nothing. */
     fun <T> search(allowed: List<T>, query: String, title: (T) -> String, max: Int = 200): List<T> {
         val q = query.trim()
