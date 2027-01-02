@@ -1,3 +1,11 @@
+## UPDATE 2027-01-02 - T-783 Playback check, plan only (branch feature/playback-check)
+
+- Plan written: `docs/tasks/T-783-playback-check.md`. No code, no pull request.
+- Stopped there as the task asks: "Adjust automatically" needs more in `PlayerScreen.kt` than a menu entry (changing the version, holding back the automatic source switch and the values the player saves by itself).
+- Changed files: the task file and this file. Tests: none run, no code.
+- Open: five decisions of the maintainer in the task file. The check alone (step A) needs only the menu entry and new files.
+- Next: step A after the go-ahead, then step B. Next free: T-784, B-1197 (B-1197 is not used yet).
+
 ## UPDATE 2027-01-01 - tester feedback: T-775 guide category, T-776 cursor, T-777 team channels (branch claude/tester-feedback-guide-fav-team)
 
 - Done, pull request #706 into `dev` (maintainer's go-ahead 2027-01-01). Task files T-775 to T-777, B-1190, B-1191, B-1186.
