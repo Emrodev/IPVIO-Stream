@@ -1,6 +1,7 @@
 package com.ipvio.stream
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -35,60 +36,74 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-// T-769 (#676): a channel of the playlist given to a team for good, and "Watch" on the page of the team.
+// T-769 (#676), T-777: channels of the playlist given to a team for good, and "Watch" on the page of the team.
 
-/** The linked channel as found in the playlist; [channel] null = it is not there. */
-private class TeamChannelFound(val link: SportTeamLinkLogic.Link, val channel: Item?)
+/** The linked channels as found in the playlist; null = it is not there. */
+private class TeamChannelsFound(val links: List<SportTeamLinkLogic.Link>, val channels: Map<SportTeamLinkLogic.Link, Item?>)
 
 /**
  * "Watch" and "Assign channel" on the overview of a team page. "Watch" needs no TV guide entry: these channels mostly have none. A
- * channel that is off outside match times is not tested beforehand; the player says so as for every channel.
+ * channel that is off outside match times is not tested beforehand; the player says so as for every channel. With several channels
+ * "Watch" asks which one.
  */
 @Composable
 internal fun TeamChannelRow(l: SportData.League, t: SportData.Team, hub: HubCtx) {
     val ctx = LocalContext.current
     SportHubFavs.init(ctx)
     val key = SportTeamLinkLogic.teamKey(l.sport, t.name)
-    val link = SportHubFavs.links[key]
+    val links = SportHubFavs.links[key].orEmpty()
     // Looked up by name too, over the whole playlist: off the main thread
     // The last result stays while a reloaded playlist is looked through, so "Watch" does not blink away under the cursor
-    val result by produceState<TeamChannelFound?>(null, link, IdentityKey(hub.live)) {
-        if (link != null && hub.live.isNotEmpty()) value = TeamChannelFound(link, withContext(Dispatchers.Default) {
-            SportTeamLinkLogic.resolve(link, hub.live, { it.id }, { it.title }, { it.group })
+    val result by produceState<TeamChannelsFound?>(null, links, IdentityKey(hub.live)) {
+        if (links.isNotEmpty() && hub.live.isNotEmpty()) value = TeamChannelsFound(links, withContext(Dispatchers.Default) {
+            links.associateWith { x -> SportTeamLinkLogic.resolve(x, hub.live, { it.id }, { it.title }, { it.group }) }
         })
     }
-    val found = result?.takeIf { it.link == link }
-    val channel = found?.channel
+    // A result for the links before the last OK still holds for those that stayed
+    val found = result?.channels.orEmpty().filterKeys { it in links }
+    val channels = links.mapNotNull { found[it] }.distinctBy { it.id }
     var pick by remember { mutableStateOf(false) }
+    var choose by remember { mutableStateOf(false) }
     val assign = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     val touch = isTouch()
     // "Watch" can go while the cursor is on it (the playlist no longer has the channel): the cursor takes the button next to it
     var onWatch by remember { mutableStateOf(false) }
-    LaunchedEffect(channel == null) {
-        if (channel == null && onWatch && !touch) focusSoon(600) { runCatching { assign.requestFocus() }.getOrDefault(false) }
-        if (channel == null) onWatch = false
+    LaunchedEffect(channels.isEmpty()) {
+        if (channels.isEmpty() && onWatch && !touch) focusSoon(600) { runCatching { assign.requestFocus() }.getOrDefault(false) }
+        if (channels.isEmpty()) onWatch = false
     }
+    // The list of the player is the category of the channel, as when it is started from Live TV
+    fun watch(c: Item) = hub.play(c, hub.live.filter { it.group == c.group })
     Column(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         KeyRow(Modifier, 9.dp) {
-            // The list of the player is the category of the channel, as when it is started from Live TV
-            if (channel != null) HeroButton("Ansehen", AIcon.Play, true, Modifier.onFocusChanged { if (it.isFocused) onWatch = true }, h = HUB_KEY) {
-                hub.play(channel, hub.live.filter { it.group == channel.group })
+            if (channels.isNotEmpty()) Box {
+                HeroButton("Ansehen", AIcon.Play, true, Modifier.onFocusChanged { if (it.isFocused) onWatch = true }, h = HUB_KEY) {
+                    if (channels.size == 1) watch(channels[0]) else choose = true
+                }
+                if (choose) OptionPopup(channels.map { it.title }, -1, { choose = false }, own = true) { i -> choose = false; channels.getOrNull(i)?.let { watch(it) } }
             }
             HeroButton(
-                if (link == null) "Sender zuordnen" else "Anderen Sender wählen", AIcon.Edit, false,
+                "Sender zuordnen", AIcon.Edit, false,
                 Modifier.focusRequester(assign).onFocusChanged { if (it.isFocused) onWatch = false }, h = HUB_KEY, showText = true
             ) { pick = true }
         }
-        if (channel != null) Text(raw = true, text = channel.title, color = Tok.TextMid, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (link != null && found != null && channel == null) {
+        if (channels.isNotEmpty()) Text(raw = true, text = channels.joinToString(" · ") { it.title }, color = Tok.TextMid, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        val missing = links.filter { found.containsKey(it) && found[it] == null }
+        if (missing.isNotEmpty()) {
             Text(TEAM_CHANNEL_MISSING, color = Tok.TextLow, fontSize = 13.sp, maxLines = 2)
-            Text(raw = true, text = link.name, color = Tok.TextLow, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(raw = true, text = missing.joinToString(" · ") { it.name }, color = Tok.TextLow, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
-    if (pick) TeamChannelPicker(t, channel, link != null, hub.live, { c ->
-        SportHubFavs.setLink(ctx, key, c?.let { SportTeamLinkLogic.Link(it.id, it.title, it.group) })
-    }) {
+    if (pick) TeamChannelPicker(
+        t, channels.map { it.id }.toSet(), links.isNotEmpty(), hub.live,
+        onToggle = { c ->
+            val now = SportHubFavs.links[key].orEmpty()
+            val ids = result?.channels.orEmpty().mapValues { it.value?.id }
+            SportHubFavs.setLinks(ctx, key, SportTeamLinkLogic.toggle(now, ids, SportTeamLinkLogic.Link(c.id, c.title, c.group)))
+        },
+        onRemove = { SportHubFavs.setLinks(ctx, key, emptyList()) }
+    ) {
         pick = false
         if (!touch) scope.launch { focusSoon(FocusSwapLogic.waitMs(600)) { runCatching { assign.requestFocus() }.getOrDefault(false) } }
     }
@@ -98,15 +113,17 @@ internal fun TeamChannelRow(l: SportData.League, t: SportData.Team, hub: HubCtx)
 private class TeamPool(val ordered: List<Item>, val plain: List<Item>)
 
 /**
- * Choose the one channel of a team: the linked one and channels named like the team stand first. OK takes a channel and closes;
- * [onPick] null removes the link. Back empties the search first, then closes.
+ * Choose the channels of a team: the linked ones and channels named like the team stand first. OK adds a channel or takes it away;
+ * "Done" closes, [onRemove] takes all away. Back empties the search first, then closes.
  */
 @Composable
-private fun TeamChannelPicker(t: SportData.Team, current: Item?, linked: Boolean, live: List<Item>, onPick: (Item?) -> Unit, onClose: () -> Unit) {
+private fun TeamChannelPicker(
+    t: SportData.Team, current: Set<String>, linked: Boolean, live: List<Item>, onToggle: (Item) -> Unit, onRemove: () -> Unit, onClose: () -> Unit
+) {
     val pool by produceState<TeamPool?>(null, IdentityKey(live)) {
         value = withContext(Dispatchers.IO) {   // waits for the filter lock of the sports channels, as ChannelPicker
             val sports = SportWatch.sportChannelsInBackground(live)
-            val first = (listOfNotNull(current?.id) + SportTeamLinkLogic.suggest(t.name, t.short, live, { it.title }).map { it.id }).distinct()
+            val first = (current.toList() + SportTeamLinkLogic.suggest(t.name, t.short, live, { it.title }).map { it.id }).distinct()
             val ordered = SportChannelPickLogic.order(first, sports, live) { it.id }
             TeamPool(ordered, SportChannelPickLogic.withoutSearch(ordered, first, sports) { it.id })
         }
@@ -142,7 +159,7 @@ private fun TeamChannelPicker(t: SportData.Team, current: Item?, linked: Boolean
                     Text("Sender zuordnen", color = Tok.TextHi, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(raw = true, text = t.name, color = Tok.TextLow, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (linked) HubChip("Zuordnung entfernen", null, false, translate = true, maxName = 240.dp) { onPick(null); onClose() }
+                if (linked) HubChip("Zuordnung entfernen", null, false, translate = true, maxName = 240.dp) { onRemove(); onClose() }
                 HubChip("Fertig", null, false, translate = true) { onClose() }
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -162,7 +179,7 @@ private fun TeamChannelPicker(t: SportData.Team, current: Item?, linked: Boolean
                 val channels = rows.orEmpty()
                 items(channels.size, key = { keys[it] }) { i ->
                     val c = channels[i]
-                    PickRow(c, c.id == current?.id, nowSec) { onPick(c); onClose() }
+                    PickRow(c, c.id in current, nowSec) { onToggle(c) }
                 }
             }
         }

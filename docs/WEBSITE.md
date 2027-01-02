@@ -134,6 +134,10 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-703 | pages about channel logos and privacy | New: "Add channel logos" (off by default) and "Own logo" in the channel menu |
 | T-740 | pages about the look of the app | New: Settings > Design and color > "App icon", eight icons with TV banner; some devices show the change only after a restart, a pinned icon may have to be pinned again |
 | T-739 | pages about Discover | Two large buttons "Like" and "Dislike" (before "More like this" and "Not interested") above "Play", "More info", "Trailer", "My list", "Next"; new screenshot |
+| T-781 | pages about the TV guide and recordings | Holding OK on a show opens the record window; nothing is pressed by releasing OK |
+| T-778 | pages about the Favorites tab and moving favorites | New: "Move with Up/Down" in the menu of a favorite channel (hold it, Up/Down, OK or Back puts it down) |
+| T-779 | pages about Live TV channel lists | New: "Move with Up/Down" in the menu of a channel in an own list (hold it, Up/Down, OK or Back puts it down) |
+| T-780 | pages about Live TV favorites | New: "Move with Up/Down" in the menu of a favorite channel in the Favorites category (hold it, Up/Down, OK or Back puts it down) |
 | T-741 | pages about filters and Stalker portals | A filter in a portal category goes on loading by itself: "... of ... titles searched", "Searching more titles …", "No results so far" and the button "Keep searching" |
 | T-743 | pages about the Sports Hub | New filter "On my channels" (filter button of the hub): only games with a channel in the playlist; games not searched yet or more than 48 hours ahead stay |
 | T-753 | pages about the Sports Hub | New filter "In my languages" (filter button of the hub): only games on a channel in the audio languages or the app language; channels without a known language do not count, assigned ones always do; what to do when the list is empty |
@@ -160,4 +164,6 @@ The list was started on 2026-12-23 from the CHANGELOG since 1.5.8. The page text
 | T-771 | pages about Movies and Series and about API keys | New tile "Rating from" in an open list: sort and filter by IMDb, Rotten Tomatoes, RT Audience, Metacritic, Letterboxd, Trakt or TMDB, each only with its API key; the list says how many titles have a rating; MDBList is asked in batches, at most 300 requests a day |
 | T-766 | pages about favorites, if they name the move entries | New entry "Move to position …" in the favorites menu: a list of all places, pick one |
 | T-770 | pages about help, `privacy` | Settings > Help has a second QR code for an AI help notebook on NotebookLM (Google); answers can be wrong. |
+| T-777 | pages about the Sports Hub, if they name assigning a channel to a team | Several channels per team; "Watch" asks which one |
+| T-782 | pages about "Public TV guides" and about an empty TV guide | Renamed or removed files of the source are picked up at the next guide download; choosing the countries again is no longer needed |
 | T-784, T-785, T-786 | pages about Google Drive sync, profiles and the Kids profile | Live sync "Profiles" now includes profile pictures and Kids profiles (the main profile needs a PIN on the receiving device); new button "Sync now" |

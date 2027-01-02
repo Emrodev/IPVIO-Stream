@@ -5,6 +5,14 @@
 - Live sync, "Profiles" (T-784, T-785, B-1198, B-1199): profile pictures now travel with the names, and Kids profiles are synced with their age, the "unrated" switch and their Live TV channels. A new Kids profile only arrives on a device whose main profile has a PIN; the PIN and the TMDB consent are never sent. Older versions see neither. **Not tested between two devices.**
 - Google Drive, live sync (T-786, B-1200): new button "Sync now".
 - Settings > Profiles > "Rename" (T-783, B-1197): the name is asked in a window. With a remote the name field could not be reached from "Rename", so a profile could not be renamed on a TV. The field is no longer filled with the untranslated default name.
+- TV guide: holding OK on a show opens the record window without confirming "Record" when OK is released (B-1195). Not device tested.
+- Public TV guides (B-1196): the file list of the source is read again at each guide download, so files renamed or removed by the source no longer leave the guide empty. If the list cannot be read, the saved addresses are used. Not device tested.
+- Live TV: a favorite channel in the Favorites category can be held and moved with Up and Down, like on the Favorites tab (menu > "Move with Up/Down"). OK or Back puts it down. Not device tested.
+- Live TV: a channel in an own channel list can be held and moved with Up and Down, like a favorite and a category (menu > "Move with Up/Down"). OK or Back puts it down. Not device tested.
+- Favorites: a favorite channel can be held and moved with Up and Down, like a category in Live TV (menu > "Move with Up/Down"). Up and Down move it one place at a time, OK or Back puts it down. Not device tested.
+- TV guide (T-775, B-1190): it opens on the category of the playing channel instead of "Current list". After choosing a channel of another category there, Left in the player shows that category. Not device tested.
+- Categories in Live TV, Movies and Series (T-776, B-1191): after "favorite" on or off, "Move to top" or "Move to end", the cursor stays at its place instead of jumping along with the category. Not device tested.
+- Sports Hub (T-777, B-1186): several channels can be given to a team. In "Assign channel", OK adds or removes a channel; with several, "Watch" asks which one. Existing assignments are kept. Going back to an older app version keeps only the last channel of a team. Not device tested.
 - Settings > Donate (T-772, B-1189): new donation text, "Support the project", in all 16 languages, and the same text in the README. The links and the QR code are unchanged. The links stand beside the QR code (below it on a phone held upright). Not device tested.
 - Settings > Help (T-770, #699, B-1187): a second QR code next to the help website opens an AI help notebook on NotebookLM, with its address as text (on a phone or tablet a button). It is a Google service, may ask for a Google sign-in, and answers can be wrong. Not device tested.
 

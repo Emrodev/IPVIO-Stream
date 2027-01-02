@@ -3,6 +3,12 @@
 - Done: T-784, T-785, T-786 next to T-783. Task files hold state and risks. T-784 and T-785 wait for the maintainer's approval.
 - **Not tested between two real devices** with Google Drive.
 
+## UPDATE 2027-01-01 - tester feedback: T-775 guide category, T-776 cursor, T-777 team channels (branch claude/tester-feedback-guide-fav-team)
+
+- Done, pull request #706 into `dev` (maintainer's go-ahead 2027-01-01). Task files T-775 to T-777, B-1190, B-1191, B-1186.
+- Whole unit suite green. Key runs on Robolectric: cursor after "favorite" in Live TV, guide start category, player list after a guide pick. Not run that way: Movies and Series cursor, team page with several channels. **Not device tested.**
+- Open for the maintainer: Back to Live TV still returns to the category the playback started from (B-1180).
+
 ## UPDATE 2027-01-01 - T-774 "Exit app" in the menu bar (branch claude/t-774-exit-sidebar)
 
 - The maintainer meant a button in the menu bar for #698, not a row in the settings (T-767). Done: `docs/tasks/T-774-exit-button-menu.md`, B-1184.

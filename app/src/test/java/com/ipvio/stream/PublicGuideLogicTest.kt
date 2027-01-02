@@ -26,6 +26,26 @@ class PublicGuideLogicTest {
         assertEquals(three, PublicGuideLogic.toggle(three, "FR"))
     }
 
+    @Test fun aRenamedFileIsTakenFromTheListingReadNow() {
+        val saved = listOf(PublicGuideLogic.BASE + "epg_ripper_DE1.xml.gz")
+        val now = mapOf("DE" to listOf("epg_ripper_DE2.xml.gz"))
+        assertEquals(listOf(PublicGuideLogic.BASE + "epg_ripper_DE2.xml.gz"), PublicGuideLogic.current(now, listOf("DE"), saved))
+    }
+
+    @Test fun savedAddressesStayWithoutAUsableListing() {
+        val saved = listOf(PublicGuideLogic.BASE + "epg_ripper_DE1.xml.gz")
+        assertEquals(saved, PublicGuideLogic.current(null, listOf("DE"), saved))
+        assertEquals(saved, PublicGuideLogic.current(emptyMap(), listOf("DE"), saved))
+        assertEquals(saved, PublicGuideLogic.current(mapOf("US" to listOf("epg_ripper_US2.xml.gz")), listOf("DE"), saved))
+    }
+
+    @Test fun addressesAreSavedOnlyWhenChangedAndTheCountriesAreTheSame() {
+        val de = listOf("DE")
+        assertTrue(PublicGuideLogic.mustSave(de, de, listOf("new"), listOf("old")))
+        assertFalse(PublicGuideLogic.mustSave(de, de, listOf("old"), listOf("old")))
+        assertFalse(PublicGuideLogic.mustSave(de, emptyList(), listOf("new"), emptyList()))
+    }
+
     @Test fun theProvidersAndOwnGuideAlwaysWin() {
         val have = mapOf("a" to listOf<Any>("show"), "other" to listOf<Any>("show"), "p" to listOf<Any>("show"))
         assertFalse(PublicGuideLogic.mayFill("a", have, emptyMap(), emptySet()))

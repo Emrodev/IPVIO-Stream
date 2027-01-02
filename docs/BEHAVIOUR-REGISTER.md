@@ -7163,6 +7163,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Test steps: 1. After the update nothing changes. 2. Choose a country: the list shows countries, the guide reloads, channels without programme get one; channels with a guide are unchanged. 3. Three countries on a Fire TV Stick: no crash, note load time and whether the guide is cut for memory. 4. "Turn off": the added programmes go. 5. Without internet: toast "The collection cannot be reached".
 - Status: JVM `PublicGuideLogicTest`; **not device tested**; the source was never contacted during development.
 
+### B-1196 Public guides: the file addresses are read again at each guide download
+
+- Expected: with countries chosen under "Public TV guides", each guide download reads the folder listing of the source again and loads the files it has now, so a renamed or removed file no longer leaves the channels without programme. Changed addresses are saved after the load. Without a readable listing, the saved addresses are used as before. A stored guide is shown without asking the source; the listing is read when the guide is downloaded ("Reload", changed addresses or channels, stored copy older than 12 h). Limit of 3 countries and the order of the sources unchanged.
+- Marker: `PublicGuideLogic.current(listing, chosen, PublicGuides.urls)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `PublicGuides.refresh(app, chosen, used)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Test steps (**not device tested**): 1. Settings > Live TV, TV guide, "Public TV guides": choose three countries; channels without programme get one. 2. Make the saved addresses wrong (change "public_urls" in the "ipvio_epg" preferences file with Device File Explorer on a debug build, with the app stopped). 3. Start the app and reload the guide: channels without programme get their shows, without choosing the countries again. 4. Without internet, reload: the guide shown before stays, no crash.
+- Status: JVM `PublicGuideLogicTest`; **not device tested**.
+
 ### B-1115 Guided clean-up of a playlist (T-705, #620)
 
 - Expected: Settings > Playlists > "Tidy up the playlist" looks at the Live TV list and shows one page per topic that applies (countries, divider-only categories, readable names, duplicates, event times, missing logos), then a summary. Nothing changes before "Apply"; "Cancel" and Back change nothing. It uses hidden categories and existing switches. "Undo the clean-up" shows the categories again and turns those switches off. Categories without a recognisable country are never hidden by the country page. Hidden channels stay usable as fallbacks. Per profile.
@@ -7569,6 +7577,27 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `StudioSub.ICON -> IconPicks(st)` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-740-selectable-app-icon.md`.
 
+### B-1192 Favorites: move a favorite with Up/Down while held (menu "Move with Up/Down")
+
+- Expected: on the Favorites tab, the menu of a favorite channel (menu key or long OK) has "Move with Up/Down" (not on touch, only with two or more favorites). Choosing it closes the menu; the channel is held: Up and Down move it one place at a time, the focus stays on it, and it can be moved as often as needed. OK or Back puts it down; Back does not leave the tab. Left and Right do nothing. The new order is kept (same as "Nach oben/unten verschieben"). Held channels are shown with a light tint. The step-by-step items in the menu stay as before.
+- Marker: `fun Modifier.floatingFav(item: Item, shown: List<Item>): Modifier` in `app/src/main/java/com/ipvio/stream/FavReorder.kt`
+- Marker: `acts.add(Triple("Mit Hoch/Runter verschieben", AIcon.Up)` in `app/src/main/java/com/ipvio/stream/FavReorder.kt`
+- Marker: `.floatingFav(item, reorder)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Test steps (**not device tested**, Android TV or Fire TV): 1. Favorites tab with at least three channels, press the menu key on the second one. 2. Choose "Move with Up/Down": the menu closes and the channel is tinted. 3. Press Down twice: it moves down two places, the focus stays on it. 4. Press Up once. 5. Press OK: it stays where it is and the tint goes; a short OK afterwards opens the channel as before. 6. Repeat and press Back instead of OK: the tab stays open. 7. Restart the app: the order is kept.
+
+### B-1193 Live TV: move a channel with Up/Down while held in an own channel list
+
+- Expected: in an own channel list of Live TV, the menu of a channel (menu key or long OK) has "Move with Up/Down" (not on touch, only with two or more channels in the list). Choosing it closes the menu; the channel is held with a light tint: Up and Down move it one place at a time, the focus stays on it. OK or Back puts it down; Back does not leave the tab. Left and Right do nothing. While a channel is held, Up and Down do not jump to the search button or wrap to the other end of the list. The new order is kept in the list (same as "Nach oben/unten"). "Nach oben" and "Nach unten" stay as before.
+- Marker: `private fun Modifier.floatingInList(list: ChList?, chId: String): Modifier` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `acts.add(Triple("Mit Hoch/Runter verschieben", AIcon.Up) { ChannelListFloat.lift(item.id) })` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Test steps (**not device tested**, Android TV or Fire TV): 1. Live TV: open an own channel list with at least three channels. 2. Press the menu key on the second channel and choose "Move with Up/Down": the menu closes and the row is tinted. 3. Press Down twice, then Up: the channel moves, the focus stays on it. 4. Move it to the first row and press Up once more: no jump to the search button, nothing else changes. 5. Press OK: the channel stays where it is and the tint goes; a short OK afterwards plays the channel as before. 6. Repeat and press Back instead of OK: the Live TV tab stays open. 7. Leave and reopen the list: the order is kept.
+
+### B-1194 Live TV: move a favorite channel with Up/Down while held (Favorites category)
+
+- Expected: in the Favorites category of Live TV, the menu of a favorite channel (menu key or long OK) has "Move with Up/Down" (not on touch, only with two or more favorites). Choosing it closes the menu; the channel is held with a light tint: Up and Down move it one place at a time, the focus stays on it. OK or Back puts it down; Back does not leave the tab. Left and Right do nothing. While held, Up and Down do not jump to the search button or wrap to the other end. The new order is kept (same as "Nach oben/unten" and as on the Favorites tab). The step items stay as before.
+- Marker: `.then(if (favShown != null) Modifier.floatingFav(item, favShown) else Modifier)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `if (!isTouch() && favShown.size > 1) acts.add(Triple("Mit Hoch/Runter verschieben", AIcon.Up) { FavFloat.lift(item.id); FavFocus.follow(item.id) })` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Test steps (**not device tested**, Android TV or Fire TV): 1. Live TV > Favorites category with at least three favorite channels. 2. Press the menu key on the second channel and choose "Move with Up/Down": the menu closes and the row is tinted. 3. Press Down twice, then Up: the channel moves, the focus stays on it. 4. Move it to the top and press Up once more: no jump to the search button. 5. Press OK: it stays where it is, the tint goes; a short OK afterwards plays the channel. 6. Repeat and press Back: the tab stays open. 7. Restart the app: the order is kept.
 ### B-1155 Sports Hub: filter "On my channels" (T-743)
 
 - Expected: the list of the filter button has "On my channels" below "Favorites only"; the button names it; it is off by default and kept after a restart. With it on, Overview, Live, Schedule and the next games on Favorites list only games with a channel (found or chosen by hand), and the numbers per sport follow. A game stays while its channel is not known (channel match or TV guide not ready) and when it starts more than 48 hours ahead (line under the list). A finished game is hidden only after an archive search ended without a show for it. A hidden game does not come back while it is searched again after a new guide version. A game under the cursor that is hidden hands the cursor to its neighbour. When only this filter empties a list, the page says why and offers "Reset filters", which switches it off too. Leagues, Teams, Channels and Archive are not filtered. Off: everything as before.
@@ -7978,12 +8007,12 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 
 ### B-1186 Sports Hub: a channel given to a team, with "Watch" on the team page (T-769, #676)
 
-- Expected: the overview of a team page begins with "Assign channel", also while the details load or when there are none. The window lists channels named like the team first, then the sports channels; a search finds every channel by name or category; OK takes one and closes. Then "Watch" (main button) and "Choose another channel" stand there with the channel name below; "Watch" needs no TV guide entry, and the player's list is the category of the channel. The link stays over restarts and playlist reloads (found again by id and name, by name, or by id and category); when the playlist has no such channel, a line says so with the stored name and "Watch" is not offered. "Remove assignment" in the window removes it. One link per team and sport, per profile, part of backup and sync; "Reset all settings" keeps it. No stream address is stored.
+- Expected: the overview of a team page begins with "Assign channel", also while the details load or when there are none. The window lists channels named like the team first, then the sports channels; a search finds every channel by name or category; OK adds a channel or takes it away and the window stays open; "Done" closes it (T-777). Then "Watch" (main button) and "Assign channel" stand there with the channel names below; with several channels "Watch" asks which one; "Watch" needs no TV guide entry, and the player's list is the category of the channel. The link stays over restarts and playlist reloads (found again by id and name, by name, or by id and category); when the playlist has no such channel, a line says so with the stored name and "Watch" is not offered. "Remove assignment" in the window removes it. Any number of channels per team and sport (several lines of one key in `links`, the old single line reads the same), per profile, part of backup and sync; "Reset all settings" keeps it. No stream address is stored.
 - Cursor: Down from the tabs reaches the buttons; after the window closes it is on the assign button; when "Watch" goes away under the cursor, that button takes it.
 - Marker: `item(key = "channel") { TeamChannelRow(l, t, hub) }` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
 - Marker: `links.putAll(SportTeamLinkLogic.decode(p.getString("links", "") ?: ""))` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
 - Marker: `.putString("links", SportTeamLinkLogic.encode(links))` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
-- Marker: `SportTeamLinkLogic.resolve(link, hub.live` in `app/src/main/java/com/ipvio/stream/SportTeamChannel.kt`
+- Marker: `links.associateWith { x -> SportTeamLinkLogic.resolve(x, hub.live` in `app/src/main/java/com/ipvio/stream/SportTeamChannel.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-769-team-channel.md`.
 - Status: JVM `SportTeamLinkLogicTest`, `DictT769Test`; key runs and pictures with Robolectric (TV, phone width); **not device tested**.
 
@@ -7996,6 +8025,29 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `const val URL = "https://www.paypal.com/ncp/payment/EUSU4WAGRJNXY"` in `app/src/main/java/com/ipvio/stream/Donate.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-772-donation-text.md`.
 - Status: JVM `DictT772Test`, `RestTouchLogicTest`; pictures and key run with Robolectric (TV, phone upright); **not device tested**.
+
+### B-1190 TV guide and player channel list follow the category of the playing channel (T-775)
+
+- Expected: the TV guide opens with its category column on the category of the playing channel (group, favorites, own list or "All channels" as it was started), not on "Current list", which stays the first row. After a channel of another category was chosen in the guide, Left in the player shows that category. Back to Live TV is unchanged (B-1180).
+- Marker: `startCat = playCat, onCat = { playCat = it }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `GuideStartLogic.start(cats, startCat` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-775-guide-start-category.md`.
+- Status: JVM `GuideStartLogicTest`; **not device tested**.
+
+### B-1191 Categories: the cursor stays when a category jumps away (T-776)
+
+- Expected: Live TV, Movies and Series. After a category is made a favorite or no longer one, or moved to the top or the end, the cursor is on the category that followed it (at the end of the column: the one before), not on the moved one. "Move up", "Move down" and moving with Up/Down still carry the cursor along. On touch nothing changes.
+- Marker: `keepPlace(n); CatFavs.toggle` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `keepPlace(e.first); onFav?.invoke(e.first)` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-776-category-cursor-stays.md`.
+- Status: JVM `CatStayLogicTest`; **not device tested**.
+
+### B-1195 TV guide: holding OK on a show opens the record window without pressing "Record"
+
+- Expected: holding OK (or pressing the menu key) on a show in the TV guide opens the window for the show. Nothing in it is pressed by that: when OK is released, "Record" is not confirmed, and no other button is activated. Something may be focused; the window only opens. Later OK presses in the window work as before.
+- Marker: `var armed by remember(show) { mutableStateOf(false) }` in `app/src/main/java/com/ipvio/stream/LiveSettingsUi.kt`
+- Marker: `if (!ok || armed) false` in `app/src/main/java/com/ipvio/stream/LiveSettingsUi.kt`
+- Test steps (**not device tested**, Android TV or Fire TV): 1. TV guide: hold OK on a show that starts later. 2. Release OK: the window opens and no recording is planned (check Settings > Recordings or the list of planned recordings). 3. Press the menu key on another later show and release: the window opens, nothing is pressed. 4. Press OK on "Record" yourself: it is planned as before. 5. Hold OK on a show that is starting now: the window opens and nothing is pressed.
 
 ### B-1197 Settings > Profiles: renaming a profile (T-783)
 

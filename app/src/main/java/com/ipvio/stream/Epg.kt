@@ -365,6 +365,20 @@ object Xmltv {
             // heaviest CPU work after the start). Without a guide, or with "Reload", it starts at once.
             if (!force && progs.isNotEmpty()) Calm.await()
             if (progs.isEmpty()) status = "Wird geladen …"
+            // B-1196: the source renames and removes files, so its folder is read again before each download
+            val chosen = PublicGuides.countries
+            var publicNow = public
+            var used = emptyList<String>()
+            if (chosen.isNotEmpty()) {
+                val listing = PublicGuides.listing()
+                if (!isActive) return@launch
+                if (listing == null) Diag.note("Guide: public folder listing not read, saved addresses used")
+                used = PublicGuideLogic.current(listing, chosen, PublicGuides.urls)
+                publicNow = used.filter { it !in own }.toSet()
+            }
+            val sources = own + publicNow
+            // the stored copy from before keeps the key [uk]; what is loaded now is stored under the key of its addresses
+            val newKey = EpgCacheLogic.urlsKey(sources)
             val map = HashMap<String, List<EpgEntry>>()   // sorted, without doubles ([EpgMergeLogic])
             val fromPublic = HashSet<String>()   // T-704: guide IDs only a public file has
             var err: String? = null
@@ -386,7 +400,7 @@ object Xmltv {
             val allIcons = HashMap<String, String>()
             val dir = LinkedHashMap<String, EpgOverrideLogic.GuideChannel>()
             val moved = HashMap<String, Long>()   // T-702: provider host → the correction its shows are read with
-            for (u in all) {
+            for (u in sources) {
                 if (!isActive) break
                 val shift = EpgShift.shiftFor(u)
                 if (EpgShift.isProviderGuide(u)) moved[EpgOverrideLogic.hostOf(u)] = shift
@@ -395,7 +409,7 @@ object Xmltv {
                 var full = false
                 try {
                     // T-704: a public source is not the provider: no provider identification, no backup servers
-                    val call = (if (u in public) publicClient else client).newCall(Request.Builder().url(u).build())
+                    val call = (if (u in publicNow) publicClient else client).newCall(Request.Builder().url(u).build())
                     load.blocking(run, { call.cancel() }) {
                         parse(call, wanted, part, map, past, chans, red, bi, weak, allIcons, dir, EpgOverrideLogic.hostOf(u), shift) { run?.isActive != false }
                     }
@@ -409,7 +423,7 @@ object Xmltv {
                     truncated = true; err = "OutOfMemoryError"; full = true
                 }
                 for ((k, v) in part) {
-                    if (u in public) {
+                    if (u in publicNow) {
                         if (!PublicGuideLogic.mayFill(k, map, red, fromPublic)) continue
                         fromPublic.add(k)
                     }
@@ -445,8 +459,9 @@ object Xmltv {
             // T-704: which channels stand on a public guide, so the provider's short guide still goes first for them
             publicKeys = fromPublic
             runCatching { java.io.File(app.cacheDir, PUBLIC_KEYS_FILE).writeText(fromPublic.joinToString("\n")) }
-            val data = EpgCacheLogic.Data(uk, sig, EpgCacheLogic.savedAt(now, incomplete), shown.progs, shown.redirect, shown.byItem, truncated, icons = shown.icons)
+            val data = EpgCacheLogic.Data(newKey, sig, EpgCacheLogic.savedAt(now, incomplete), shown.progs, shown.redirect, shown.byItem, truncated, icons = shown.icons)
             if (!publish(run, data, err)) return@launch
+            if (used.isNotEmpty()) PublicGuides.refresh(app, chosen, used)
             EpgShift.shown(moved, filled)
             // T-566: the picker keeps the channels of the file that failed
             if (incomplete) runCatching {
@@ -455,7 +470,7 @@ object Xmltv {
             }
             if (dir.isNotEmpty()) runCatching {
                 val tmp = java.io.File(app.cacheDir, EpgCacheLogic.CHANNELS_FILE + ".tmp")
-                tmp.outputStream().buffered(1 shl 16).use { EpgCacheLogic.writeChannels(it, uk, dir.values.toList()) }
+                tmp.outputStream().buffered(1 shl 16).use { EpgCacheLogic.writeChannels(it, newKey, dir.values.toList()) }
                 val f = java.io.File(app.cacheDir, EpgCacheLogic.CHANNELS_FILE)
                 if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
             }
