@@ -332,8 +332,8 @@ object SportHubFavs {
     val sports = androidx.compose.runtime.mutableStateListOf<String>()
     val teams = androidx.compose.runtime.mutableStateMapOf<String, TeamFav>()
     val players = androidx.compose.runtime.mutableStateListOf<PlayerFav>()
-    /** T-769 (#676): the channel given to a team for good (new key `links`, additive), by [SportTeamLinkLogic.teamKey]. */
-    val links = androidx.compose.runtime.mutableStateMapOf<String, SportTeamLinkLogic.Link>()
+    /** T-769 (#676), T-777: the channels given to a team for good (key `links`), by [SportTeamLinkLogic.teamKey]. */
+    val links = androidx.compose.runtime.mutableStateMapOf<String, List<SportTeamLinkLogic.Link>>()
     private var inited = false
     private fun prefs(c: android.content.Context) = Profiles.sp(c, "ipvio_sporthub")
 
@@ -366,10 +366,10 @@ object SportHubFavs {
             .apply()
     }
 
-    /** Gives the channel to the team; null removes the link. */
-    fun setLink(c: android.content.Context, teamKey: String, link: SportTeamLinkLogic.Link?) {
+    /** The channels of the team; an empty list removes the entry. */
+    fun setLinks(c: android.content.Context, teamKey: String, list: List<SportTeamLinkLogic.Link>) {
         init(c)
-        if (link == null) links.remove(teamKey) else links[teamKey] = link
+        if (list.isEmpty()) links.remove(teamKey) else links[teamKey] = list
         save(c)
     }
 

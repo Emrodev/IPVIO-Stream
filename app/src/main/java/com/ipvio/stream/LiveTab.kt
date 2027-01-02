@@ -472,6 +472,26 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     }
     // T-636: the search was ended: back into the full list, on the channel that had the cursor last
     LaunchedEffect(find.returnTick) { if (find.returnTick > 0) { kotlinx.coroutines.delay(40); enterChannels() } }
+    // T-776: a category that jumps away leaves the cursor at its place: (moved row, its old index, the row that takes the cursor)
+    var stay by remember { mutableStateOf<Triple<String, Int, String>?>(null) }
+    val stayReq = remember { FocusRequester() }
+    val touchNow = isTouch()
+    fun keepPlace(moved: String) {
+        if (touchNow) return
+        val next = CatStayLogic.neighbour(names, moved) { LiveGenre.isGenreKey(it) || (liveIsGroupKey(it) && groups.containsKey(liveGroupName(it))) } ?: return
+        stay = Triple(moved, names.indexOf(moved), next)
+    }
+    LaunchedEffect(stay) {
+        val (moved, at, next) = stay ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(60)   // the menu closes first and gives the cursor back to its row
+        val j = names.indexOf(next)
+        if (names.indexOf(moved) != at && j >= 0) {
+            hot = next
+            if (catState.layoutInfo.visibleItemsInfo.none { it.index == j }) runCatching { catState.scrollToItem(maxOf(j - 3, 0)) }
+            for (n in 0 until 10) { kotlinx.coroutines.delay(30); if (focusOk(stayReq)) break }
+        }
+        stay = null
+    }
     var ask by remember { mutableStateOf<NameAsk?>(null) }
     SideEffect { ContentFocus.tab = 3 }
     // Selection points to a deleted list: back to "All channels"
@@ -662,6 +682,8 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         CatRow(
                             label, count, n == hot,
                             (if (n == hot) Modifier.focusRequester(ContentFocus.req) else Modifier).then(
+                                if (n == stay?.third) Modifier.focusRequester(stayReq) else Modifier
+                            ).then(
                                 if (i == names.lastIndex) Modifier.focusRequester(lastCat) else Modifier
                             ).then(
                                 if (i == 0) Modifier.focusRequester(firstCat) else Modifier
@@ -697,8 +719,8 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                                 1 -> floatingCat = n
                                 2 -> CatOrder.move(ctx, CatOrder.LIVE, liveMoveKeys, gk, -1)
                                 3 -> CatOrder.move(ctx, CatOrder.LIVE, liveMoveKeys, gk, 1)
-                                4 -> CatOrder.toTop(ctx, CatOrder.LIVE, liveMoveKeys, gk)
-                                else -> CatOrder.toBottom(ctx, CatOrder.LIVE, liveMoveKeys, gk)
+                                4 -> { keepPlace(n); CatOrder.toTop(ctx, CatOrder.LIVE, liveMoveKeys, gk) }
+                                else -> { keepPlace(n); CatOrder.toBottom(ctx, CatOrder.LIVE, liveMoveKeys, gk) }
                             }
                         }
                         }
@@ -713,14 +735,14 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                             catMenu = false
                             val all = liveMoveKeys
                             when (catKeep[j]) {
-                                0 -> CatFavs.toggle(ctx, gk)
+                                0 -> { keepPlace(n); CatFavs.toggle(ctx, gk) }
                                 1 -> { if (sel == n) sel = LIVE_ALL; HiddenCats.hide(ctx, gk) }
                                 2 -> privateToggle(ctx, Kind.LIVE, gk)
                                 3 -> floatingCat = n
                                 4 -> CatOrder.move(ctx, CatOrder.LIVE, all, gk, -1)
                                 5 -> CatOrder.move(ctx, CatOrder.LIVE, all, gk, 1)
-                                6 -> CatOrder.toTop(ctx, CatOrder.LIVE, all, gk)
-                                7 -> CatOrder.toBottom(ctx, CatOrder.LIVE, all, gk)
+                                6 -> { keepPlace(n); CatOrder.toTop(ctx, CatOrder.LIVE, all, gk) }
+                                7 -> { keepPlace(n); CatOrder.toBottom(ctx, CatOrder.LIVE, all, gk) }
                                 else -> sortMenu = true
                             }
                         }

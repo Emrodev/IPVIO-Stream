@@ -42,10 +42,26 @@ class SportTeamLinkLogicTest {
     }
 
     @Test fun storedTextComesBackAndDamagedLinesAreLeftOut() {
-        val links = mapOf("soccer|fulham" to link, "soccer|arsenal" to Link("1", "Tab\there", ""))
+        val links = mapOf("soccer|fulham" to listOf(link), "soccer|arsenal" to listOf(Link("1", "Tab\there", "")))
         val back = SportTeamLinkLogic.decode(SportTeamLinkLogic.encode(links) + "\nbroken\n\t\t\t")
-        assertEquals(mapOf("soccer|fulham" to link, "soccer|arsenal" to Link("1", "Tab here", "")), back)
-        assertEquals(emptyMap<String, Link>(), SportTeamLinkLogic.decode(""))
+        assertEquals(mapOf("soccer|fulham" to listOf(link), "soccer|arsenal" to listOf(Link("1", "Tab here", ""))), back)
+        assertEquals(emptyMap<String, List<Link>>(), SportTeamLinkLogic.decode(""))
+    }
+
+    @Test fun severalChannelsOfOneTeamKeepTheirOrder() {
+        val links = mapOf("soccer|fulham" to listOf(link, Link("8", "Fulham TV", "EPL")))
+        assertEquals(links, SportTeamLinkLogic.decode(SportTeamLinkLogic.encode(links)))
+    }
+
+    @Test fun okAddsAChannelAndTakesItAwayAgain() {
+        val other = Link("8", "Fulham TV", "EPL")
+        val both = SportTeamLinkLogic.toggle(listOf(link), mapOf(link to "7"), other)
+        assertEquals(listOf(link, other), both)
+        assertEquals(listOf(link), SportTeamLinkLogic.toggle(both, mapOf(link to "7", other to "8"), other))
+        // Found again under a new id: OK on that channel takes the old link away
+        assertEquals(emptyList<Link>(), SportTeamLinkLogic.toggle(listOf(link), mapOf(link to "9"), Link("9", "Fulham HD", "EPL")))
+        // A link whose channel is missing stays
+        assertEquals(listOf(link, other), SportTeamLinkLogic.toggle(listOf(link), mapOf(link to null), other))
     }
 
     @Test fun channelsNamedLikeTheTeamAreSuggestedExactFirst() {

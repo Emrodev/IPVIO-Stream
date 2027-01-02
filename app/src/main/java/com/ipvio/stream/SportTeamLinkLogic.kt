@@ -4,7 +4,7 @@ import java.text.Normalizer
 import java.util.Locale
 
 /**
- * T-769 (#676): the channel a user gave to a team for good. No Android imports (`SportTeamLinkLogicTest`).
+ * T-769 (#676), T-777: the channels a user gave to a team for good. No Android imports (`SportTeamLinkLogicTest`).
  */
 object SportTeamLinkLogic {
     /** The linked channel. No stream address is stored: it holds the login of the playlist, and the link is part of the backup. */
@@ -34,19 +34,31 @@ object SportTeamLinkLogic {
     /** One link per team and sport: a club plays in several competitions, and two sports can have a team of the same name. */
     fun teamKey(sport: String, team: String): String = sport + "|" + words(team).joinToString(" ")
 
-    /** One line per link: team key, channel id, channel name, category, separated by tabs. */
-    fun encode(links: Map<String, Link>): String = links.entries.joinToString("\n") { (k, l) ->
+    /**
+     * One line per link: team key, channel id, channel name, category, separated by tabs. A team with several channels has several
+     * lines; a single line is the format of the versions with one channel per team.
+     */
+    fun encode(links: Map<String, List<Link>>): String = links.entries.flatMap { (k, list) -> list.map { k to it } }.joinToString("\n") { (k, l) ->
         listOf(k, l.channelId, l.name, l.group).joinToString("\t") { it.replace('\t', ' ').replace('\n', ' ') }
     }
 
     /** Damaged lines are left out. */
-    fun decode(text: String): Map<String, Link> {
-        val out = LinkedHashMap<String, Link>()
+    fun decode(text: String): Map<String, List<Link>> {
+        val out = LinkedHashMap<String, ArrayList<Link>>()
         for (line in text.split("\n")) {
             val x = line.split("\t")
-            if (x.size >= 4 && x[0].isNotBlank() && x[1].isNotBlank()) out[x[0]] = Link(x[1], x[2], x[3])
+            if (x.size >= 4 && x[0].isNotBlank() && x[1].isNotBlank()) out.getOrPut(x[0]) { ArrayList() }.add(Link(x[1], x[2], x[3]))
         }
         return out
+    }
+
+    /**
+     * OK on [channel] in the window: takes it away when one of [links] stands for it, else adds it at the end. [found] = the id of the
+     * playlist channel each link was resolved to. Links whose channel is missing stay.
+     */
+    fun toggle(links: List<Link>, found: Map<Link, String?>, channel: Link): List<Link> {
+        val mine = links.filter { found[it] == channel.channelId || (it.channelId == channel.channelId && it.name == channel.name) }
+        return if (mine.isEmpty()) links + channel else links - mine.toSet()
     }
 
     /**
