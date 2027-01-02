@@ -63,7 +63,7 @@ object HomeSnapshotLogic {
     fun fileName(key: Int, profile: Int): String = "pl_" + key + (if (profile == 0) "" else "_p$profile") + ".home"
 
     /**
-     * True for any snapshot file (T-788: the saved Kids lists too), of every playlist and profile (and what a stopped write left). T-750c: all of them go when a
+     * True for any snapshot file (T-805: the saved Kids lists too), of every playlist and profile (and what a stopped write left). T-750c: all of them go when a
      * playlist is deleted, a snapshot of several playlists holds titles and addresses of each.
      */
     fun isSnapshotFile(name: String): Boolean = Regex("pl_-?\\d+(_p\\d+)?\\.(home|kids)(\\.tmp)?").matches(name)

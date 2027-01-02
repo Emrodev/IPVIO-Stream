@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-789: a movie or episode the provider refuses for a moment. */
+/** T-806: a movie or episode the provider refuses for a moment. */
 class RefusedFilmLogicTest {
     @Test fun aRefusedFilmIsTriedAgainAfterLongerPauses() {
         for (status in listOf(406, 458)) {

@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Kids profile (T-788, B-1202): the titles shown the last time are there at once after a switch or start, while the playlist is still loading. A change of the age or of other limits drops that saved list.
-- Playback (T-789, B-1203): a movie or episode the provider refuses for a moment (406 or a connection limit) is tried again after longer pauses and no longer marked as broken on 406. In the Kids profile and Simple Mode the loading sign stays during the retries and the provider's answer is shown.
+- Kids profile (T-805, B-1225): the titles shown the last time are there at once after a switch or start, while the playlist is still loading. A change of the age or of other limits drops that saved list.
+- Playback (T-806, B-1226): a movie or episode the provider refuses for a moment (406 or a connection limit) is tried again after longer pauses and no longer marked as broken on 406. In the Kids profile and Simple Mode the loading sign stays during the retries and the provider's answer is shown.
 - Preferred version order (T-783, B-1197): under Settings > Player, below "With several sources", the tags 4K, 1080p, 720p, SD, HEVC and WEB each get a place. The order decides which version of a movie or series is picked first. The default (the order as listed) picks as before. The device limit and a choice on the detail page still apply; HEVC and WEB are read from the category name. Not device tested.
 - TV guide: holding OK on a show opens the record window without confirming "Record" when OK is released (B-1195). Not device tested.
 - Public TV guides (B-1196): the file list of the source is read again at each guide download, so files renamed or removed by the source no longer leave the guide empty. If the list cannot be read, the saved addresses are used. Not device tested.

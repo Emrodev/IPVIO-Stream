@@ -7,7 +7,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 
-/** T-788: reads and writes the saved Kids list ([KidsSnapshotLogic]). All of it off the main thread. */
+/** T-805: reads and writes the saved Kids list ([KidsSnapshotLogic]). All of it off the main thread. */
 internal object KidsSnapshot {
     class Lists(val movies: List<Item>, val series: List<Item>, val live: List<Item>)
 

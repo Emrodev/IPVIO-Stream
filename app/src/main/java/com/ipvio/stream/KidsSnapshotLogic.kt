@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-788: the saved Kids list. The Kids screen has nothing to show until the whole playlist is read and the hub is matched,
+ * T-805: the saved Kids list. The Kids screen has nothing to show until the whole playlist is read and the hub is matched,
  * so it keeps the titles it showed last time in a small file per playlist and profile and shows them in the meantime.
  * A saved list must never show a title the current settings would block: the file carries a signature of everything that
  * decides which titles are allowed, and any difference means it is not used. Without Android, covered by `KidsSnapshotLogicTest`.

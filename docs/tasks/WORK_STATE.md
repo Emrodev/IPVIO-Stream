@@ -1,6 +1,6 @@
 ## UPDATE 2027-01-02 - Kids list at once, refused film (branch fix/t-787-kids-quick-list)
 
-- Done: T-788 and T-789, task files hold state and risks. Both change visible behaviour and need the maintainer's approval.
+- Done: T-805 and T-806, task files hold state and risks. Both change visible behaviour and need the maintainer's approval.
 - **Not device tested.**
 
 ## UPDATE 2027-01-02 - T-783 preferred version order (branch feature/preferred-version-order)
