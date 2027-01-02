@@ -378,7 +378,7 @@ object ExtSyncLogic {
             settings("fallback", "probe", "retry_level", "live_fallback"), scoped = false, removals = false),
         Channel("ipvio_livetv", "livetv", Category.SETTINGS,
             settings("up_next", "genres", "guide_preview", "pad", "ts_min", "names_events", "names_zone"), scoped = false, removals = false),
-        Channel("ipvio_side", "side", Category.SETTINGS, settings("pos", "labels"), removals = false),
+        Channel("ipvio_side", "side", Category.SETTINGS, settings("pos", "labels", "exit", "exit_top"), removals = false),
         Channel("ipvio_homelayout", "home", Category.SETTINGS, settings("order", "hidden"), removals = false),
         Channel("ipvio_boomerlayout", "boomerhome", Category.SETTINGS, settings("order", "hidden"), removals = false),
         // Not "on" and "lock": switching Boomer mode on stays a choice of each device

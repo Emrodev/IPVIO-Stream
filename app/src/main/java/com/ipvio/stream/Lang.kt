@@ -145,6 +145,28 @@ object Lang {
         loadT276Texts()  // T-276d: smart categories
         loadT479Texts()  // T-479: settings search words for what came from dev
         loadT737Texts()  // T-737: VPN kill switch
+        loadT741Texts()  // T-741: filter that still searches a portal category
+        loadT743Texts()  // T-743: Sports Hub filter "On my channels"
+        loadT754Texts()  // T-754: saved filters of the Sports Hub
+        loadT753Texts()  // T-753: Sports Hub filter "In my languages"
+        loadT745Texts()  // T-745: "Exciting now" on the Sports Hub overview
+        loadT746Texts()  // T-746: conference of the Sports Hub
+        loadT747Texts()  // T-747: running games in the Live TV player
+        loadT749Texts()  // T-749: the view of the Sports Hub
+        loadT755Texts()  // T-755: the one search of the Sports Hub
+        loadT765Texts()  // T-765: search inside a Movies or Series list
+        loadT771Texts()  // T-771: rating of one platform in Films and Series
+        loadT768Texts()  // T-768: language of the trailers
+        loadT748Texts()  // T-748: knockout rounds of a competition
+        loadT751Texts()  // T-751: FFmpeg decoder for H.264 video
+        loadT758Texts()  // T-758: lead time of the Sports Hub reminders
+        loadT769Texts()  // T-769: channel of a team
+        loadT772Texts()  // T-772: donation text
+        loadT766Texts()  // T-766: move a favorite to any place
+        loadT742Texts()  // T-742: "Hide results" on the game page
+        loadT756Texts()  // T-756: the week in the schedule of the Sports Hub
+        loadT760Texts()  // T-760: "Ask Vio"
+        loadT760dTexts()  // T-760d: AI answers in "Ask Vio"
         loadT647Texts()  // T-647: sports of the extra sources
         // 1.4.5: only registered here; I18nCore parses a language the first time it is used (German: never)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictNl1, DictNl2, DictNl3, DictNl4, DictNl5, DictNl6, DictEnNl, DictNlW, DictT051Nl, DictT055Nl, DictT070Nl, DictT071Nl, DictT078Nl, DictT079Nl, DictTrailerNl, DictT080Nl, DictT081Nl, DictT106Nl, DictT109Nl, DictLastModNl)
@@ -206,6 +228,9 @@ object Lang {
             I18nCore.loadColumn(I18nCore.CODES.indexOf(code), block)
         // T-223: last, so these translations win over older columns for the same German key (applyColumns: later blocks win)
         loadT223Texts()
+        loadT767Texts()  // T-767: "Exit app" in the settings
+        loadT774Texts()  // T-774: "Exit app" in the menu bar
+        loadT770Texts()  // T-770: AI help notebook on Settings > Help
     }
 
     /**

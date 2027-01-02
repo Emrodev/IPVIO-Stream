@@ -36,6 +36,11 @@ class SportTouchLogicTest {
         assertEquals(listOf(2, 3, 2), listOf(4, 6, 2).map { SportTouchLogic.columns(it, narrow = true) })
     }
 
+    // T-749
+    @Test
+    fun theChannelStandsBelowTheTeamsOnAPhoneOnly() =
+        assertEquals(listOf(SizeClass.PHONE), SizeClass.entries.filter { SportTouchLogic.channelBelow(it) })
+
     @Test
     fun gameOpensNextToTheListOnlyOnATabletHeldSideways() {
         val f = ThemeMath.uiFactor(0, 1280, 800)

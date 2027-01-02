@@ -70,7 +70,8 @@ internal class StudioInfo(val title: String, val spot: StudioLogic.Spot, val key
 
 /** Lists one level below the rail's page. */
 internal enum class StudioSub(val title: String) {
-    STYLE("Stil"), DESIGNS("Fertige Designs"), ACCENT("Farbthema"), CUSTOM("Eigene Farben"), BACKGROUND("Hintergrund"), ICON("App-Symbol")
+    STYLE("Stil"), DESIGNS("Fertige Designs"), ACCENT("Farbthema"), CUSTOM("Eigene Farben"), BACKGROUND("Hintergrund"), ICON("App-Symbol"),
+    SPORT_SETS(SPORT_ARRANGEMENTS), SPORT_FRAME("Anordnung"), SPORT_OVERVIEW("Übersicht"), SPORT_GAMES("Spiele")
 }
 
 /** State of the open studio: the explained row, the open list, undo and the row that gets the focus next. */
@@ -227,8 +228,8 @@ private fun Rail(st: StudioState, onDone: () -> Unit, modifier: Modifier) {
             StudioAction("Rückgängig", AIcon.Undo, !st.history.empty, Modifier.weight(1f), StudioInfo("Rückgängig", spot) {
                 listOf(if (st.history.empty) "Noch nichts geändert, seit diese Seite offen ist." else "Nimmt die letzte Änderung zurück. Mehrmals drücken geht Schritt für Schritt weiter zurück.")
             }) { st.undo() }
-            StudioAction("Zurücksetzen", AIcon.Refresh, true, Modifier.weight(1f), StudioInfo("Diese Seite zurücksetzen", spot) {
-                listOf("Stellt alle Einstellungen dieser Seite auf den Standard. „Rückgängig“ holt deine Einstellungen zurück.")
+            StudioAction("Zurücksetzen", AIcon.Refresh, true, Modifier.weight(1f), StudioInfo(if (page == StudioLogic.SPORT_HUB) "Zurücksetzen" else "Diese Seite zurücksetzen", spot) {
+                listOf(if (page == StudioLogic.SPORT_HUB) SPORT_RESET else "Stellt alle Einstellungen dieser Seite auf den Standard. „Rückgängig“ holt deine Einstellungen zurück.")
             }) { st.grabbed = null; st.change("reset") { when (page) { StudioLogic.BOOMER -> Boomer.reset(st.ctx); StudioLogic.SPORT_HUB -> SportHubPrefs.resetLayout(st.ctx); else -> SettingsReset.page(st.ctx, page) } } }
         }
         key(st.sub) {

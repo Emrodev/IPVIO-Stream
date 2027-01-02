@@ -64,6 +64,7 @@ object SoftAudio {
                 }
             )
             .setEnableDecoderFallback(true)
+            .setMediaCodecSelector(VideoDecoderSwitch())   // decoder order for the preview and the second picture
     }
 
     /**

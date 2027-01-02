@@ -33,6 +33,9 @@ object RestTouchLogic {
      */
     fun donateTapOpens(touch: Boolean, url: String): Boolean = touch && url.startsWith("https://")
 
+    /** T-772: the closing lines of the donation page are a focus stop only on TV and only when they end below the screen. */
+    fun donateClosingFocus(touch: Boolean, bottomPx: Float, screenPx: Int): Boolean = !touch && screenPx > 0 && bottomPx > screenPx
+
     /** German key of the text next to the donation QR code: "scan with the phone camera" is useless on the phone itself. */
     fun donateQrKey(touch: Boolean): String =
         if (touch) "Tippe unten auf einen Link, um ihn im Browser zu öffnen. Der QR-Code ist der PayPal-Link und lässt sich mit einem anderen Gerät scannen."

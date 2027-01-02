@@ -39,6 +39,8 @@ object General {
     var trailerPreview by mutableStateOf(false)
     /** Home screen: the trailer of the selected title plays behind the big picture (default off since T-642). */
     var trailerHome by mutableStateOf(false)
+    /** T-768: language code of the trailers, "" = like the app language ([TrailerLangLogic]). */
+    var trailerLang by mutableStateOf("")
     /** T-106: home screen "Classic" (the big preview as before T-103 / T-104); default: the new big preview. */
     var homeClassic by mutableStateOf(false)
     /** T-163: the tile row (Live TV, Movies, Series, ...) on the new home screen; default off, as the new home never showed it. */
@@ -166,6 +168,7 @@ object General {
         trailerPreview = p.getBoolean("trailer_preview", false)
         // T-103: a stored choice stays; "Weak device" has no big preview at all, so no trailer there either
         trailerHome = p.getBoolean("trailer_home", false)
+        trailerLang = p.getString("trailer_lang", "") ?: ""
         homeClassic = p.getBoolean("home_classic", false)
         homeTiles = p.getBoolean("home_tiles", false)
         vodCats = p.getBoolean("vod_cats", false)
@@ -238,6 +241,10 @@ object General {
     fun setKeepAwakeBrowse(c: Context, v: Boolean) { keepAwakeBrowse = v; prefs(c).edit().putBoolean("keep_awake_browse", v).apply() }
     fun setTrailerPreview(c: Context, v: Boolean) { trailerPreview = v; prefs(c).edit().putBoolean("trailer_preview", v).apply() }
     fun setTrailerHome(c: Context, v: Boolean) { trailerHome = v; prefs(c).edit().putBoolean("trailer_home", v).apply() }
+    fun setTrailerLang(c: Context, v: String) {
+        trailerLang = v; prefs(c).edit().putString("trailer_lang", v).apply()
+        DiscoverSession.trailers.clear()   // Discover asks again in the new language
+    }
     fun setHomeTiles(c: Context, v: Boolean) { homeTiles = v; prefs(c).edit().putBoolean("home_tiles", v).apply() }
     fun setHomeClassic(c: Context, v: Boolean) { homeClassic = v; prefs(c).edit().putBoolean("home_classic", v).apply() }
     fun setPlan(c: Context, mode: Int = refreshMode, interval: Int = refreshInterval, hour: Int = refreshHour, minute: Int = refreshMinute, dow: Int = refreshDow) {
@@ -359,6 +366,7 @@ class BootReceiver : BroadcastReceiver() {
         if (a != Intent.ACTION_BOOT_COMPLETED && a != "android.intent.action.QUICKBOOT_POWERON") return
         // Reminders for shows: set the alarm again after the restart
         runCatching { Reminders.schedule(c) }
+        runCatching { SportReminderAlarm.schedule(c) }   // T-758
         runCatching { PlannedRecordings.schedule(c) }   // T-707
         if (!General.autoStartEnabled(c) && !Boomer.isOn(c)) return
         try {

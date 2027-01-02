@@ -55,9 +55,9 @@ object PlaylistMode {
         else PlaylistModeLogic.partKeys(PlaylistModeLogic.maskOf(code)).joinToString(" + ") { Lang.tr(it) }
 
     /** Hidden languages of a playlist plus its content mode as pseudo codes (used while loading, see LangTagLogic.hides). */
-    fun withMode(c: Context, url: String, hidden: Set<String>): Set<String> {
+    fun withMode(c: Context, url: String, hidden: Set<String>, mergeSeasons: Boolean = AppSettings.mergeSeasons): Set<String> {
         val h = hidden + PlaylistModeLogic.pseudoCodes(types(c, url))
-        val m = if (AppSettings.mergeSeasons) h + LangTagLogic.MERGE_SEASONS else h   // #151
+        val m = if (mergeSeasons) h + LangTagLogic.MERGE_SEASONS else h   // #151
         // T-109c: the categories this playlist's content choice leaves out (a stored choice applies even with the switch off)
         val cut = ContentChoiceStore.get(c, url)?.let { CategoryCut.register(it) }
         return if (cut != null) m + cut else m

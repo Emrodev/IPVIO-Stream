@@ -47,7 +47,9 @@ object ColourKeyLogic {
         PLAYER_SCORE("pscore", "Score-Overlay einstellen", player = true),
         PLAYER_CHANNELS("pchannels", "Senderliste im Player", player = true),
         PLAYER_GUIDE("pguide", "TV-Programm im Player", player = true),
-        PLAYER_FAV("pfav", "Sender als Favorit ein/aus", player = true);
+        PLAYER_FAV("pfav", "Sender als Favorit ein/aus", player = true),
+        /** T-747: the panel of the running games over a live channel. */
+        PLAYER_GAMES("pgames", "Laufende Spiele", player = true);
 
         companion object {
             fun of(id: String?): Action? = entries.firstOrNull { it.id == id }
@@ -151,7 +153,7 @@ object ColourKeyLogic {
     val GROUPS: List<Group> = listOf(
         group("Player", "Player",
             Action.PLAYER_INFO, Action.PLAYER_INFO_STAY, Action.PLAYER_SUBS, Action.PLAYER_SUB_SEARCH, Action.PLAYER_AUDIO, Action.PLAYER_ASPECT,
-            Action.PLAYER_SCORE, Action.PLAYER_CHANNELS, Action.PLAYER_GUIDE, Action.PLAYER_FAV, Action.PLAYER_END_TIME, Action.PLAYER_SLEEP, Action.MUTE),
+            Action.PLAYER_SCORE, Action.PLAYER_GAMES, Action.PLAYER_CHANNELS, Action.PLAYER_GUIDE, Action.PLAYER_FAV, Action.PLAYER_END_TIME, Action.PLAYER_SLEEP, Action.MUTE),
         group("Live TV", "Live TV", Action.LIVE, Action.LAST_CHANNEL, Action.GUIDE, "ch:"),
         group("Filme und Serien", "Movies and series", Action.MOVIES, Action.SERIES, Action.CONTINUE, Action.SURPRISE, "cats:m", "cats:s"),
         group("Allgemein", "General", Action.HOME, Action.FAVORITES, Action.MY_LIST, Action.HISTORY, Action.SPORTS, Action.PHONE, Action.INCOGNITO, "cat:")

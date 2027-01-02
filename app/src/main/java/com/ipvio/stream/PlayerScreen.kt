@@ -705,6 +705,10 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 Library.toggleFav(ctx, cur.itemId)
                 notice = Lang.tr(if (Library.isFav(cur.itemId)) "Zu Favoriten hinzugefügt" else "Aus Favoriten entfernt")
             }
+            // T-747: the running games; no button may be on screen for it, so the controls close and nothing is remembered
+            ColourKeyLogic.Action.PLAYER_GAMES -> if (SportGamesPanelLogic.offered(cur.live, cur.archive != null, SimplePlayer.on) && !showChannels && !showGuide) {
+                controls = false; openPanel(Panel.GAMES); lastPanel = Panel.NONE
+            }
             else -> {}
         }
     }
@@ -2189,6 +2193,9 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                 PlayerButtonsLogic.SCORE -> PDiscButton(firstMod(id), label = "Score-Overlay", caption = "Score-Overlay", on = SportAlerts.miniOn, onLabel = setLabel, onClick = { scoreDlg = true }) {
                                     PlayerButtonIcon(id, it)
                                 }
+                                PlayerButtonsLogic.GAMES -> PDiscButton(Modifier.focusRequester(btn.getValue(Panel.GAMES)).then(firstMod(id)), label = "Spiele", caption = "Spiele", onLabel = setLabel, onClick = { openPanel(Panel.GAMES) }) {
+                                    PlayerButtonIcon(id, it)
+                                }
                                 // Not shown by default (they are in the player menu "Settings"), but the user can add them back
                                 PlayerButtonsLogic.ASPECT -> PDiscButton(Modifier.focusRequester(btn.getValue(Panel.ASPECT)).then(firstMod(id)), label = "Bildformat", caption = "Bildformat", on = aspect != 0, onLabel = setLabel, onClick = { openPanel(Panel.ASPECT) }) {
                                     PlayerButtonIcon(id, it)
@@ -2354,7 +2361,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             Guide(
                 zapSrc, cur.itemId, guideFocus, onClose = { showGuide = false }, onArchive = { ch, e -> playArchive(ch, e) },
                 all = overlayLive.ifEmpty { liveAll.ifEmpty { zapSrc } }, onPickIn = { ch, src -> switchTo(ch, src) },
-                onSettings = { SettingsNav.openPage = QuickPanelLogic.PAGE_LIVE; AppNav.settingsAfterPlayer = true; onBack() }
+                onSettings = { SettingsNav.openPage = QuickPanelLogic.PAGE_LIVE; AppNav.settingsAfterPlayer = true; onBack() },
+                startCat = playCat, onCat = { playCat = it }
             ) { switchTo(it, zapSrc) }
         }
 
@@ -2502,6 +2510,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                             PlayerMenuLogic.SLEEP -> MenuEntry(id, "Sleep-Timer", if (sleepIdx == 0) "Aus" else SLEEP_MIN[sleepIdx].toString() + " min", true)
                             PlayerMenuLogic.LAST_CHANNEL -> MenuEntry(id, "Letzter Kanal", null, false)
                             PlayerMenuLogic.SECOND -> MenuEntry(id, "Zusatzbild", second?.title ?: "Aus", true)
+                            PlayerMenuLogic.GAMES -> MenuEntry(id, "Laufende Spiele", null, true)
                             PlayerMenuLogic.SECOND_LAYOUT -> MenuEntry(id, "Anordnung", if (split) "Geteilt" else "Bild-in-Bild", false)
                             PlayerMenuLogic.SECOND_SOUND -> MenuEntry(id, "Ton von", if (audioOnSecond) "Zusatzbild" else "Hauptstream", false)
                             PlayerMenuLogic.SECOND_SIZE -> MenuEntry(id, "Fenstergröße", DualPrefs.SIZE_NAMES[DualPrefs.size], false)
@@ -2542,6 +2551,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                         if (a == null || !Pip.enter(a)) AppToast.show(ctx, Lang.tr("Bild-in-Bild ist gerade nicht möglich"))
                                     }
                                     PlayerMenuLogic.STEP -> openPanel(Panel.STEP, here)
+                                    PlayerMenuLogic.GAMES -> openPanel(Panel.GAMES, here)
                                     PlayerMenuLogic.SUB_STYLE -> openPanel(Panel.SUBSTYLE, here)
                                     PlayerMenuLogic.QUALITY -> openPanel(Panel.QUALITY, here)
                                     PlayerMenuLogic.SPEED -> openPanel(Panel.SPEED, here)
@@ -2589,6 +2599,12 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     panelParent = Panel.NONE
                     controls = false
                     playEpisode(ep)
+                }
+
+                // T-747: what stands in it and where it leads: SportGamesPanel.kt and SportGamesPanelLogic
+                Panel.GAMES -> SportGamesPanel(liveAll, overlaySrc, cur.itemId, panelFocus, back, panelParent != Panel.NONE, { closePanel() }) { ch, listed ->
+                    panel = Panel.NONE; panelParent = Panel.NONE; controls = false
+                    if (ch.id != cur.itemId) switchTo(ch, SportGamesPanelLogic.zapList(zapSrc, ch, curItem, listed) { it.id })
                 }
 
                 Panel.NONE -> {}

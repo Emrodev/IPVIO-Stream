@@ -338,6 +338,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     val firstChan = remember { FocusRequester() }
     // Back from the player: the last watched channel gets the focus (not the sidebar)
     val chanState = remember { LazyListState() }
+    if (sel == FAV_CAT) FollowMovedRow(list, chanState)   // T-766
     val restoreReq = remember { FocusRequester() }
     // Up/Down wrap-around at the ends of the channel list (#107): last row requester and the focused row index
     val lastChan = remember { FocusRequester() }
@@ -471,6 +472,26 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     }
     // T-636: the search was ended: back into the full list, on the channel that had the cursor last
     LaunchedEffect(find.returnTick) { if (find.returnTick > 0) { kotlinx.coroutines.delay(40); enterChannels() } }
+    // T-776: a category that jumps away leaves the cursor at its place: (moved row, its old index, the row that takes the cursor)
+    var stay by remember { mutableStateOf<Triple<String, Int, String>?>(null) }
+    val stayReq = remember { FocusRequester() }
+    val touchNow = isTouch()
+    fun keepPlace(moved: String) {
+        if (touchNow) return
+        val next = CatStayLogic.neighbour(names, moved) { LiveGenre.isGenreKey(it) || (liveIsGroupKey(it) && groups.containsKey(liveGroupName(it))) } ?: return
+        stay = Triple(moved, names.indexOf(moved), next)
+    }
+    LaunchedEffect(stay) {
+        val (moved, at, next) = stay ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(60)   // the menu closes first and gives the cursor back to its row
+        val j = names.indexOf(next)
+        if (names.indexOf(moved) != at && j >= 0) {
+            hot = next
+            if (catState.layoutInfo.visibleItemsInfo.none { it.index == j }) runCatching { catState.scrollToItem(maxOf(j - 3, 0)) }
+            for (n in 0 until 10) { kotlinx.coroutines.delay(30); if (focusOk(stayReq)) break }
+        }
+        stay = null
+    }
     var ask by remember { mutableStateOf<NameAsk?>(null) }
     SideEffect { ContentFocus.tab = 3 }
     // Selection points to a deleted list: back to "All channels"
@@ -557,7 +578,8 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                             val src = list.ifEmpty { live }
                             val known = ScreenCacheLogic.byIds(History.ids, src.asReversed()) { it.id }   // the first channel of an id; no index cache entry for a category list
                             val ch = History.ids.firstNotNullOfOrNull { id -> known[id]?.takeIf { !ParentalLogic.isAdult(it) } } ?: src.firstOrNull()
-                            if (ch != null) { ZapContext.list = src; ZapContext.key = sel; AppNav.openGuide = true; onOpen(ch) }
+                            // T-763 (#694): remember the shown category like OK on a channel does, so Back from the player returns to it
+                            if (ch != null) { ZapContext.list = src; ZapContext.key = sel; if (liveRemembersForGuide(sel)) LiveMemory.setSel(ctx, sel); AppNav.openGuide = true; onOpen(ch) }
                         }
                         return@itemsIndexed
                     }
@@ -660,6 +682,8 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         CatRow(
                             label, count, n == hot,
                             (if (n == hot) Modifier.focusRequester(ContentFocus.req) else Modifier).then(
+                                if (n == stay?.third) Modifier.focusRequester(stayReq) else Modifier
+                            ).then(
                                 if (i == names.lastIndex) Modifier.focusRequester(lastCat) else Modifier
                             ).then(
                                 if (i == 0) Modifier.focusRequester(firstCat) else Modifier
@@ -695,8 +719,8 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                                 1 -> floatingCat = n
                                 2 -> CatOrder.move(ctx, CatOrder.LIVE, liveMoveKeys, gk, -1)
                                 3 -> CatOrder.move(ctx, CatOrder.LIVE, liveMoveKeys, gk, 1)
-                                4 -> CatOrder.toTop(ctx, CatOrder.LIVE, liveMoveKeys, gk)
-                                else -> CatOrder.toBottom(ctx, CatOrder.LIVE, liveMoveKeys, gk)
+                                4 -> { keepPlace(n); CatOrder.toTop(ctx, CatOrder.LIVE, liveMoveKeys, gk) }
+                                else -> { keepPlace(n); CatOrder.toBottom(ctx, CatOrder.LIVE, liveMoveKeys, gk) }
                             }
                         }
                         }
@@ -711,14 +735,14 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                             catMenu = false
                             val all = liveMoveKeys
                             when (catKeep[j]) {
-                                0 -> CatFavs.toggle(ctx, gk)
+                                0 -> { keepPlace(n); CatFavs.toggle(ctx, gk) }
                                 1 -> { if (sel == n) sel = LIVE_ALL; HiddenCats.hide(ctx, gk) }
                                 2 -> privateToggle(ctx, Kind.LIVE, gk)
                                 3 -> floatingCat = n
                                 4 -> CatOrder.move(ctx, CatOrder.LIVE, all, gk, -1)
                                 5 -> CatOrder.move(ctx, CatOrder.LIVE, all, gk, 1)
-                                6 -> CatOrder.toTop(ctx, CatOrder.LIVE, all, gk)
-                                7 -> CatOrder.toBottom(ctx, CatOrder.LIVE, all, gk)
+                                6 -> { keepPlace(n); CatOrder.toTop(ctx, CatOrder.LIVE, all, gk) }
+                                7 -> { keepPlace(n); CatOrder.toBottom(ctx, CatOrder.LIVE, all, gk) }
                                 else -> sortMenu = true
                             }
                         }
@@ -1212,10 +1236,12 @@ fun ChannelMenu(item: Item, inList: ChList?, onNewList: (() -> Unit)?, variants:
     if (choices.size > 1) for (v in choices) acts.add(Triple(Lang.tr("Qualität") + ": " + (v.quality ?: v.title), AIcon.Play) { onVariant(v) })
     acts.add(Triple(if (Library.isFav(item.id)) "Aus Favoriten entfernen" else "Zu Favoriten", AIcon.Star) { toggleFavKeepingCursor(Library.isFav(item.id), beforeUnfav) { Library.toggleFav(ctx, item.id) } })
     // In the favorites category of the Live tab: move the channel (favShown = the favorites on screen)
+    var placing by remember { mutableStateOf(false) }
+    if (placing && favShown != null) { FavPlaceMenu(item, favShown, onClose); return }
     if (favShown != null) {
         // Held like a favorite on the Favorites tab: Up/Down move it, the menu closes. Not on touch (no D-pad there).
         if (!isTouch() && favShown.size > 1) acts.add(Triple("Mit Hoch/Runter verschieben", AIcon.Up) { FavFloat.lift(item.id); FavFocus.follow(item.id) })
-        acts.addAll(favMoveActions(ctx, item, favShown))
+        acts.addAll(favMoveActions(ctx, item, favShown) { placing = true })
     }
     if (inList != null) {
         // Held like a category: Up/Down move the channel, the menu closes. Not on touch (no D-pad there), as for categories.
@@ -1259,7 +1285,7 @@ fun ChannelMenu(item: Item, inList: ChList?, onNewList: (() -> Unit)?, variants:
     acts.add(Triple("Eigenes Logo …", AIcon.Edit) { ChannelLogos.asking = (listOf(item) + variants).distinctBy { it.id } })
     // T-636: from any row; last, so the other entries keep their place
     if (onSearch != null) acts.add(Triple("Sender suchen", AIcon.Search, onSearch))
-    OptionPopup(acts.map { it.first }, -1, onClose, acts.map { it.second }) { i -> onClose(); acts[i].third() }
+    OptionPopup(acts.map { it.first }, -1, onClose, acts.map { it.second }) { i -> if (acts[i].first != FAV_PLACE) onClose(); acts[i].third() }
 }
 
 /**

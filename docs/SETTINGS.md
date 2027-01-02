@@ -6,7 +6,7 @@ All settings are on the **Settings** tab of the sidebar. They are grouped into t
 
 | Tile | What it does |
 |---|---|
-| General | Start screen, exit behaviour, autostart, landscape on phones, device performance (Automatic, Weak device, Strong device) |
+| General | Start screen, trailers (automatic playback, trailer language), exit behaviour and the "Exit app" button, autostart, landscape on phones, device performance (Automatic, Weak device, Strong device) |
 | Language & region | App language (16 languages), clock format, time zone |
 | View | Grid or cinema view, titles per row, default sorting, category view, with a live preview |
 | Design and color | Style (seven styles: corners, card size, header, menu, home screen and background in one step; the colour theme stays), ready-made designs (complete looks and colour designs), colour theme, background, focus, fonts (Outfit, Inter, system), text and display size, animations |
@@ -17,7 +17,7 @@ All settings are on the **Settings** tab of the sidebar. They are grouped into t
 | Live TV & guide | TV guide source, channel lists, reminders, rewind live TV (on-device buffer), recordings and their storage |
 | Playlists | Add, edit, remove playlists, show several at the same time (playlist button per section), language filter, refresh interval or fixed time |
 | Profiles | Per-person history, favourites and parental controls |
-| API keys | Your own TMDB, OMDb, subtitle and MDBList keys, with a connection test; a red X behind a stored key deletes it after a question |
+| API keys | Your own TMDB, OMDb, subtitle and MDBList keys and the AI service for "Ask Vio", with a connection test; a red X behind a stored key deletes it after a question |
 | Parental controls | PIN, hide adult content |
 | Memory | Cache, history, resume points; one row leads to Downloads |
 | Downloads | Download location, delete automatically, only on Wi-Fi, the list of downloads (also reached with **Settings** on the Downloads page of the menu) |
@@ -28,12 +28,23 @@ All settings are on the **Settings** tab of the sidebar. They are grouped into t
 | Sports Hub | Sports, competitions, alerts, tabs |
 | Simple Mode | Very simple screen with large tiles, optional PIN when leaving |
 | Customize home | Start page style, card size and pictures, rows and widgets, with a live preview |
-| Help | Small button on the overview: QR code and address of the help website with all guides (T-481) |
+| Help | Small button on the overview: "Ask Vio", a question about the app answered from the guides without internet, with your own key also by an AI service (T-760); below it the QR code and address of the help website with all guides (T-481) |
 | Diagnostics | Status and troubleshooting information |
 | About | Version and sources; one row leads to Updates |
 
 ## API keys
 Step-by-step instructions for the free TMDB and OMDb keys are in the [README](../README.md#your-own-api-keys-optional). Enter them under *Settings > API keys* and press **Save and check**. Without keys the app uses the information of your Xtream provider.
+
+### AI answers for "Ask Vio" (optional)
+*Settings > API keys > Ask Vio* (T-760d). Without a key "Ask Vio" shows the guides only.
+
+| Setting | What it does |
+|---|---|
+| AI service | Which service answers: Gemini, Claude or Groq. The first key you enter chooses its service |
+| Key | One per service, stored encrypted on this device only and in no backup. A device without secure storage does not store it and says so |
+| Model | Empty = the model named in the field. Enter another model of the service if it is switched off or you prefer one |
+
+**Save and check** sends each service with a key a short test question, which counts against your limit. The services describe their interfaces as not meant for consumers; read their terms. Gemini and Groq are for people from 18 years on. Gemini in the European Economic Area, Switzerland and the United Kingdom: only with a key of a Google project with billing switched on; the app cannot check this. This is not legal advice. What is sent: [PRIVACY.md](PRIVACY.md#answers-from-an-ai-service-optional).
 
 ## Device performance
 *Settings > General > Device performance* (T-070). **Automatic** (default) uses the plain version by itself on devices with
@@ -86,6 +97,40 @@ Settings > Playlists > "Own servers": Jellyfin, Tvheadend and the WebDAV folder 
 
 On by default, key `field` in `ipvio_sportset`. Settings > Sports Hub, player menu of live channels.
 
+## Sports Hub view
+
+"New" (default) or "Classic", key `look` in `ipvio_sportset` (0 = new, 1 = classic; missing or unknown = new), per profile. Settings > Sports Hub, first row of "Customize Sports Hub" > "Layout", settings search. "Classic" is the hub as it was before T-749. "Reset" in "Customize Sports Hub" and "Reset all settings" set "New". The order of the tabs (key `taborder`) is only stored once the user arranged one; without it each view has its own default order.
+
+## Customize Sports Hub: values of the view "New"
+
+All in `ipvio_sportset`, per profile, in the backup, set back by "Reset" in "Customize Sports Hub" and by "Reset all settings". A missing or unknown number is 0 = the hub as it comes. "Classic" keeps and ignores them (T-749, step 4).
+
+| Key | Values | Where |
+|---|---|---|
+| `navLabel` | 0 icon and text, 1 text, 2 icons | "Layout" > "Tab labels" |
+| `cols` | 0 automatic, 1, 2 | "Layout" > "Columns" |
+| `sectionCount` | 0 automatic, 3, 5, 8 | "Overview" > "Games per section" |
+| `group` | 0 competition, 1 time, 2 sport | "Games" > "Group games by" |
+| `rowStyle` | 0 scoreboard, 1 one line | "Games" > "Game row" |
+
+The optional sections `again`, `channels` and `table` have no key of their own: one is on when `sections` (the order) names it and `sectionsOff` does not. Versions before them never wrote their names, so they are off with every older value or backup. "Arrangements" write these values and nothing else.
+
+## Sports Hub: On my channels
+
+Off by default, key `mine` in `ipvio_sportset`. Set in the filter button of the Sports Hub; "Reset filters" and "Reset all settings" switch it off.
+
+## Sports Hub: In my languages
+
+Off by default, key `mineLang` in `ipvio_sportset`, per profile. Set in the filter button of the Sports Hub; includes "On my channels". Languages: audio language, second audio language, app language. "Reset filters", "Reset all settings" and switching "On my channels" off switch it off.
+
+## Sports Hub: saved filters (T-754)
+
+None by default, key `filters` in `ipvio_sportset` (text, one line per filter: switches `f`, `m`, `l`; sports; tab; name, separated by tabs), per profile, at most eight. Set in the list of the filter button of the Sports Hub. Kept by "Reset filters" and "Reset all settings", because they are the user's own data; part of backup and sync.
+
+## Running games in the player
+
+The panel "Running games" of the Live TV player is in the player menu. Settings > Live TV > the player buttons add the button "Games" (id `games`, off by default, stored in `ipvio_playerbtns` as the other buttons). The color keys can carry "Running games". It uses the competitions, favorite teams and "Live results" of Settings > Sports Hub.
+
 ## Tidy up the playlist
 
 Settings > Playlists. A guided tour over the Live TV list; hides categories and turns on existing switches only after "Apply". "Undo the clean-up" reverts it. Per profile.
@@ -101,6 +146,10 @@ Settings > Live TV, TV guide: "Correct the TV guide's time zone automatically", 
 ## Automatic reminders
 
 Settings > Live TV, reminders. Names are matched as whole words against programme titles of the loaded TV guide, optionally also descriptions. Searched while the app is open: after a guide load, after a change and every 30 minutes. Names are stored per profile and are part of the backup.
+
+## Reminder time of the Sports Hub
+
+Settings > Sports Hub > Alerts: 5, 10 (default), 15 or 30 minutes before the start, for marked games and shows and for "Your team plays soon". Stored per profile (`lead` in `ipvio_sportalerts`), part of the backup and of "Reset all settings". Live TV reminders have their own lead time.
 
 ## Event times from channel names
 

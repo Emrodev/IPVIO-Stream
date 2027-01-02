@@ -19,18 +19,21 @@ object SidebarFitLogic {
     /**
      * T-476: space above the entries of the vertical bar, so that the group sits in the middle of the screen. The phone-search
      * entry and the space under it take the same room at the bottom; with less room the group moves up, at most to [HEADER].
+     * T-774: the exit button adds its room at the top ([exitTop], the space then holds it) or below the phone search.
      */
-    fun topSpace(availableDesignPx: Float, count: Int, step: Step): Float {
-        val footer = step.itemH + FOOTER_PAD
+    fun topSpace(availableDesignPx: Float, count: Int, step: Step, exitTop: Boolean = false, exitBottom: Boolean = false): Float {
+        val phone = step.itemH + FOOTER_PAD
+        val footer = phone + if (exitBottom) step.itemH + step.gap else 0f
+        val least = HEADER + if (exitTop) step.itemH + step.gap else 0f
         val group = count * step.itemH + (count - 1).coerceAtLeast(0) * step.gap
-        return (availableDesignPx - group - footer).coerceIn(HEADER, footer)
+        return (availableDesignPx - group - footer).coerceIn(least, maxOf(phone, least))
     }
 
-    /** Height the column needs for [count] entries (plus the phone-search entry at the bottom) at [step]. */
-    fun needed(count: Int, step: Step): Float =
-        HEADER + count * step.itemH + (count - 1).coerceAtLeast(0) * step.gap + step.itemH + FOOTER_PAD
+    /** Height the column needs for [count] entries (plus the phone search and [extra] buttons of T-774) at [step]. */
+    fun needed(count: Int, step: Step, extra: Int = 0): Float =
+        HEADER + count * step.itemH + (count - 1).coerceAtLeast(0) * step.gap + step.itemH + FOOTER_PAD + extra * (step.itemH + step.gap)
 
     /** The roomiest step that fits into [availableDesignPx]; the most compact one when none fits. */
-    fun choose(availableDesignPx: Float, count: Int): Step =
-        STEPS.firstOrNull { needed(count, it) <= availableDesignPx } ?: STEPS.last()
+    fun choose(availableDesignPx: Float, count: Int, extra: Int = 0): Step =
+        STEPS.firstOrNull { needed(count, it, extra) <= availableDesignPx } ?: STEPS.last()
 }

@@ -48,6 +48,14 @@ Since 15 Nov 2026, `.github/workflows/release.yml` does steps 1 to 6 after a mer
 
 Run `/pre-release-check` in Claude Code, or `python3 .claude/scripts/pre-release-check.py` in a terminal, on the release branch. It checks versions, translations of the new texts, the signing digest, the documentation, the menu paths in the What's new notes and the behaviour register. Exit code 1 means an error must be fixed first. Details and the list of manual steps: `.claude/skills/pre-release-check/SKILL.md` (T-092).
 
+### Guides inside the app (run before every release)
+
+"Ask Vio" (T-760b) answers from a copy of the website guides in `app/src/main/assets/guide/`. Update the copy after the guides of the release are final:
+
+1. `git fetch origin gh-pages`, then `.claude/scripts/guide-sync.py --check`. Exit code 1 means that the copy is old.
+2. `.claude/scripts/guide-sync.py` copies the ten files. If the guides of the release are still on another branch, name it: `--ref origin/<branch>`. Never edit the copy by hand.
+3. Run `GuideLogicTest`. It measures how many questions of `app/src/test/resources/guide/` still find the right section. When a heading was renamed, `theExpectedSectionsExist` names it: change the heading in the list, not the question.
+
 ### Signature check before every release (mandatory)
 
 A new version only installs over the old one when both APKs have the **same signing certificate**. If they differ, Android refuses the update and every user has to uninstall the app and lose local data. That must never happen. Do this **before** merging `dev` into `main` (the merge starts the release):

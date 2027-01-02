@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.offset
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.coroutineScope
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.animateFloatAsState
@@ -91,6 +92,12 @@ class BrowseState(req0: BrowseReq) {
     var yearOpen by mutableStateOf(false)
     var genre by mutableStateOf<String?>(null)
     var country by mutableStateOf<String?>(null)
+    /** T-771: platform whose rating sorts and filters, null = the mixed rating ([Meta.score]). */
+    var platform by mutableStateOf<PlatformRatingLogic.Platform?>(null)
+    /** T-771: [PlatformRatings.version] the shown list was computed with; new ratings re-sort only when this changes. */
+    var ratingVer by mutableIntStateOf(PlatformRatings.version)
+    /** T-765: search inside the list, "" = off. */
+    var query by mutableStateOf("")
     /** Language filter (code from [LangTagLogic], "?" = untagged), null = all. Saved per type in [BrowseLangPrefs]. */
     var lang by mutableStateOf<String?>(null)
     internal var langInit = false
@@ -110,9 +117,18 @@ class BrowseState(req0: BrowseReq) {
     internal var lastLangs: Pair<List<Item>, List<String>>? = null
     /** T-553: [lastLangs] was counted with the language index ([LangVersions.ready]); without it only the shown versions count. */
     internal var lastLangsFull = false
+    /** T-741: portal category: what [ReadAhead] does for the current choice, and whether the portal has more (with its number of titles, if it gives one). */
+    internal var more by mutableStateOf(BrowseMoreLogic.Step.STOP)
+    internal var moreLeft by mutableStateOf(false)
+    internal var moreTotal by mutableStateOf<Int?>(null)
+    /** Counts "Keep searching"; each press allows [BrowseMoreLogic.MAX_STEPS] further portions. */
+    internal var moreAsked by mutableIntStateOf(0)
+    internal var moreSteps = 0
+    internal var moreFor: Any? = null
 }
 
-internal data class BrowseKey(val sort: Int, val minRi: Int, val year: String, val genre: String?, val country: String?, val ver: Int, val source: Int = -1, val lang: String? = null)
+internal data class BrowseKey(val sort: Int, val minRi: Int, val year: String, val genre: String?, val country: String?, val ver: Int, val source: Int = -1, val lang: String? = null, val query: String = "",
+    val platform: PlatformRatingLogic.Platform? = null, val ratingVer: Int = 0)
 
 /** T-553: the last filter choices with the genre version and everything else they were made from. */
 internal class KeptFacets(val ver: Int, val made: FacetsMade, val facets: Facets)
@@ -150,6 +166,12 @@ internal fun defaultSort(req: BrowseReq): Int = if (req.sortFixed) req.sort.coer
 internal const val SORT_LAST_MODIFIED = SeriesModLogic.SORT_INDEX
 private val RATING_LABELS = listOf("Alle", "≥ 5", "≥ 6", "≥ 7", "≥ 8", "≥ 9")
 private val RATING_VALUES = listOf(0.0, 5.0, 6.0, 7.0, 8.0, 9.0)
+/** Places of "Rating: best first" and "Rating: weakest first" in [SORTS]. */
+private const val SORT_RATING_BEST = 2
+private const val SORT_RATING_WORST = 3
+/** T-771: the choices of "Rating", in the scale of the chosen platform. */
+private fun ratingLabels(p: PlatformRatingLogic.Platform?): List<String> =
+    if (p == null) RATING_LABELS else PlatformRatingLogic.thresholdLabels(p, RATING_LABELS[0])
 
 /** Sorts by a key computed only ONCE per title (not on every comparison). */
 private fun <K : Comparable<K>> List<Item>.sortedByCached(descending: Boolean, key: (Item) -> K): List<Item> {
@@ -216,13 +238,26 @@ private fun browseWant(c: Context, req: BrowseReq, k: BrowseKey): BrowseDbLogic.
         country = k.country != null, lang = k.lang != null, source = k.source >= 0,
         severalPlaylists = PlaylistStore.sourceNames.size > 1, sublist = PlaylistStore.sublistOn, stalker = stalker,
         hideAdult = Parental.hideAdult, hideBroken = DeadLinks.hide, ignored = !IgnoredGroups.isEmpty,
-        privateWhole = (PrivateCats.active && db?.category == null) || HubHide.active   // T-276i: hidden hub titles need the pass
+        privateWhole = (PrivateCats.active && db?.category == null) || HubHide.active,   // T-276i: hidden hub titles need the pass
+        search = BrowseSearchLogic.matcher(k.query) != null
     )
 }
 
-/** The filter of a view (rating, year, genre, country, language); shared by the old path and the database mode (T-108e). */
-private fun keepOf(k: BrowseKey): (Item) -> Boolean =
-    BrowseFilterLogic.keep(RATING_VALUES[k.minRi], k.year, k.genre, k.country, k.lang) { MetaRepo.cached(it) }
+/** The filter of a view (rating, year, genre, country, language, search); shared by the old path and the database mode (T-108e). */
+private fun keepOf(k: BrowseKey): (Item) -> Boolean {
+    val p = k.platform   // T-771: with a platform chosen the minimum tests its rating, not the mixed one
+    var filter = BrowseFilterLogic.keep(if (p == null) RATING_VALUES[k.minRi] else 0.0, k.year, k.genre, k.country, k.lang) { MetaRepo.cached(it) }
+    if (p != null && k.minRi != 0) {
+        val rest = filter
+        filter = { i -> rest(i) && PlatformRatingLogic.atLeast(PlatformRatings.score(i, p), RATING_VALUES[k.minRi]) }
+    }
+    val found = BrowseSearchLogic.matcher(k.query) ?: return filter
+    return { found(it.title) && filter(it) }
+}
+
+/** T-771: rating the sorts by rating use, null = none (such a title goes to the end in both directions). */
+private fun sortScore(i: Item, p: PlatformRatingLogic.Platform?): Double? =
+    if (p == null) MetaRepo.cached(i)?.score() else PlatformRatings.score(i, p)?.let { it / 10.0 }
 
 private fun filterAndSort(items: List<Item>, k: BrowseKey, stop: () -> Unit = {}): List<Item> {
     val ticker = StopTicker(stop)
@@ -234,8 +269,8 @@ private fun filterAndSort(items: List<Item>, k: BrowseKey, stop: () -> Unit = {}
     return when (k.sort) {
         0 -> RecentSortLogic.newestFirst(f) { it.added }   // #22: provider's added date, playlist order without dates
         1 -> f.sortedByCached(true) { ticker.tick(); MetaRepo.cached(it)?.votes ?: -1 }
-        2 -> f.sortedByCached(true) { ticker.tick(); MetaRepo.cached(it)?.score() ?: -1.0 }
-        3 -> f.sortedByCached(false) { ticker.tick(); MetaRepo.cached(it)?.score() ?: 99.0 }
+        2 -> f.sortedByCached(true) { ticker.tick(); sortScore(it, k.platform) ?: -1.0 }
+        3 -> f.sortedByCached(false) { ticker.tick(); sortScore(it, k.platform) ?: 99.0 }
         4 -> f.sortedByCached(true) { ticker.tick(); yearOf(it) }
         5 -> f.sortedByCached(false) { ticker.tick(); if (yearOf(it) == 0) 9999 else yearOf(it) }
         6 -> f.sortedByCached(false) { ticker.tick(); it.title.lowercase() }
@@ -262,8 +297,8 @@ private fun passOf(k: BrowseKey, whole: Boolean, stop: () -> Unit = {}): BrowseD
     val all: (Item) -> Boolean = { i -> ticker.tick(); keep(i) && shown(i) && !HubHide.hides(i) && !(priv && PrivateLogic.isPrivate(i, privKeys, privParental)) }
     return when (k.sort) {
         1 -> BrowseDb.Pass(all, { (MetaRepo.cached(it)?.votes ?: -1).toDouble() }, true)
-        2 -> BrowseDb.Pass(all, { MetaRepo.cached(it)?.score() ?: -1.0 }, true)
-        3 -> BrowseDb.Pass(all, { MetaRepo.cached(it)?.score() ?: 99.0 }, false)
+        2 -> BrowseDb.Pass(all, { sortScore(it, k.platform) ?: -1.0 }, true)
+        3 -> BrowseDb.Pass(all, { sortScore(it, k.platform) ?: 99.0 }, false)
         4 -> BrowseDb.Pass(all, { yearOf(it).toDouble() }, true)
         5 -> BrowseDb.Pass(all, { (if (yearOf(it) == 0) 9999 else yearOf(it)).toDouble() }, false)
         // Series with new episodes first; the pass starts from the "recently added" order ([BrowseDbLogic.passBase])
@@ -389,17 +424,51 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
         if (kept != null && counted != kept.second) snapshotFlow { inFilters }.first { !it }
         value = counted
     }
-    val key = BrowseKey(state.sort, state.minRi, yearKey(state.yearFrom, state.yearTo), state.genre, state.country, ver, state.source, state.lang)
+    // T-771: platforms with a key; one whose key was removed is dropped
+    remember { MdbListApi.init(ctx); 0 }
+    val platforms = PlatformRatingLogic.offered(Config.TMDB_KEY.isNotBlank(), Config.OMDB_KEY.isNotBlank(), MdbListApi.hasKey)
+    if (state.platform != null && state.platform !in platforms) state.platform = null
+    var ratingCover by remember { mutableStateOf<Pair<Int, Int>?>(null) }   // titles with a rating of the platform, all titles
+    var newRatings by remember { mutableStateOf(false) }
+    // T-771: MDBList is asked only once a platform is chosen, never on opening a list
+    LaunchedEffect(state.platform, req) {
+        val p = state.platform
+        if (p == null) { ratingCover = null; newRatings = false; return@LaunchedEffect }
+        val titles = withContext(Dispatchers.Default) {
+            PlatformRatings.load(ctx)
+            val all = req.db?.let { d -> runCatching { BrowseFacetsDb.read(ctx, d) }.getOrNull()?.items } ?: req.items
+            all.filter { !CatPlaceholder.isPlaceholder(it) }
+        }
+        suspend fun count() { ratingCover = withContext(Dispatchers.Default) { titles.count { PlatformRatings.score(it, p) != null } to titles.size } }
+        count()
+        if (!PlatformRatingLogic.asksMdbList(p, MdbListApi.hasKey)) return@LaunchedEffect
+        // new ratings re-sort the list while the cursor is on the filters; on a title only when the pill is pressed
+        fun arrived() {
+            if (state.ratingVer == PlatformRatings.version) return
+            if (inFilters) { state.ratingVer = PlatformRatings.version; newRatings = false } else newRatings = true
+        }
+        coroutineScope {
+            val watch = launch { while (true) { delay(3000); if (state.ratingVer != PlatformRatings.version) { count(); arrived() } } }
+            PlatformRatings.fill(ctx, titles)
+            watch.cancel()
+        }
+        count(); arrived()
+    }
+    val key = BrowseKey(state.sort, state.minRi, yearKey(state.yearFrom, state.yearTo), state.genre, state.country, ver, state.source, state.lang, state.query,
+        state.platform, if (state.platform == null) 0 else state.ratingVer)
     // T-108e: a database page could not be read (playlist reloaded meanwhile): compute the list on the old path again
     var dbRetry by remember { mutableIntStateOf(0) }
     // T-400: the choice the shown list was computed for, as state: a new list equal to the old one changes nothing else
     var shownKey by remember { mutableStateOf<BrowseKey?>(null) }
+    // T-741: and the request; compared by identity (a request holds the whole title list)
+    var shownReq by remember { mutableStateOf<BrowseReq?>(null, referentialEqualityPolicy()) }
     val listOrNull by produceState(state.lastList?.takeIf { state.lastKey == key && state.lastReq === req }, req, key, dbRetry) {
         // T-108e: the paged list of the return from the detail page is kept with its page cache (S6); only for the same request
-        if (dbRetry == 0 && state.lastKey == key && state.lastReq === req && (state.lastList as? BrowsePaged)?.broken == false) { shownKey = key; return@produceState }
+        if (dbRetry == 0 && state.lastKey == key && state.lastReq === req && (state.lastList as? BrowsePaged)?.broken == false) { shownKey = key; shownReq = req; return@produceState }
         value = withContext(Dispatchers.Default) {
             // T-610: a new choice ends this pass (before, it ran to its end beside the new one)
             val stop: () -> Unit = { ensureActive() }
+            if (key.platform != null) PlatformRatings.load(ctx)
             // T-108 (F46): the database mode opens the list from the (new) database again after a page failed
             val paged = if (BrowseDbLogic.openFromDb(dbRetry, PlaylistStore.dbKey != null)) BrowseDb.open(ctx, req.db, key.sort, browseWant(ctx, req, key), state.focused, {
                 filterAndSort(req.items, key, stop).map { it.id }
@@ -410,14 +479,18 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                 filterAndSort(req.items, key, stop).also { SpeedLog.since("S2", "category list filtered and sorted", t0, it.size) }   // T-108b
             }
         }.also { state.lastKey = key; state.lastList = it; state.lastReq = req }
-        shownKey = key
+        shownKey = key; shownReq = req
     }
     val list = listOrNull.orEmpty()
     val ready = listOrNull != null
     // T-400: titles the open year window shows; null while the list for the new choice is still computed
     val hits = if (ready && shownKey == key) list.size else null
     val paged = list as? BrowsePaged
-    ReadAhead(state, list, ready, gridState, listState)
+    ReadAhead(state, list, ready && shownKey == key && shownReq === req, shownKey, gridState, listState)
+    // T-741: a filter over a portal category that is not fully loaded: how far it has searched, and whether it goes on by itself
+    val searched = if (state.moreLeft && ready && list.size < req.items.size) moreCount(req.items.size, state.moreTotal) else null
+    val searchPaused = searched != null && state.more == BrowseMoreLogic.Step.PAUSE
+    val searchOn: () -> Unit = { StalkerMore.askAgain(); state.moreAsked++ }
     // T-108e: back to the old path when a page fails
     LaunchedEffect(paged?.broken) { if (paged?.broken == true) { state.lastKey = null; state.lastList = null; dbRetry++ } }
 
@@ -445,7 +518,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
 
     // T-079: a changed filter or sort starts the list at the first title again (the focus stays on the filters)
     // T-550: another category as well; by its name, because the portal's "load more" also replaces the request
-    val filterSig = BrowseCursorLogic.signature(req.category, state.sort, state.minRi, state.yearFrom, state.yearTo, state.genre, state.country, state.source, state.lang)
+    val filterSig = BrowseCursorLogic.signature(req.category, state.sort, state.minRi, state.yearFrom, state.yearTo, state.genre, state.country, state.source, state.lang, state.query, state.platform)
     var sigSeen by remember { mutableStateOf(filterSig) }
     LaunchedEffect(filterSig) {
         if (sigSeen == filterSig) return@LaunchedEffect
@@ -479,8 +552,10 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
         Column(Modifier.fillMaxSize().sidebarPad().padding(horizontal = 32.dp, vertical = DS.PageY)) {
             // T-079: chips for the active filters (OK removes one), "Zurücksetzen" removes all; only shown while a filter is on
             val chips = buildList<Triple<String, String, () -> Unit>> {
+                if (state.query.isNotEmpty()) add(Triple("search", "„${state.query}“") { state.query = "" })
                 if (state.sort != req.sort) add(Triple("sort", SORTS[state.sort]) { state.sort = req.sort })
-                if (state.minRi != 0) add(Triple("rating", RATING_LABELS[state.minRi]) { state.minRi = 0 })
+                if (state.minRi != 0) add(Triple("rating", ratingLabels(state.platform)[state.minRi]) { state.minRi = 0 })
+                state.platform?.let { p -> add(Triple("platform", p.label) { state.platform = null }) }
                 if (state.yearFrom != 0 || state.yearTo != 0) add(Triple("year", yearText(state.yearFrom, state.yearTo)) { state.yearFrom = 0; state.yearTo = 0 })
                 state.genre?.let { g -> add(Triple("genre", g) { state.genre = null }) }
                 countries.firstOrNull { it.first == state.country }?.let { c -> add(Triple("country", c.second) { state.country = null }) }
@@ -527,11 +602,16 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                 Text(req.title, color = Color.White, fontSize = spx(38), fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false))
                 Text(if (ready) "${list.size} Titel" else "Lade …", color = Muted, fontSize = 16.sp)
+                if (searched != null && list.isNotEmpty()) {
+                    if (!Design.narrow) Text(searched, color = Muted, fontSize = 16.sp, maxLines = 1)
+                    if (searchPaused) SmallPill(MORE_GO_ON) { runCatching { filterFocus.requestFocus() }; searchOn() }
+                }
                 // New info from the genre detection: re-sort only on request so nothing shifts under the cursor
-                if ((newer || rereading) && ready) SmallPill(if (rereading) "Wird neu geladen …" else "Neue Infos · aktualisieren") {
-                    val show = { v: Int -> state.ver = v; state.focused = 0; restoreIdx = 0; jumpTick++; jumpFirst = true }
+                if ((newer || rereading || newRatings) && ready) SmallPill(if (rereading) "Wird neu geladen …" else "Neue Infos · aktualisieren") {
+                    val show = { v: Int -> state.ver = v; state.ratingVer = PlatformRatings.version; newRatings = false; state.focused = 0; restoreIdx = 0; jumpTick++; jumpFirst = true }
                     val from = state.req.from
-                    if (from == null || !CatRebuildLogic.reread(from, catContent().list)) show(Classifier.version)
+                    if (!newer && !rereading) show(state.ver)   // T-771: only new platform ratings
+                    else if (from == null || !CatRebuildLogic.reread(from, catContent().list)) show(Classifier.version)
                     // T-732: the category is read again, so titles recognised since then come in (before, the same titles were only sorted again)
                     else if (!rereading) {
                         rereading = true
@@ -572,8 +652,26 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                         DropdownTile("Sortierung", SORTS[state.sort], sortIds.map { SORTS[it] }, sortIds.indexOf(state.sort).coerceAtLeast(0),
                             active = state.sort != req.sort, modifier = Modifier.focusRequester(filterFocus).rememberFocusIn(pillChoice, filterFocus, attach = false), icon = FIcon.Sort) { state.sort = sortIds[it] }
                     }
+                    // T-765: search inside the shown list. Second, so that Sort stays where the cursor arrives
+                    if (browseKind == Kind.MOVIE || browseKind == Kind.SERIES) item {
+                        var searching by remember { mutableStateOf(false) }
+                        val on = state.query.isNotEmpty()
+                        FilterTile(if (on) "„${state.query}“" else BROWSE_SEARCH, if (on) "Suche" else null, on, pill("search").widthIn(max = dpx(320)), icon = FIcon.Search) { searching = true }
+                        if (searching) BrowseSearchWindow(state.query, hits, onApply = { state.query = it }, onDismiss = { searching = false })
+                    }
+                    // T-771: whose rating sorts and filters; only platforms with a key
+                    if (platforms.isNotEmpty()) item {
+                        val po = listOf(RATING_AUTO) + platforms.map { it.label }
+                        DropdownTile(RATING_FROM, state.platform?.label ?: RATING_AUTO, po, platforms.indexOf(state.platform) + 1,
+                            active = state.platform != null, modifier = pill("platform"), icon = FIcon.Rating) {
+                            state.platform = if (it == 0) null else platforms[it - 1]
+                            state.ratingVer = PlatformRatings.version
+                            if (it != 0 && state.sort != SORT_RATING_BEST && state.sort != SORT_RATING_WORST) state.sort = SORT_RATING_BEST
+                        }
+                    }
                     item {
-                        DropdownTile("Rating", RATING_LABELS[state.minRi], RATING_LABELS, state.minRi, active = state.minRi != 0, modifier = pill("rating"), icon = FIcon.Rating) { state.minRi = it }
+                        val rl = ratingLabels(state.platform)
+                        DropdownTile("Rating", rl[state.minRi], rl, state.minRi, active = state.minRi != 0, modifier = pill("rating"), icon = FIcon.Rating) { state.minRi = it }
                     }
                     item {
                         FilterTile(yearText(state.yearFrom, state.yearTo), "Jahr", state.yearFrom != 0 || state.yearTo != 0, pill("year"), icon = FIcon.Year, caret = true) { state.yearOpen = true }
@@ -592,6 +690,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                             }
                             state.req = next
                             state.genre = null
+                            state.query = ""
                         }
                     } }
                     if (genres.isNotEmpty()) item {
@@ -625,7 +724,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     }
                     item {
                         FilterTile("Zurücksetzen", null, false, pill("reset"), icon = FIcon.Reset) {
-                            state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req)
+                            state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.platform = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.query = ""; state.sort = defaultSort(req)
                         }
                     }
                 }
@@ -650,10 +749,16 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                             remove()
                         }
                     }
+                    // T-771: how much of the list has a rating of the chosen platform
+                    val shownPlatform = state.platform
+                    val cover = ratingCover
+                    if (shownPlatform != null && cover != null) item(key = "rating-cover") {
+                        Text(ratingCoverText(cover.first, cover.second, if (PlatformRatingLogic.asksMdbList(shownPlatform, MdbListApi.hasKey)) PlatformRatings.state else PlatformRatings.State.IDLE), color = Muted, fontSize = 15.sp, maxLines = 1)
+                    }
                     item(key = "reset-all") {
                         ActiveChip("Zurücksetzen", close = false) {
                             runCatching { filterFocus.requestFocus() }
-                            state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req)
+                            state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.platform = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.query = ""; state.sort = defaultSort(req)
                         }
                     }
                 }
@@ -664,10 +769,16 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                 if (ready && list.isEmpty()) Box(Modifier.fillMaxSize().onPreviewKeyEvent { e ->
                     if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionUp) { toFilters(); true } else false
                 }, contentAlignment = Alignment.Center) {
-                    EmptyState(AIcon.Sliders, "Keine Treffer", "Mit diesen Filtern gibt es hier keine Titel.", action = "Filter zurücksetzen") {
-                        runCatching { filterFocus.requestFocus() }
-                        state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req)
-                    }
+                    KeyGroup { group -> Column(group, horizontalAlignment = Alignment.CenterHorizontally) {
+                        // T-741: "no titles here" only once the whole category was searched
+                        val title = if (searched == null) "Keine Treffer" else if (searchPaused) MORE_NONE_YET else MORE_SEARCHING
+                        val none = if (chips.size == 1 && state.query.isNotEmpty()) BROWSE_SEARCH_NONE else "Mit diesen Filtern gibt es hier keine Titel."
+                        EmptyState(AIcon.Sliders, title, searched ?: none, action = "Filter zurücksetzen") {
+                            runCatching { filterFocus.requestFocus() }
+                            state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.platform = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.query = ""; state.sort = defaultSort(req)
+                        }
+                        if (searchPaused) SmallPill(MORE_GO_ON) { runCatching { filterFocus.requestFocus() }; searchOn() }
+                    } }
                 }
                 if (!ready) {
                     // Loading skeleton in the shape of the grid until the list is computed in the background
@@ -745,7 +856,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
  * changes on every step, and read in the body of [BrowseScreen] it recomposed the whole screen on every step.
  */
 @Composable
-private fun ReadAhead(state: BrowseState, list: List<Item>, ready: Boolean, gridState: LazyGridState, listState: androidx.compose.foundation.lazy.LazyListState) {
+private fun ReadAhead(state: BrowseState, list: List<Item>, settled: Boolean, key: BrowseKey?, gridState: LazyGridState, listState: androidx.compose.foundation.lazy.LazyListState) {
     val paged = list as? BrowsePaged
     // T-108e: read ahead around the focus (pages of the database list)
     // T-224f (M1): on touch nothing is focused while the finger scrolls, so the pages and the Stalker "load more" follow the visible range
@@ -761,8 +872,17 @@ private fun ReadAhead(state: BrowseState, list: List<Item>, ready: Boolean, grid
     LaunchedEffect(paged, readRange) { paged?.want(readRange.first, readRange.last) }
 
     // Stalker portal: near the end of the list fetch the next titles of the category (like IPTVnator when scrolling)
-    LaunchedEffect(readRange.last, list.size) {
-        if (ready && list.isNotEmpty() && BrowseDbLogic.nearEnd(readRange.last, list.size, StalkerMore.AHEAD)) StalkerMore.wantMore(state)
+    // T-741: also with no hit among the loaded titles, and again after a portion that brought none
+    LaunchedEffect(readRange.last, list.size, settled, key, state.req.items.size, StalkerMore.loading, state.moreAsked) {
+        val at = Triple(key, readRange.last, state.moreAsked)
+        if (state.moreFor != at) { state.moreFor = at; state.moreSteps = 0 }
+        val (rest, total) = StalkerMore.left(state)
+        val needed = BrowseMoreLogic.needed(state.req.items.size, list.size, BrowseDbLogic.nearEnd(readRange.last, list.size, StalkerMore.AHEAD))
+        val step = BrowseMoreLogic.step(settled, StalkerMore.loading, needed, rest, state.moreSteps)
+        state.moreLeft = rest != BrowseMoreLogic.Rest.NONE; state.moreTotal = total
+        if (step == BrowseMoreLogic.Step.KEEP) return@LaunchedEffect
+        state.more = step
+        if (step == BrowseMoreLogic.Step.LOAD) { state.moreSteps++; StalkerMore.wantMore(state) }
     }
 }
 

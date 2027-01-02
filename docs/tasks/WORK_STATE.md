@@ -1,3 +1,264 @@
+## UPDATE 2027-01-01 - tester feedback: T-775 guide category, T-776 cursor, T-777 team channels (branch claude/tester-feedback-guide-fav-team)
+
+- Done, pull request #706 into `dev` (maintainer's go-ahead 2027-01-01). Task files T-775 to T-777, B-1190, B-1191, B-1186.
+- Whole unit suite green. Key runs on Robolectric: cursor after "favorite" in Live TV, guide start category, player list after a guide pick. Not run that way: Movies and Series cursor, team page with several channels. **Not device tested.**
+- Open for the maintainer: Back to Live TV still returns to the category the playback started from (B-1180).
+
+## UPDATE 2027-01-01 - T-774 "Exit app" in the menu bar (branch claude/t-774-exit-sidebar)
+
+- The maintainer meant a button in the menu bar for #698, not a row in the settings (T-767). Done: `docs/tasks/T-774-exit-button-menu.md`, B-1184.
+- Whole unit suite green, key runs and pictures on Robolectric. **Not device tested.** Into `dev` by pull request.
+
+## UPDATE 2027-01-01 - issues #675 to #699, T-760, T-771, T-772 (branch claude/issues-675-699)
+
+- Done: T-762 to T-772 and T-760 ("Ask Vio"). State of each: its task file, section "Status". Whole unit test suite green.
+- Going into `dev` by one pull request (maintainer's go-ahead 2027-01-01). **Not device tested.** No version change, nothing published.
+- #694: the reported TV steps could not be reproduced (T-763). #701 (T-773): plan only, waits for the maintainer's decisions.
+- Next: device test with a test build of `dev`, then close the issues that pass.
+
+## UPDATE 2027-01-01 - T-745 step 1, more sports for "Exciting now" (branch feature/t-745-1-more-sports)
+
+- On in addition: soccer (minute 75 to the end of stoppage time, every competition with results of ESPN), NFL with overtime, men's college basketball. Draft pull request into `dev`, **not device tested**.
+- Changed code: only the two lists in `SportTensionLogic.kt`. Recorded for soccer is the Championship only.
+- Still off: WNBA, baseball, soccer extra time and penalties, every overtime besides the NFL.
+- Test results, games in sight on a soccer day and device steps: `docs/tasks/T-745-exciting-now.md`; B-1157, TESTING T745.
+- The entries of the Sports Hub plan below now say "merged" (pull request #692).
+- Next: review and device steps of the maintainer, best on a Saturday afternoon with soccer.
+
+## UPDATE 2027-01-01 - T-760d AI answers in "Ask IPVIO" (branch claude/t-760d-ask-ai-page)
+
+- Implemented, no pull request yet; the branch holds T-760b and T-760c as well. `docs/tasks/T-760-ask-ipvio.md` ("T-760d as built", device steps, results), B-1178, TESTING T760d.
+- New: `AskAiKeys.kt`, `AskPageLogic.kt`, `DictT760d.kt`, `docs/redesign/tools/AskAiShotTest.kt.txt`, tests. Changed: `AskUi.kt`, `AskAi.kt`, `AskAiLogic.kt`, `SettingsHub.kt`, `PhoneImport.kt`, `Config.kt`, `ApiKeyLogic.kt`, `SettingsTabLogic.kt`, `Lang.kt`.
+- The helper is called "Vio" on screen (constant `VIO`, trademark check open).
+- Open: Gemini is offered with a notice (decision 2027-01-01, `AskAiLogic.GEMINI_OFFERED` switches it off), Google's terms leave the case of users' own keys open; live calls with a key; device steps; translations not checked by native speakers.
+- Next: review, device steps, pull request into `dev` after the go-ahead.
+
+## UPDATE 2027-01-01 - T-760b Ask IPVIO, search in the guides (branch claude/t-760b-ask-guide-search)
+
+- Implemented, no pull request yet: `docs/tasks/T-760-ask-ipvio.md` ("T-760b as built", device steps, measured hit rate), B-1177, TESTING T760.
+- New: `GuideLogic.kt`, `GuideWords.kt`, `AskGuide.kt`, `AskUi.kt`, `DictT760.kt`, `assets/guide/`, `.claude/scripts/guide-sync.py`. Changed: `HelpUi.kt`, `SettingsHub.kt`, `Ui.kt` (`ListButton` with `raw`), `Lang.kt`.
+- The German test questions and the German guide may be in the repository (maintainer decision, 2027-01-01).
+- Open: the guides are copied from T-760a at `4129d559`, run `guide-sync.py` again when they change; translations not checked by native speakers; **not device tested**.
+- Seen, not changed: an input field keeps its white ring when Up or Down leaves it while typing (`Field` in `Ui.kt`, all pages).
+- Next: review, device steps, then T-760d.
+
+## UPDATE 2027-01-01 - T-760c AI services of "Ask IPVIO", no UI (branch claude/t-760c-ask-ai-services)
+
+- Built: `AskAiLogic.kt`, `AskAi.kt` (new), tests `AskAiLogicTest.kt`, `AskAiSendTest.kt`, line in `SettingsFilesBackupTest.kt`. New file `ipvio_askai`. No pull request yet.
+- Findings on the three services, functions for T-760d and test results: `docs/tasks/T-760-ask-ipvio.md`.
+- Decided by the maintainer: Gemini is offered with a notice at the key field (billing in the EEA, Switzerland and the UK, from 18 years on); T-760d builds it.
+- Open: live calls with a key and the keystore are not tested.
+- Next: T-760d after T-760b.
+
+## UPDATE 2027-01-01 - T-760 Ask IPVIO, plan only (branch claude/ecstatic-galileo-swzdfv)
+
+- Plan written: `docs/tasks/T-760-ask-ipvio.md` (search in the guides inside the app, then AI answers with the user's own key). No code.
+- Approved 2027-01-01, services Gemini, Claude and Groq. Their limits and terms must be read on their own pages.
+- Next: T-760a, T-760b and T-760c in parallel sessions, then T-760d. Next free: T-761, B-1179.
+
+## UPDATE 2026-12-31 - T-751, option "FFmpeg decoder for H.264 video" (branch feature/t-751-ffmpeg-h264-decoder)
+
+- Implemented. Pull request into `dev` opened.
+- Changed files: `H264DecoderLogic.kt`, `DictT751.kt` (new), `VideoDecoderSwitch.kt`, `SoftAudio.kt`, `Playback.kt`, `SettingsExtra.kt`, `SettingsReset.kt`, `Lang.kt`; tests `H264DecoderLogicTest.kt`, `BackupCheckLogicTest.kt`, `SettingsResetCoverageTest.kt`, and the documents.
+- Test results: see `docs/tasks/T-751-ffmpeg-h264-decoder.md`.
+- Open: Preview, second picture and Fire TV not device tested; translations not checked by native speakers.
+## UPDATE 2026-12-31 - T-752, audio and video far apart in transport streams (branch fix/t-752-ts-av-offset)
+
+- Implemented. Pull request into `dev` opened.
+- Changed files: `TsAvSyncExtractor.kt`, `TsClockLogic.kt` (new), `CuelessMkvExtractor.kt`; test `TsClockLogicTest.kt`, and the documents.
+- Test results: see `docs/tasks/T-752-ts-av-offset.md`.
+- Open: Lip sync on a repaired channel is approximate; subtitles when the video is moved, Fire TV and phones not device tested.
+- Next: the maintainer's approval (player core).
+## UPDATE 2026-12-31 - T-757 channels of a game by language (branch feature/t-751-channel-language)
+## UPDATE 2026-12-31 - T-754 saved filters (branch feature/t-754-saved-filters, session 9 of 12)
+
+- Implemented, merged into `dev` (pull request #692, 1 January 2027): `docs/tasks/T-754-saved-filters.md` (eight decisions, **not confirmed by the maintainer**), B-1172, TESTING T754.
+- New `SportSavedFilterLogic.kt`, `SportSavedFilters.kt`, `DictT754.kt`; key `filters` in `ipvio_sportset`. The open list, menu or window is `HubFilter.step`.
+- Checks: see "Test results" of the task file. Android Lint not run. **Not device tested.**
+- Next: the maintainer confirms the decisions; review, device steps of the task file.
+
+## UPDATE 2026-12-31 - T-753 filter "In my languages" (branch feature/t-753-language-filter, session 6 of 12)
+
+- Implemented, merged into `dev` (pull request #692, 1 January 2027): `docs/tasks/T-753-language-filter.md` (six decisions, **not confirmed by the maintainer**), B-1169, TESTING T753.
+- For session 9 (saved filters): the whole choice is in `HubFilter` (`sports`, `favOnly`, `mine`, `lang`); set it through `pick`, `pickMine`, `pickLang`. `mine` is also true
+  while `lang` is on; the stored switch alone is `SportHubPrefs.onMine`.
+- Checks run in the cloud session (numbers in the pull request). Android Lint not run, speed not measured. **Not device tested.**
+- Next: the maintainer confirms the decisions; review, device steps of the task file.
+## UPDATE 2026-12-31 - T-758 reminders of the Sports Hub (branch feature/t-752-reminders)
+
+- Session 3 of the Sports Hub plan: lead time 5, 10, 15 or 30 minutes and notifications with the app closed. `docs/tasks/T-758-sports-reminders.md`, B-1176, TESTING T758.
+- Run here: `testDebugUnitTest` 5,410 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested**; whether Fire TV shows the notification is unverified.
+- Open: `docs/redesign/tools/AppShotTest.kt.txt` still names `MainActivity` (now `AppActivity`), so `shots.sh` does not compile.
+- Next: device steps of the task file.
+## UPDATE 2026-12-31 - T-755 one search in the Sports Hub (branch feature/t-755-search, session 7 of 12)
+
+- **Built**, merged into `dev` (pull request #692, 1 January 2027), **not device tested**.
+- New `SportSearch.kt`, `SportSearchLogic.kt`, `DictT755.kt`. Plan, requests, audit (15 of 20), test results and device steps: `docs/tasks/T-755-search.md`; B-1170, TESTING T755.
+- Checks: unit tests, debug build and all scripts clean. Android Lint not run, speed not measured.
+- Open: the maintainer has not approved the short plan and its four decisions yet. `DeadRetryProbeTest.noServerIsNoAnswer` failed once and passed in the next run (see the task file).
+- Next: confirmation and device steps of the maintainer; the website row of T-755 with the release.
+## UPDATE 2027-01-01 - T-749 step 4, "Customize Sports Hub" in four pages (branch feature/t-749-4-customize, session 12 of 12)
+
+- **Step 4 is built**, merged into `dev` (pull request #692, 1 January 2027), **not device tested**.
+  Plan, critique (29 before, 31 of 40 after), audit (16 of 20), file list and device steps are in `docs/tasks/T-749-sports-hub-own-app.md`; B-1174, TESTING T749d.
+- New keys in `ipvio_sportset`: `navLabel`, `cols`, `group`, `rowStyle`, `sectionCount`. Optional parts of the overview (`Section.optional`) have no key: see docs/SETTINGS.md before adding another one.
+- With this all four steps of T-749 are built and merged.
+- Open: the maintainer has not approved the plan and the seven answers of step 4 ("decisions for the maintainer to confirm"). Android Lint not run locally, speed not measured.
+
+## UPDATE 2027-01-01 - T-745 step 1, "Exciting now" on the Sports Hub overview (branch feature/t-745-1-exciting-now, session 11 of 12)
+
+- **Step 1 is built**, merged into `dev` (pull request #692, 1 January 2027), **not device tested**.
+  Plan, decisions, audit (16 of 20), games in sight and device steps are in `docs/tasks/T-745-exciting-now.md`; B-1157, TESTING T745.
+- On at the merge: NBA, NHL, college football, final phase only; more sports see the entry at the top. Switching on = one entry in `SportTensionLogic.RECORDED` plus a test.
+- Session 12 builds on this branch: the part is `SportHubLogic.Section.EXCITING`, its explanation `SPORT_EXCITING_HINT`, its preview games `sampleModel` in `SportCustomize.kt`.
+- Open: the maintainer has not approved the plan and the seven answers. Step 2 (alert) not started. Android Lint not run locally, speed not measured.
+
+## UPDATE 2027-01-01 - T-749 step 3, content of the Sports Hub tabs (branch feature/t-749-3-tab-content, session 8 of 12)
+
+- **Step 3 is built**, merged into `dev` (pull request #692, 1 January 2027), **not device tested**. Plan, critique
+  (26 before, 29 of 40 after), audit (16 of 20), counts, file list and device steps are in `docs/tasks/T-749-sports-hub-own-app.md`; B-1171, TESTING T749c.
+- Sessions 11 and 12 build on this branch: a new part of the overview goes through `SportOverviewLogic.once`, `Parts.lists` and `OverviewGames.cells`; notes under "Step 3: built".
+- `SportSchedule.kt` is untouched (session 10).
+- Open: the maintainer has not approved the plan and the six answers of step 3 ("decisions for the maintainer to confirm"). Android Lint not run locally, speed not measured.
+## UPDATE 2027-01-01 - T-756 week view of the schedule (branch feature/t-756-week-view, session 10 of 12)
+
+- **Built**, merged into `dev` (pull request #692, 1 January 2027), **not device tested**.
+  Plan, requests, decisions, audit (16 of 20) and device steps are in `docs/tasks/T-756-week-view.md`; B-1173, TESTING T756.
+- One line changed in `SportBar.kt` (`DayKeys`), where session 9 works on another branch.
+- Open: the maintainer has not approved the plan and the decisions. Android Lint not run locally, speed not measured, no real answers of the results service seen.
+
+## UPDATE 2026-12-31 - T-749 step 2, scoreboard rows of the Sports Hub (branch feature/t-749-2-game-row, session 5 of 12)
+
+- **Step 2 is built**, merged into `dev` (pull request #692, 1 January 2027), **not device tested**. Plan, critique
+  (26 before, 29 of 40 after), audit (16 of 20), counts, file list and device steps are in `docs/tasks/T-749-sports-hub-own-app.md`; B-1168, TESTING T749b.
+- Sessions 8 and 10 build on this branch: `hubCells(list, hubLayout(), ...)` with the plain list, `lay.order(list)` only for the cursor rules (`SportRows.kt`).
+- The key runs of `SportFocusTest` follow `SHOT_LOOK` now; before, a tab on its own was always drawn in "Classic".
+- Open: the maintainer has not approved the plan and the four answers of step 2 ("decisions for the maintainer to confirm"). Android Lint not run locally, speed not measured.
+
+## UPDATE 2026-12-31 - T-749 step 1, frame of the Sports Hub and "Classic" (branch feature/t-749-1-frame, session 1 of 12)
+
+- Decided by the maintainer: navigation **on top only** (no side navigation, no `navPos`), the new view is the default for everyone, "Classic" keeps the
+  complete earlier hub. This replaces the recommendation and the open decisions in the T-749 entry further down.
+- **Step 1 is built**, merged into `dev` (pull request #692, 1 January 2027), **not device tested**. Critique before (27 of 40), audit after (16 of 20), counts, file list and
+  device steps are in `docs/tasks/T-749-sports-hub-own-app.md`; B-1161, TESTING T749.
+- Sessions 5, 6 and 7 build on this branch: tools of a tab go into `HubTabTools` (`SportFrame.kt`), a tab never asks for the view.
+- Checks: see "Test results" of the task file. Android Lint not run, speed not measured.
+- Open: the maintainer has not approved the short plan and the four answers of step 1 yet ("decisions for the maintainer to confirm" in the task file).
+- Next: confirmation and device steps of the maintainer; the website row of T-749 with the release.
+## UPDATE 2026-12-31 - T-745 preparation: recorded answers of running games (branch feature/t-745-0-recorded-answers)
+
+- Table of `clock`, `period` and `detail` in `docs/tasks/T-745-exciting-now.md`; `SportLiveAnswersTest`. No app code.
+- So far: breaks and final phase of NBA, NHL, NFL, college football and men's college basketball; overtime of the NFL; half-time, minute 75 and stoppage time in soccer (Championship). Missing: soccer extra time and penalties, other overtimes. Baseball is out of season.
+- Open for the maintainer: may the trimmed answers be in the public repository (terms of use not checked)? One file is already pushed (commit 09ebf44a).
+- Run here: `testDebugUnitTest` 5,397 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run.
+
+## UPDATE 2026-12-31 - T-757 channels of a game by language (branch feature/t-751-channel-language)
+
+- Session 2 of the Sports Hub plan. Four decisions are **not yet confirmed by the maintainer** (task file). `docs/tasks/T-757-channel-language.md`, B-1175, TESTING T757, merged into `dev` (pull request #692, 1 January 2027). Session 6 builds on this branch.
+- New `SportChannelLangLogic.kt`; order in `SportWatch.resolve` and `channelOrder`; language on the page "Channels for this game".
+- Tests and check scripts run in the cloud session (numbers in the pull request). Android Lint not run. **Not device tested.**
+- Found: `shots.sh` does not compile on `dev` (`AppShotTest.kt.txt` names `MainActivity::class`).
+- Next: the maintainer confirms the decisions; review, device steps of the task file.
+## UPDATE 2027-01-01 - T-759 "Choose picture" crash on phone (branch fix/t-759-profile-picture-crash)
+
+- Fixed: `ProfilePictureDialog` is a window of its own (`docs/tasks/T-759-profile-picture-crash.md`, B-1127).
+- Checked on a phone and a TV emulator; unit tests and debug build in CI. **Not device tested.**
+- Next: review, device steps of B-1127.
+
+## UPDATE 2026-12-31 - Sports Hub tasks merged into dev (T-742, T-743, T-746, T-747, T-748)
+
+- Merged on the user's request: pull requests #670, #672, #674, #671 and #673, without a review. **None is device tested.**
+- T-743 and T-746 went in before step 1 of T-749 (the earlier plan was to wait), so T-749 has to take their elements into its frame. Entries below that say "review and pull request" are done.
+- Open: speed of "On my channels" with a large playlist is not measured; the TV guide is loaded 36 h ahead while that filter assumes 48 h.
+- T-744 waits for the device test of T-707. T-745 waits for step 1 of T-749 and for recorded answers of running games (so far only soccer, first half and half-time, not committed).
+- Next: device steps of the five task files; delete the five merged feature branches.
+
+## UPDATE 2026-12-31 - T-743 filter "On my channels" (branch feature/t-743-only-my-channels)
+
+- Implemented: `docs/tasks/T-743-only-my-channels-filter.md` (decisions, deviations, device steps), B-1155, TESTING T743.
+- Run here: `testDebugUnitTest` 5,316 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested**, speed not measured. No pull request yet.
+- Next: review, pull request into `dev`, device steps of the task file.
+
+## UPDATE 2026-12-31 - T-746 conference, step 1 (branch feature/t-746-conference)
+
+- Key "Conference" on the Live tab of the Sports Hub, B-1158, TESTING T746, task file `T-746-conference.md` (deviations, device steps).
+- Run here: `testDebugUnitTest` 5,321 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested.**
+- Next: device steps of the task file, first on a Fire TV stick with two games. Step 2 is not approved.
+
+## UPDATE 2026-12-31 - T-747 panel of the running games in the Live TV player (branch feature/t-747-games-panel)
+
+- Implemented (B-1159, TESTING T747, `docs/tasks/T-747-games-panel-in-player.md`): menu row, optional button `games`, color key `pgames`, `SportGamesPanel.kt`, `SportGamesNow.kt`, `SportGamesPanelLogic.kt`.
+- `testDebugUnitTest` 5313 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. **Not device tested.** No pull request yet.
+- Open: T-745 (order) not there; the branch of T-746 has its own "one channel per game" logic, to compare when both are merged.
+- Next: device steps of the task file.
+
+## UPDATE 2026-12-31 - T-748 knockout rounds, step 1 (branch feature/t-748-knockout-rounds)
+
+- Implemented: tab "Knockout" on the page of a soccer cup or tournament (`SportBracketLogic.kt`, `SportBracket.kt`), B-1160, TESTING T748, task file `T-748-knockout-rounds.md` (choices made, device steps).
+- Run here: `testDebugUnitTest` 5,320 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested.** No pull request.
+- Open: the match page shows the note of the service (for example "... advance 5-3 on aggregate") also with "Hide results" on, existing behaviour, belongs to T-742. Step 2 (drawn tree) is decided after step 1 was seen on a TV.
+- Next: device steps of the task file.
+
+## UPDATE 2026-12-31 - T-750d fast start on Live TV, Movies and Series (branch claude/t742d-snapshot-start-pages)
+
+- `docs/tasks/T-750d-snapshot-start-pages.md`, B-1164, TESTING T750d. Step d of the plan "Home at once at every start" (now T-750, a = B-1165, b to d = B-1162 to B-1164; the branch keeps the old number). Two commits (d1, d2).
+- Run here: see the task file. **Not device tested.** Next: device steps of the task file.
+- Merge with T-750a and T-750c: two points under "Merge notes" in the task file. Next free: T-750, B-1165.
+
+## UPDATE 2026-12-31 - T-750c fast start with several playlists (branch claude/t742c-snapshot-multi-playlist)
+
+- `docs/tasks/T-750c-snapshot-multi-playlist.md`, B-1163, TESTING T750c. Step c of the plan "Home at once at every start" (now T-750; the branch name keeps the old number, as does the first commit). Steps a, b and d run in parallel sessions on the same files.
+- **Not device tested.** Next: device steps of the task file.
+
+## UPDATE 2026-12-31 - T-750b read ahead while "Who's watching?" is on screen (branch claude/t742b-read-ahead-profile-pick)
+
+- `docs/tasks/T-750b-read-ahead-profile-pick.md`, B-1162, TESTING T750b. Step b of the start plan (T-750); steps a, c and d run in other sessions on their own branches.
+- Numbers: first T-742b / B-1155; the Sports Hub plans (entry below) took them, so now T-750b / B-1162 as in the plan file of step a. The branch name keeps t742b.
+- Run here: `testDebugUnitTest` 5,313 tests, 0 failed, 3 skipped (`StartupLogicTest` 38 of them); behaviour-check, ui-check, focus-check, untranslated-check, protected-check and english-check clean. No APK built, Android Lint not run. **Not device tested.**
+- Next: device steps of the task file.
+
+## UPDATE 2026-12-31 - T-750a the log says why a start was slow (branch claude/t742a-start-reason-log)
+
+- Plan `T-750-instant-home-PLAN.md`, approved 2026-12-31, one session per step (a to d in parallel). Step a implemented: B-1165, TESTING T750a.
+- Run here: `testDebugUnitTest` 5,313 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested.** No website row (diagnostics lines only).
+- Numbers: the plan was renumbered to T-750 (a = B-1165, b to d = B-1162 to B-1164, TESTING T750a to T750d), because T-742 to T-748 and B-1154 to B-1160 belong to the Sports Hub plans. The branch name keeps t742a. Next free: T-750, B-1165.
+- With T-750c: `readHomeSnapshot` then reads with several playlists too, so the reason "several playlists" goes away there.
+- Next: device steps of step a in the plan file; then the log decides the order of the other steps.
+
+## UPDATE 2026-12-31 - T-742 "Hide results" on the game page (branch feature/t-742-hide-results-complete)
+
+- Implemented: `docs/tasks/T-742-hide-results-complete.md` (decisions, additions, limits), B-1154 (B-357 text corrected), TESTING T742.
+- Run here: `testDebugUnitTest` 5,312 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested.**
+- Next: review and pull request into `dev`; device steps of B-1154.
+
+## UPDATE 2026-12-31 - T-749 Sports Hub: one frame, cleaner lists, more to customize (branch dev, documentation only)
+
+- Review and plan in `docs/tasks/T-749-sports-hub-own-app.md`, with a clickable draft. **Nothing implemented**, six decisions for the maintainer.
+- Its step 1 (the frame) should come before T-743, T-745 and T-746, because they place elements into it. T-742 and T-748 are independent.
+- IDs reserved: T-749, B-1161, TESTING T749. Next free: T-750, B-1162.
+- Direction decided since then: navigation on top (see the entry at the top).
+
+## UPDATE 2026-12-31 - T-742 to T-748 Sports Hub: seven plans (branch dev, documentation only)
+
+- Plans written on the maintainer's request, **nothing implemented**. Each has its own decisions for the maintainer.
+
+| Order | Task | Size | Depends on |
+|---|---|---|---|
+| 1 | `T-742-hide-results-complete.md` | small | - |
+| 2 | `T-743-only-my-channels-filter.md` | small to medium | - |
+| 3 | `T-744-record-a-game.md` | medium | device test of T-707 |
+| 4 | `T-745-exciting-now.md` | medium, two steps | recorded answers of running games |
+| 5 | `T-746-conference.md` | large, two steps | best after T-743 |
+| 6 | `T-747-games-panel-in-player.md` | medium, touches the player | best after T-743 and T-745 |
+| 7 | `T-748-knockout-rounds.md` | medium, two steps | - |
+
+- One session and one pull request each. No new tab at the top of the hub; betting odds and videos of the results service are left out on purpose.
+- IDs reserved: T-742 to T-748, B-1154 to B-1160, TESTING T742 to T748. Next free: see T-749 above.
+- Next: the maintainer decides the open points of T-742 and T-743.
+
+## UPDATE 2026-12-30 - T-741 filter in a portal category (branch fix/filter-keeps-loading)
+
+- `docs/tasks/T-741-filter-keeps-loading.md`, B-1153. Reproduced and tested on the emulator with the mock portal; **not device tested**. Visible change: the maintainer decides. Next free: T-742, B-1154 (T-740 and B-1152 belong to #661).
 ## UPDATE 2026-12-30 - release 1.7 prepared (branch claude/kind-johnson-93rnvq, pull request 661)
 
 - `versionName` 1.7, `versionCode` 26, CHANGELOG `## 1.7`, `docs/release-notes/v1.7.md` (highlights 254 of 300 characters).

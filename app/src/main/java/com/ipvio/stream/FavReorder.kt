@@ -2,6 +2,7 @@ package com.ipvio.stream
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -13,8 +14,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -105,11 +108,16 @@ fun Modifier.followFav(itemId: String): Modifier {
     return this.focusRequester(fr)
 }
 
+/** T-766: the entry that opens the list of places ([FavPlaceMenu]). */
+internal const val FAV_PLACE = "An eine Stelle verschieben …"
+internal const val FAV_PLACE_HINT = "Neue Stelle wählen"
+
 /**
  * Move entries of [item] inside [shown] (the favorites currently on screen, in display order). Only the moves that are
- * possible are offered. Labels reuse the existing category-sorting texts.
+ * possible are offered. Labels reuse the existing category-sorting texts. [onPlace] = the caller shows [FavPlaceMenu];
+ * it must not close its menu for the entry [FAV_PLACE].
  */
-fun favMoveActions(ctx: Context, item: Item, shown: List<Item>): List<Triple<String, AIcon?, () -> Unit>> {
+fun favMoveActions(ctx: Context, item: Item, shown: List<Item>, onPlace: () -> Unit): List<Triple<String, AIcon?, () -> Unit>> {
     val ids = shown.map { it.id }
     val i = ids.indexOf(item.id)
     if (i < 0) return emptyList()
@@ -117,7 +125,39 @@ fun favMoveActions(ctx: Context, item: Item, shown: List<Item>): List<Triple<Str
     if (i > 0) out.add(Triple("Nach oben verschieben", AIcon.Up) { FavFocus.follow(item.id); Library.moveFav(ctx, ids, item.id, -1) })
     if (i < ids.lastIndex) out.add(Triple("Nach unten verschieben", AIcon.Down) { FavFocus.follow(item.id); Library.moveFav(ctx, ids, item.id, 1) })
     if (i > 1) out.add(Triple("An den Anfang verschieben", AIcon.Up) { FavFocus.follow(item.id); Library.favToTop(ctx, ids, item.id) })
+    // T-766: with two entries, up and down already reach every place
+    if (ids.size > 2) out.add(Triple(FAV_PLACE, AIcon.Lists, onPlace))
     return out
+}
+
+/** T-766: every place of [shown] in one list; the cursor starts on the place of [item], a pick moves it there. */
+@Composable
+fun FavPlaceMenu(item: Item, shown: List<Item>, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    val ids = shown.map { it.id }
+    val rows = remember(ids) { FavOrderLogic.placeRows(shown.map { it.shownTitle }) }
+    OptionPopup(rows, ids.indexOf(item.id), onClose, hint = FAV_PLACE_HINT, own = true) { place ->
+        onClose()
+        val delta = FavOrderLogic.deltaTo(ids, item.id, place)
+        if (delta != 0) { FavFocus.follow(item.id); Library.moveFav(ctx, ids, item.id, delta) }
+    }
+}
+
+/**
+ * T-766: the favorites channel list of the Live tab builds only the rows near the screen. A channel moved far away is
+ * scrolled to first, so its row exists and takes the cursor ([followFav]).
+ */
+@Composable
+fun FollowMovedRow(list: List<Item>, state: LazyListState) {
+    val shown by rememberUpdatedState(list)
+    LaunchedEffect(state) {
+        snapshotFlow { FavFocus.id }.collect { id ->
+            if (id == null || !FavFocus.isFresh()) return@collect
+            withFrameNanos { }   // the list has the new order
+            val at = shown.indexOfFirst { it.id == id }
+            if (at >= 0 && state.layoutInfo.visibleItemsInfo.none { it.index == at }) state.scrollToItem(maxOf(at - 2, 0))
+        }
+    }
 }
 
 /**
@@ -127,10 +167,12 @@ fun favMoveActions(ctx: Context, item: Item, shown: List<Item>): List<Triple<Str
 @Composable
 fun FavReorderMenu(item: Item, shown: List<Item>, onClose: () -> Unit) {
     val ctx = LocalContext.current
+    var placing by remember { mutableStateOf(false) }
+    if (placing) { FavPlaceMenu(item, shown, onClose); return }
     val acts = ArrayList<Triple<String, AIcon?, () -> Unit>>()
     // Held like a category in Live TV: Up/Down move it, the menu closes. Not on touch (no D-pad there), as for categories.
     if (!isTouch() && shown.size > 1) acts.add(Triple("Mit Hoch/Runter verschieben", AIcon.Up) { FavFloat.lift(item.id); FavFocus.follow(item.id) })
-    acts.addAll(favMoveActions(ctx, item, shown))
+    acts.addAll(favMoveActions(ctx, item, shown) { placing = true })
     acts.add(Triple("Aus Favoriten entfernen", AIcon.Star) {
         // T-227 (audit B4): the lists have no keys, so the next card moves into the freed slot and keeps the cursor; only the
         // last card loses it: move the cursor to the card before it first (at once, and once more after the menu is closed)
@@ -140,5 +182,5 @@ fun FavReorderMenu(item: Item, shown: List<Item>, onClose: () -> Unit) {
         }
         Library.toggleFav(ctx, item.id)
     })
-    OptionPopup(acts.map { it.first }, -1, onClose, acts.map { it.second }) { i -> onClose(); acts[i].third() }
+    OptionPopup(acts.map { it.first }, -1, onClose, acts.map { it.second }) { i -> if (acts[i].first != FAV_PLACE) onClose(); acts[i].third() }
 }

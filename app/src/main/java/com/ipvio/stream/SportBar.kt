@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -24,6 +25,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -34,6 +37,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -48,6 +53,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -58,6 +67,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -158,19 +168,40 @@ internal fun HubTabs(tabs: List<String>, cur: String, first: FocusRequester? = n
     }
 }
 
-/** Chosen sports and "Favorites only" of the hub, with the number of entries per sport on the open tab. Every tab reads the same choice. */
-internal class HubFilter(sports: Set<String>, favOnly: Boolean, private val changed: (Set<String>, Boolean) -> Unit) {
+/** Chosen sports, "Favorites only", "On my channels" and "In my languages" of the hub, with the number of entries per sport on the open tab. Every tab reads the same choice. */
+internal class HubFilter(
+    sports: Set<String>, favOnly: Boolean, mine: Boolean = false, private val mineChanged: (Boolean) -> Unit = {},
+    lang: Boolean = false, private val langChanged: (Boolean) -> Unit = {},
+    private val changed: (Set<String>, Boolean) -> Unit
+) {
     /** Empty = "All sports". */
     var sports by mutableStateOf(sports)
         private set
     var favOnly by mutableStateOf(favOnly)
         private set
+    private var onMine by mutableStateOf(mine)
+    /** T-753: only games on a channel in the user's languages; stored. Includes [mine]. */
+    var lang by mutableStateOf(lang)
+        private set
+    /** T-743: only games the user can watch ([SportOnlyMine]); stored, unlike "Favorites only". Also on while [lang] is on. */
+    val mine: Boolean get() = onMine || lang
     /** Entries per sport on the open tab; the tab writes it ([Counts]). */
     var counts by mutableStateOf<Map<String, Int>>(emptyMap())
-    val active: Boolean get() = sports.isNotEmpty() || favOnly
+    val active: Boolean get() = sports.isNotEmpty() || favOnly || mine
     fun pick(sports: Set<String>, favOnly: Boolean = this.favOnly) { this.sports = sports; this.favOnly = favOnly; changed(sports, favOnly) }
     fun toggle(sport: String) = pick(SportHubLogic.toggleSport(sports, sport, SportHubPrefs.SPORT_KEYS))
-    fun reset() = pick(emptySet(), false)
+    /** Off switches [lang] off too: without "On my channels" there is nothing left to choose languages from. */
+    fun pickMine(on: Boolean) { onMine = on; mineChanged(on); if (!on && lang) pickLang(false) }
+    fun pickLang(on: Boolean) { lang = on; langChanged(on) }
+    fun reset() { pick(emptySet(), false); pickMine(false) }
+    /** T-754: everything that is chosen, with the switches as the user set them. */
+    val choice: SportSavedFilterLogic.Choice get() = SportSavedFilterLogic.Choice(sports, favOnly, onMine, lang)
+    /** [pickLang] last: [pickMine] can switch it off. */
+    fun choose(c: SportSavedFilterLogic.Choice) { pick(c.sports, c.favOnly); pickMine(c.mine); pickLang(c.lang) }
+    /** T-754: the saved filters; null = none are offered here. */
+    var saved: HubSavedFilters? = null
+    /** T-754: the open list, menu or window of the filter button; null = closed. */
+    var step by mutableStateOf<FilterStep?>(null)
 
     @Composable
     fun Counts(now: Map<String, Int>) = SideEffect { if (counts != now) counts = now }
@@ -187,23 +218,47 @@ internal fun sportName(key: String): String = if (key == SPORT_OTHER) "Sonstige"
 /**
  * T-403: the one sport filter of the hub, several sports at once (like the playlist choice). The button names the choice or counts it;
  * its list has "All sports", the sports with a check box each and "Favorites only", and stays open until Back.
+ * T-754: a saved filter that is on gives its name; the saved ones stand on top of the list ([HubSavedFilters]).
+ * T-749: [compact] = the icon alone with the number of choices, where the line has no room for the name (phone held upright).
  */
 @Composable
-internal fun HubFilterButton(filter: HubFilter) {
-    var open by remember { mutableStateOf(false) }
-    val label = SportFilterLogic.filterLabel(
-        filter.sports.map { Lang.tr(sportName(it)) }, filter.favOnly, Lang.tr("Alle Sportarten"), Lang.tr("Sportarten"), Lang.tr("Nur Favoriten"), Lang.tr("Favoriten"))
+internal fun HubFilterButton(filter: HubFilter, compact: Boolean = false) {
+    val open = { filter.step = FilterStep.Choices() }
+    val label = filter.saved?.activeName ?: choiceText(filter.choice)
     Box {
-        HubChip(label, null, filter.active, Modifier.widthIn(max = 190.dp), icon = FIcon.Genre, caret = true) { open = true }
-        if (open) SportPopup(filter) { open = false }
+        if (compact) HubKey(
+            open, Modifier.height(touchHeight(30.dp)).widthIn(min = touchHeight(30.dp)).semantics { contentDescription = label },
+            fill = Surf2, line = if (filter.active) AccentMark else Color.Transparent, edge = true
+        ) {
+            val ink = if (LocalHubFocus.current) Color.White else if (filter.active) Accent2 else Tok.TextHi
+            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FilterIcon(FIcon.Genre, ink, 18.dp)
+                SportFrameLogic.filterCount(filter.sports.size, filter.favOnly, filter.mine)?.let { HubNum(it, ink, 13.sp) }
+            }
+        }
+        else HubChip(label, null, filter.active, Modifier.widthIn(max = SportFrameLogic.FILTER_MAX.dp), icon = FIcon.Genre, caret = true, onClick = open)
+        when (val step = filter.step) {
+            is FilterStep.Choices -> SportPopup(filter, step.at) { filter.step = null }
+            is FilterStep.Menu -> filter.saved?.let { SavedFilterMenu(filter, it, step.i) }
+            else -> {}   // the windows: [SavedFilterWindows]
+        }
     }
 }
 
-/** The list of the filter button: check boxes, stays open; Back, Left or Right close it. */
+/** The check mark of a row for a screen reader. */
+internal fun Modifier.ticked(on: Boolean): Modifier = this.semantics { toggleableState = ToggleableState(on) }
+
+/**
+ * The list of the filter button: check boxes, stays open; Back, Left or Right close it. T-754: the cursor starts on the saved filter [at], else
+ * on the one that is on, else on the first; without saved filters on "All sports" as before.
+ */
 @Composable
-private fun SportPopup(filter: HubFilter, onDismiss: () -> Unit) {
+private fun SportPopup(filter: HubFilter, at: Int?, onDismiss: () -> Unit) {
     val sports = offeredSports(filter, every = false)
     val first = remember { FocusRequester() }
+    val saved = filter.saved
+    val start = remember { saved?.list?.lastIndex?.takeIf { it >= 0 }?.let { last -> (at ?: saved.active).coerceIn(0, last) } ?: -1 }
+    val state = rememberLazyListState(maxOf(start - 2, 0))
     AppPopup(belowAnchor, onDismiss) {
         LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(50)) { runCatching { first.requestFocus() }.getOrDefault(false) } }
         Column(
@@ -211,13 +266,17 @@ private fun SportPopup(filter: HubFilter, onDismiss: () -> Unit) {
                 if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionLeft || e.key == Key.DirectionRight)) { onDismiss(); true } else false
             }
         ) {
-            LazyColumn(Modifier.weight(1f, fill = false)) {
-                item(key = "all") { OptionRow(Lang.tr("Alle Sportarten"), filter.sports.isEmpty(), Modifier.focusRequester(first)) { filter.pick(emptySet()) } }
+            LazyColumn(Modifier.weight(1f, fill = false), state = state) {
+                if (saved != null) savedFilterRows(filter, saved, start, Modifier.focusRequester(first))
+                item(key = "all") { OptionRow(Lang.tr("Alle Sportarten"), filter.sports.isEmpty(), (if (start < 0) Modifier.focusRequester(first) else Modifier).ticked(filter.sports.isEmpty())) { filter.pick(emptySet()) } }
                 items(sports, key = { it }) { k ->
-                    OptionRow(Lang.tr(sportName(k)) + (SportFilterLogic.chipCount(filter.counts[k] ?: 0)?.let { "  ·  $it" } ?: ""), k in filter.sports) { filter.toggle(k) }
+                    OptionRow(Lang.tr(sportName(k)) + (SportFilterLogic.chipCount(filter.counts[k] ?: 0)?.let { "  ·  $it" } ?: ""), k in filter.sports, Modifier.ticked(k in filter.sports)) { filter.toggle(k) }
                 }
-                item(key = "fav") { OptionRow(Lang.tr("Nur Favoriten"), filter.favOnly, icon = AIcon.StarOutline) { filter.pick(filter.sports, !filter.favOnly) } }
+                item(key = "fav") { OptionRow(Lang.tr("Nur Favoriten"), filter.favOnly, Modifier.ticked(filter.favOnly), icon = AIcon.StarOutline) { filter.pick(filter.sports, !filter.favOnly) } }
+                item(key = "mine") { OptionRow(Lang.tr(ONLY_MINE), filter.mine, Modifier.ticked(filter.mine), icon = AIcon.Live) { filter.pickMine(!filter.mine) } }
+                item(key = "lang") { OptionRow(Lang.tr(MINE_LANG), filter.lang, Modifier.ticked(filter.lang), icon = AIcon.Globe, note = SportChannelLangLogic.names(SportOnlyMine.userLangs())) { filter.pickLang(!filter.lang) } }
             }
+            if (start >= 0) Text(if (isTouch()) SAVED_HINT_TOUCH else SAVED_HINT, color = Muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
         }
     }
 }
@@ -270,14 +329,18 @@ internal fun HubDropdown(
     }
 }
 
-/** Day of the schedule or the archive: short day and date in one line; the chosen one with an accent line. Both parts are shown as given. */
+/**
+ * Day of the schedule or the archive, [offset] days from today: "Today" or weekday and date ([SportFrameLogic.dayText]); the chosen one with an
+ * accent line. [req] is attached to the key.
+ */
 @Composable
-internal fun HubDayChip(top: String, bottom: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    HubKey(onClick, modifier.height(touchHeight(30.dp)), fill = Surf2, line = if (selected) AccentMark else Color.Transparent, edge = true) {
-        Row(Modifier.padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(top, color = if (LocalHubFocus.current) Color.White else if (selected) Accent2 else Tok.TextHi, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, raw = true)
-            Text(bottom, color = hubLow(), fontSize = 12.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, raw = true)
-        }
+internal fun HubDayChip(offset: Int, chosen: Boolean, modifier: Modifier = Modifier, req: FocusRequester? = null, onClick: () -> Unit) {
+    val text = SportFrameLogic.dayText(offset, Lang.tr("Gestern"), Lang.tr("Heute"), Lang.tr("Morgen"), shortDateLabel(System.currentTimeMillis() / 1000 + offset * 86_400L))
+    HubKey(onClick, modifier.height(touchHeight(30.dp)).semantics { selected = chosen }, fill = Surf2, line = if (chosen) AccentMark else Color.Transparent, edge = true, req = req) {
+        Text(
+            text, color = if (LocalHubFocus.current) Color.White else if (chosen) Accent2 else Tok.TextHi, fontSize = 13.5.sp,
+            fontWeight = if (chosen) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, raw = true, modifier = Modifier.padding(horizontal = 10.dp)
+        )
     }
 }
 
@@ -287,31 +350,67 @@ internal fun HubDayChip(top: String, bottom: String, selected: Boolean, modifier
  */
 @Composable
 internal fun HubDayBar(day: Int, chips: List<Int>, range: IntRange, end: (@Composable () -> Unit)? = null, onDay: (Int) -> Unit) {
-    val now = System.currentTimeMillis() / 1000
-    var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(end = DS.PageX), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        Row(
-            Modifier.weight(1f).horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(start = DS.PageX, end = 6.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)
-        ) {
-            chips.forEach { d ->
-                val sec = now + d * 86_400L
-                val top = when (SportFilterLogic.dayChipKind(d)) { -1 -> Lang.tr("Gestern"); 0 -> Lang.tr("Heute"); 1 -> Lang.tr("Morgen"); else -> weekdayShort(sec) }
-                HubDayChip(top, shortDateLabel(sec), d == day) { onDay(d) }
-            }
-            Box {
-                val spoken = Lang.tr("Datum")
-                HubKey({ open = true }, Modifier.size(touchHeight(30.dp)).semantics { contentDescription = spoken }, fill = Surf2, edge = true) { FilterIcon(FIcon.Year, hubHi(), 17.dp) }
-                if (open) {
-                    val all = range.toList()
-                    val labels = all.map { d ->
-                        when (d) { -1 -> Lang.tr("Gestern") + " · "; 0 -> Lang.tr("Heute") + " · "; 1 -> Lang.tr("Morgen") + " · "; else -> "" } + dayLabel(now + d * 86_400L)
-                    }
-                    OptionPopup(labels, all.indexOf(day).coerceAtLeast(0), { open = false }) { onDay(all[it]); open = false }
-                }
+        DayKeys(day, chips, Modifier.weight(1f), DS.PageX, null, onDay) { CalendarKey(day, range, onDay) }
+        end?.invoke()
+    }
+}
+
+/** T-749: the day row as tools of the frame: the days scroll, [end] and the calendar key stand still at the right. [entry] = the chosen day. */
+@Composable
+internal fun RowScope.HubDayTools(day: Int, chips: List<Int>, range: IntRange, entry: FocusRequester, end: (@Composable () -> Unit)?, onDay: (Int) -> Unit) {
+    DayKeys(day, chips, Modifier.weight(1f, fill = false), 0.dp, entry, onDay)
+    end?.invoke()
+    CalendarKey(day, range, onDay)
+}
+
+/** The day keys, scrolling sideways; the chosen one is always in view. [last] scrolls with them. */
+@Composable
+private fun DayKeys(
+    day: Int, chips: List<Int>, modifier: Modifier, start: Dp, entry: FocusRequester?, onDay: (Int) -> Unit, last: @Composable () -> Unit = {}
+) {
+    val scroll = rememberScrollState()
+    val chosen = remember { IntArray(2) }   // start and width of the chosen key inside the scrolling row
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val lead = with(LocalDensity.current) { start.roundToPx() }
+    // T-749: the row may be shorter than its days; also when it gets its width later or changes it
+    LaunchedEffect(day, chips) {
+        withFrameNanos { }   // T-756: the newly chosen key is placed first, else the row goes back to the one before and the cursor leaves the screen
+        snapshotFlow { scroll.viewportSize to scroll.maxValue }.collect { (room, _) ->
+            if (room > 0 && chosen[1] > 0) scroll.scrollTo(SportFrameLogic.inView(scroll.value, room, chosen[0], chosen[1]))
+        }
+    }
+    Row(modifier.horizontalScroll(scroll).padding(start = start, end = if (start > 0.dp) 6.dp else 0.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        chips.forEach { d ->
+            // key: the cursor stays on its day when another one is added in front
+            key(d) {
+                val on = d == day
+                HubDayChip(d, on, if (on) Modifier.onPlaced {
+                    val x = it.positionInParent().x.toInt()
+                    chosen[0] = lead + if (rtl) (it.parentLayoutCoordinates?.size?.width ?: 0) - x - it.size.width else x
+                    chosen[1] = it.size.width
+                } else Modifier, entry.takeIf { on }) { onDay(d) }
             }
         }
-        end?.invoke()
+        last()
+    }
+}
+
+/** Opens the list of all days of [range]. */
+@Composable
+private fun CalendarKey(day: Int, range: IntRange, onDay: (Int) -> Unit) {
+    val now = System.currentTimeMillis() / 1000
+    var open by remember { mutableStateOf(false) }
+    Box {
+        val spoken = Lang.tr("Datum")
+        HubKey({ open = true }, Modifier.size(touchHeight(30.dp)).semantics { contentDescription = spoken }, fill = Surf2, edge = true) { FilterIcon(FIcon.Year, hubHi(), 17.dp) }
+        if (open) {
+            val all = range.toList()
+            val labels = all.map { d ->
+                when (d) { -1 -> Lang.tr("Gestern") + " · "; 0 -> Lang.tr("Heute") + " · "; 1 -> Lang.tr("Morgen") + " · "; else -> "" } + dayLabel(now + d * 86_400L)
+            }
+            OptionPopup(labels, all.indexOf(day).coerceAtLeast(0), { open = false }) { onDay(all[it]); open = false }
+        }
     }
 }
 

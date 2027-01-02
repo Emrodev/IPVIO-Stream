@@ -2,6 +2,7 @@
 # Pictures of the real app code (Roborazzi on Robolectric) from a throwaway copy; the project itself stays untouched.
 # Usage: docs/redesign/tools/shots.sh OUT.png 'TestPattern [TestPattern]' shot [shot ...]
 #   e.g. docs/redesign/tools/shots.sh /tmp/a.png '*ShotMovieTest *AppHomeTest' m0 m3 home0 home1
+# Sports Hub in the view "Classic": SHOT_LOOK=1 docs/redesign/tools/shots.sh ...
 # Extra test files: put *.kt into $SHOT_DIR/extra. Single pictures: $SHOT_DIR/copy/app/build/shots/<shot>.png
 set -euo pipefail
 R=$(git rev-parse --show-toplevel); D=${SHOT_DIR:-/tmp/ipvio-shots}; S=$D/copy; export ANDROID_HOME=${ANDROID_HOME:-/opt/android-sdk}
@@ -23,7 +24,7 @@ def ed(f,*rs):
     open(f'{S}/{f}','w').write(s)
 ed('settings.gradle.kts',('mavenCentral()',f'maven("{M}")'))
 b=open(f'{S}/app/build.gradle.kts').read()
-i=b.index('\nandroid {')+len('\nandroid {'); b=b[:i]+'\n    testOptions { unitTests { isIncludeAndroidResources = true; all { it.systemProperty("robolectric.dependency.repo.url", "'+M+'"); it.systemProperty("roborazzi.test.record", "true"); it.maxHeapSize = "3g"; it.setForkEvery(1); it.maxParallelForks = 3 } } }'+b[i:]
+i=b.index('\nandroid {')+len('\nandroid {'); b=b[:i]+'\n    testOptions { unitTests { isIncludeAndroidResources = true; all { it.systemProperty("robolectric.dependency.repo.url", "'+M+'"); it.systemProperty("roborazzi.test.record", "true"); it.systemProperty("shot.look", "'+os.environ.get("SHOT_LOOK","0")+'"); it.maxHeapSize = "3g"; it.setForkEvery(1); it.maxParallelForks = 3 } } }'+b[i:]
 i=b.index('\ndependencies {')+len('\ndependencies {'); b=b[:i]+'''
     testImplementation("org.robolectric:robolectric:4.19-beta-1")
     testImplementation("io.github.takahirom.roborazzi:roborazzi:1.82.0")

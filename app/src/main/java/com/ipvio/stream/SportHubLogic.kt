@@ -14,13 +14,50 @@ object SportHubLogic {
         FAVORITES(5, "favorites"), CHANNELS(6, "channels"), ARCHIVE(7, "archive")
     }
 
-    /** Screen order of the tabs. */
+    /** Screen order of the tabs in the view "Classic"; also the neighbours a stored order is completed with ([order]). */
     val TABS: List<Tab> = listOf(Tab.OVERVIEW, Tab.LIVE, Tab.SCHEDULE, Tab.LEAGUES, Tab.TEAMS, Tab.FAVORITES, Tab.CHANNELS, Tab.ARCHIVE)
 
-    /** T-403: the parts of the overview, in screen order, each with a fixed [id]. */
-    enum class Section(val id: String) { FEATURED("featured"), LIVE("live"), UPCOMING("upcoming"), FINALS("finals"), NEWS("news") }
+    /** T-749: screen order of the tabs in the new view: what is followed first, what is looked up behind it. */
+    val NEW_TABS: List<Tab> = listOf(Tab.OVERVIEW, Tab.LIVE, Tab.SCHEDULE, Tab.FAVORITES, Tab.LEAGUES, Tab.TEAMS, Tab.CHANNELS, Tab.ARCHIVE)
+
+    /** T-749: the view of the hub (key `look` of `ipvio_sportset`): the frame with two lines on every tab, or the hub as it was before. */
+    enum class Look(val id: Int, val tabs: List<Tab>) { NEW(0, NEW_TABS), CLASSIC(1, TABS) }
+
+    /** The view of a stored value; a missing or unknown one is the new view. */
+    fun lookOf(id: Int): Look = Look.entries.firstOrNull { it.id == id } ?: Look.NEW
+
+    /**
+     * T-403: the parts of the overview, in screen order, each with a fixed [id]. [optional] (T-749, step 4): only in the new view and off until the
+     * user switches it on ([offWith]).
+     */
+    enum class Section(val id: String, val optional: Boolean = false) {
+        FEATURED("featured"), EXCITING("exciting"), LIVE("live"), UPCOMING("upcoming"), AGAIN("again", true), FINALS("finals"),
+        CHANNELS("channels", true), TABLE("table", true), NEWS("news")
+    }
 
     val SECTIONS: List<Section> = Section.entries
+
+    /** T-749: ids of the optional parts: what is off in a hub nobody changed. */
+    val OPTIONAL: Set<String> = SECTIONS.filter { it.optional }.map { it.id }.toSet()
+
+    /** T-749 (step 4): what stands on a tab of the frame (key `navLabel`). */
+    enum class NavLabel(val id: Int) { BOTH(0), TEXT(1), ICON(2) }
+
+    /** T-749 (step 4): what the games of a list are grouped by (key `group`). */
+    enum class Group(val id: Int) { COMPETITION(0), TIME(1), SPORT(2) }
+
+    /** T-749 (step 4): a game as the two lines of a scoreboard or in one line (key `rowStyle`). */
+    enum class RowStyle(val id: Int) { BOARD(0), LINE(1) }
+
+    /** T-749 (step 4): columns of the lists (key `cols`) and games per part of the overview (key `sectionCount`); 0 = automatic. */
+    val COLUMNS: List<Int> = listOf(0, 1, 2)
+    val COUNTS: List<Int> = listOf(0, 3, 5, 8)
+
+    fun navLabelOf(id: Int): NavLabel = NavLabel.entries.firstOrNull { it.id == id } ?: NavLabel.BOTH
+    fun groupOf(id: Int): Group = Group.entries.firstOrNull { it.id == id } ?: Group.COMPETITION
+    fun rowStyleOf(id: Int): RowStyle = RowStyle.entries.firstOrNull { it.id == id } ?: RowStyle.BOARD
+    fun columnsOf(n: Int): Int = if (n in COLUMNS) n else 0
+    fun countOf(n: Int): Int = if (n in COUNTS) n else 0
 
     /** The tab of a stored index; an unknown one opens the overview. */
     fun tabOf(index: Int): Tab = Tab.entries.firstOrNull { it.index == index } ?: Tab.OVERVIEW
@@ -68,27 +105,39 @@ object SportHubLogic {
     fun densityOf(id: Int): Density = Density.entries.firstOrNull { it.id == id } ?: Density.COMPACT
 
     /**
-     * Everything the user arranges in "Customize Sports Hub", as one value (undo, reset, preview). The defaults are the hub as it was
-     * before. [tabOrder] and [sectionOrder] are complete lists, [hidden] holds tab indices, [sectionsOff] section ids.
+     * Everything the user arranges in "Customize Sports Hub", as one value (undo, reset, preview). The defaults are the hub as it
+     * comes. [ownOrder] and [sectionOrder] are complete lists, [hidden] holds tab indices, [sectionsOff] section ids.
      */
     data class Layout(
-        val tabOrder: List<Tab> = TABS,
+        /** T-749: the order the user chose, the same in both views; null = none, the order of the view applies. */
+        val ownOrder: List<Tab>? = null,
         val hidden: Set<Int> = emptySet(),
         val start: Int = 0,
         val sectionOrder: List<Section> = SECTIONS,
-        val sectionsOff: Set<String> = emptySet(),
+        val sectionsOff: Set<String> = OPTIONAL,
         /** "Today for you" beside the featured game. */
         val yours: Boolean = true,
         val density: Int = 0,
         val crests: Boolean = true,
         val channel: Boolean = true,
-        val league: Boolean = true
+        val league: Boolean = true,
+        /** T-749: stored value of the view ([lookOf]). */
+        val look: Int = Look.NEW.id,
+        /** T-749 (step 4): only the new view uses these ([NavLabel], [COLUMNS], [Group], [RowStyle], [COUNTS]); 0 = the hub as it comes. */
+        val navLabel: Int = 0,
+        val cols: Int = 0,
+        val group: Int = 0,
+        val rowStyle: Int = 0,
+        val sectionCount: Int = 0
     ) {
+        val tabOrder: List<Tab> get() = ownOrder ?: lookOf(look).tabs
         /** The tab the hub opens with. */
         val startTab: Tab get() = resolve(tabOf(start), hidden, tabOrder)
         val tabs: List<Tab> get() = visible(hidden, tabOrder)
+        /** The parts the view offers, in order: "Classic" has no optional ones. */
+        val offered: List<Section> get() = sectionOrder.filter { !it.optional || lookOf(look) == Look.NEW }
         /** The parts of the overview that are shown, in order. */
-        val sections: List<Section> get() = sectionOrder.filter { it.id !in sectionsOff }
+        val sections: List<Section> get() = offered.filter { it.id !in sectionsOff }
     }
 
     /**
@@ -103,9 +152,51 @@ object SportHubLogic {
 
     fun tabOrder(text: String?): List<Tab> = order(text, TABS) { it.id }
 
+    /** T-749: the stored order of the user, or null when none is stored (or nothing in it is known). */
+    fun ownOrder(text: String?): List<Tab>? =
+        if ((text ?: "").split(',').any { n -> TABS.any { it.id == n.trim() } }) tabOrder(text) else null
+
+    /** T-749: what is stored for [own]; empty = no order of the user's own. */
+    fun encodeOrder(own: List<Tab>?): String = own.orEmpty().joinToString(",") { it.id }
+
     fun sectionOrder(text: String?): List<Section> = order(text, SECTIONS) { it.id }
 
     fun sectionsOff(text: String?): Set<String> = (text ?: "").split(',').map { it.trim() }.filter { n -> SECTIONS.any { it.id == n } }.toSet()
+
+    /**
+     * T-749 (step 4): the parts that are off: the stored ones ([off]) and every optional part the stored order [sections] does not name. So an
+     * optional part stays off for everyone whose order, hidden parts or backup are older than it; no key of its own is needed.
+     */
+    fun offWith(off: String?, sections: String?): Set<String> = sectionsOff(off) + (OPTIONAL - sectionsOff(sections))
+
+    /** T-749: [order] after moving [s] by [delta] among the parts the page offers; the others keep their places. */
+    fun moveSection(order: List<Section>, offered: List<Section>, s: Section, delta: Int): List<Section> {
+        val moved = StudioLogic.moveShown(offered.map { it.id }, s.id, delta, fixedFirst = false).map { id -> offered.first { it.id == id } }.iterator()
+        return order.map { if (it in offered) moved.next() else it }
+    }
+
+    /**
+     * T-749 (step 4): a set of values for the overview and the lists, chosen in one go. Nothing of it is stored: it writes the same values the rows
+     * of the studio write. Tabs, start tab, size, what stands on a tab and in a game line stay as they are.
+     */
+    enum class Arrangement(val on: List<Section>, val group: Group = Group.COMPETITION, val rowStyle: RowStyle = RowStyle.BOARD, val count: Int = 0) {
+        EVERYTHING(SECTIONS),
+        LIVE_FIRST(listOf(Section.EXCITING, Section.LIVE, Section.UPCOMING, Section.CHANNELS, Section.FINALS), count = 8),
+        MY_TEAMS(listOf(Section.FEATURED, Section.TABLE, Section.EXCITING, Section.LIVE, Section.UPCOMING, Section.FINALS, Section.NEWS), count = 5),
+        TV_GUIDE(listOf(Section.CHANNELS, Section.LIVE, Section.UPCOMING, Section.AGAIN, Section.FINALS), Group.TIME, RowStyle.LINE, 8)
+    }
+
+    fun arrange(a: Arrangement, l: Layout): Layout = l.copy(
+        sectionOrder = a.on + SECTIONS.filter { it !in a.on }, sectionsOff = SECTIONS.filter { it !in a.on }.map { it.id }.toSet(),
+        yours = true, cols = 0, group = a.group.id, rowStyle = a.rowStyle.id, sectionCount = a.count
+    )
+
+    /** The arrangement whose values [l] has, or null for a hub of the user's own. */
+    fun arrangementOf(l: Layout): Arrangement? = Arrangement.entries.firstOrNull { arrange(it, l) == l }
+
+    /** Does [l] have the values of a hub nobody changed wherever an arrangement writes? */
+    fun asItComes(l: Layout): Boolean =
+        l == l.copy(sectionOrder = SECTIONS, sectionsOff = OPTIONAL, yours = true, cols = 0, group = 0, rowStyle = 0, sectionCount = 0)
 
     /** Where a row of the studio points the preview: a tab, a part of the overview or the start tab. */
     fun tabKey(t: Tab): String = "tab:" + t.id

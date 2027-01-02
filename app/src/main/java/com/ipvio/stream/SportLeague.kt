@@ -142,6 +142,9 @@ object SportStandings {
         })
     }
 
+    /** T-755: the last loaded table of [l], whatever its age, without a request; null = never loaded (always for the extra sources). */
+    fun peek(l: SportData.League): List<Group>? = synchronized(cache) { cache[l.path] }?.second
+
     suspend fun fetch(l: SportData.League): List<Group> = withContext(Dispatchers.IO) {
         if (!l.espn) return@withContext extra(SportExtraSources.table(l), l)
         if (l.kind == SportData.KIND_CRICKET) return@withContext emptyList()
@@ -329,6 +332,8 @@ object SportHubFavs {
     val sports = androidx.compose.runtime.mutableStateListOf<String>()
     val teams = androidx.compose.runtime.mutableStateMapOf<String, TeamFav>()
     val players = androidx.compose.runtime.mutableStateListOf<PlayerFav>()
+    /** T-769 (#676), T-777: the channels given to a team for good (key `links`), by [SportTeamLinkLogic.teamKey]. */
+    val links = androidx.compose.runtime.mutableStateMapOf<String, List<SportTeamLinkLogic.Link>>()
     private var inited = false
     private fun prefs(c: android.content.Context) = Profiles.sp(c, "ipvio_sporthub")
 
@@ -347,6 +352,7 @@ object SportHubFavs {
             val x = line.split("\t")
             if (x.size >= 4) players.add(PlayerFav(x[0], x[1], x[2], x[3].ifBlank { null }))
         }
+        links.putAll(SportTeamLinkLogic.decode(p.getString("links", "") ?: ""))
     }
 
     private fun clean(s: String?) = (s ?: "").replace("\t", " ").replace("\n", " ")
@@ -356,7 +362,15 @@ object SportHubFavs {
             .putString("l", leagues.joinToString("|")).putString("s", sports.joinToString("|"))
             .putString("t", teams.values.joinToString("\n") { listOf(it.key, it.name, it.short, it.logo, it.path, it.id).joinToString("\t") { s -> clean(s) } })
             .putString("p", players.joinToString("\n") { listOf(it.id, it.name, it.path, it.photo).joinToString("\t") { s -> clean(s) } })
+            .putString("links", SportTeamLinkLogic.encode(links))
             .apply()
+    }
+
+    /** The channels of the team; an empty list removes the entry. */
+    fun setLinks(c: android.content.Context, teamKey: String, list: List<SportTeamLinkLogic.Link>) {
+        init(c)
+        if (list.isEmpty()) links.remove(teamKey) else links[teamKey] = list
+        save(c)
     }
 
     fun isTeam(t: SportData.Team) = SportFavs.has(t)
@@ -426,9 +440,15 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx, start: String? =
     val leaders by produceState<List<SportLeaders.Category>?>(null, l.path) { value = SportLeaders.fetch(l) }
     var tab by remember { mutableStateOf(start ?: "Übersicht") }
     val topTitle = if (soccer) "Torjäger" else "Topspieler"
+    // T-748: from the calendar of the answers this page or the feed loaded anyway (read again when [loaded] below changes)
+    val rounds = SportBracketLogic.knockout(SportBracketLogic.calendar(l.path))
+    val knockout = SportBracketLogic.hasTab(rounds, System.currentTimeMillis() / 1000, SportBracketLogic.seen(l.path))
+    var round by remember(l.path) { mutableStateOf<String?>(null) }   // chosen chip; null = not chosen yet
+    var retry by remember(l.path) { mutableStateOf(0) }
     val tabs = ArrayList<String>().apply {
         add("Übersicht")
         if (standings?.isNotEmpty() == true) add("Tabelle")
+        if (knockout) add(KNOCKOUT_TAB)
         add("Spielplan"); add("Ergebnisse")
         if (leaders?.isNotEmpty() == true) add(topTitle)
         if ((leaders?.size ?: 0) > 1) add("Statistik")
@@ -466,17 +486,24 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx, start: String? =
     }
     val games = loaded?.let { current(it) }   // the newest scores of the feed
     val per = hubColumns()
+    val lay = hubLayout(comp = false, gap = ROW_GAP)   // the page names the competition
     val first = remember { FocusRequester() }
+    val shownRound = if (cur != KNOCKOUT_TAB) null else rounds.firstOrNull { it.key == round }
+        ?: rounds.getOrNull(SportBracketLogic.openAt(rounds, System.currentTimeMillis() / 1000, SportHubPrefs.hideResults))
+    val bracket = bracketData(l, shownRound, retry, hub)   // loads only while the tab is shown
+    val chip = remember { FocusRequester() }
     HubPageFrame(l.name, Lang.tr(SportData.sportLabel(l.sport)), { hub.nav.pop() }, first, end = {
         FavoriteButton(SportHubFavs.leagues.contains(l.path)) { SportHubFavs.toggleLeague(ctx, l.path) }
     }) {
         HubTabs(tabs, cur, first) { tab = it }
-        LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        if (shownRound != null) BracketChips(rounds, shownRound.key, chip) { round = it }
+        LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
             val onTeam: ((SportData.Team) -> Unit)? = if (team) ({ t: SportData.Team -> hub.nav.open(HubPage.Team(l, t)) }) else null
             when (cur) {
+                KNOCKOUT_TAB -> shownRound?.let { r -> bracketItems(bracket, r, hub, per) { runCatching { chip.requestFocus() }; retry++ } }
                 "Tabelle" -> standings.orEmpty().let { gs -> gs.forEach { hubStandingsItems(it, gs.size, onTeam, wide = true) } }
-                "Spielplan" -> gameList(games, hub, upcoming = true, per)
-                "Ergebnisse" -> gameList(games, hub, upcoming = false, per)
+                "Spielplan" -> gameList(games, hub, upcoming = true, lay)
+                "Ergebnisse" -> gameList(games, hub, upcoming = false, lay)
                 topTitle -> leaders.orEmpty().firstOrNull()?.let { leaderItems(it, l, hub, 25) }
                 "Statistik" -> leaders.orEmpty().drop(1).forEach { leaderItems(it, l, hub, 10) }
                 else -> {
@@ -484,7 +511,7 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx, start: String? =
                     item(key = "tt") { HubSectionTitle(if (team) "Heute" else "Aktuell") }
                     if (games == null) item(key = "tl") { HubLoading() }
                     else if (today.isEmpty()) item(key = "te") { Text(if (team) "Heute keine Spiele." else "Gerade keine Ereignisse.", color = Tok.TextLow, fontSize = 13.sp, modifier = Modifier.padding(start = 12.dp)) }
-                    hubCells(today.take(20), per, { "o" + it.key }) { g, mod -> GameCell(g, hub, mod, comp = false) }
+                    hubCells(today.take(20), lay, { "o" + it.key }) { g, mod -> GameCell(g, hub, mod, comp = false) }
                     standings.orEmpty().firstOrNull()?.let { grp ->
                         item(key = "st") { HubSectionTitle("Tabelle", action = "Alle anzeigen") { tab = "Tabelle" } }
                         hubStandingsItems(SportStandings.Group(grp.name, grp.cols, grp.rows.take(5)), standings.orEmpty().size, onTeam, wide = true)
@@ -499,14 +526,17 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx, start: String? =
     }
 }
 
-private fun LazyListScope.gameList(games: List<SportData.Game>?, hub: HubCtx, upcoming: Boolean, per: Int) {
+/** Space between the rows of the league page. */
+private val ROW_GAP = 5.dp
+
+private fun LazyListScope.gameList(games: List<SportData.Game>?, hub: HubCtx, upcoming: Boolean, lay: HubLayout) {
     if (games == null) { item(key = "load") { HubLoading("Lade Spiele …") }; return }
     val list = if (upcoming) games.filter { it.state != 2 }.sortedBy { it.start } else games.filter { it.state == 2 }.sortedByDescending { it.start }
     if (list.isEmpty()) { item(key = "e") { HubEmpty(AIcon.Info, if (upcoming) "Keine Spiele geplant" else "Keine Ergebnisse", "In diesem Zeitraum liefert ESPN keine Spiele.") }; return }
     list.groupBy { dayLabel(it.start) }.forEach { (d, day) ->
         item(key = "d$d") { HubGroupTitle(d) }
         // T-594: the day belongs to the key, the service can send the same game on two days
-        hubCells(day, per, { "g" + d + "|" + it.key }) { g, mod -> GameCell(g, hub, mod, comp = false) }
+        hubCells(day, lay, { "g" + d + "|" + it.key }) { g, mod -> GameCell(g, hub, mod, comp = false) }
     }
 }
 
@@ -593,6 +623,8 @@ internal fun TeamCenterPage(l: SportData.League, t: SportData.Team, hub: HubCtx)
                     items(sg.stats.size) { k -> sg.stats[k].let { (n, v) -> FactRow(n, v) } }
                 }
                 else -> {
+                    // T-769: first on the overview, also while the details load or when the service has none
+                    item(key = "channel") { TeamChannelRow(l, t, hub) }
                     if (det == null) item(key = "x") {
                         if (done) HubEmpty(AIcon.Warning, "Keine Details verfügbar.", "ESPN hat für dieses Team gerade keine Daten geliefert.", "Erneut versuchen") {
                             // T-594: the button goes, so the cursor moves to the tabs first; then the page says that it is loading

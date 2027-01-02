@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -92,13 +93,15 @@ internal fun LazyListScope.sportNowItems(hub: HubCtx, shows: SportShows, pad: Mo
     else if (shows.now.isEmpty()) item(key = "tvn") {
         Text(if (Xmltv.channelCount == 0) "TV-Guide wird noch geladen" else "Gerade läuft keine passende Sendung.", color = Tok.TextLow, fontSize = 13.sp, modifier = pad.padding(vertical = 4.dp))
     } else item(key = "tvt") {
-        Box(pad) {
-            HubGrid(shows.now.take(max), 5) { s, m ->
-                HubChannelTile(s.ch.title, s.prog.title, hhmm(s.prog.start) + " – " + hhmm(s.prog.end), SportFilterLogic.progress(s.prog.start, s.prog.end, shows.nowSec), m) {
-                    hub.play(s.ch, shows.now.map { it.ch }.distinctBy { it.id })
-                }
-            }
-        }
+        Box(pad) { SportTiles(shows.now.take(max), hub, shows.now, shows.nowSec) }
+    }
+}
+
+/** Tiles of running sports shows; the channels of [all] are the list for the player. [cell] goes on every tile (T-749, step 4: cursor of the overview). */
+@Composable
+internal fun SportTiles(tiles: List<SportLogic.Slot>, hub: HubCtx, all: List<SportLogic.Slot>, nowSec: Long, cell: (SportLogic.Slot, Modifier) -> Modifier = { _, m -> m }) = HubGrid(tiles, 5) { s, m ->
+    HubChannelTile(s.ch.title, s.prog.title, hhmm(s.prog.start) + " – " + hhmm(s.prog.end), SportFilterLogic.progress(s.prog.start, s.prog.end, nowSec), cell(s, m)) {
+        hub.play(s.ch, all.map { it.ch }.distinctBy { it.id })
     }
 }
 
@@ -125,7 +128,6 @@ internal fun HubChannels(hub: HubCtx, filter: HubFilter) {
     val clear = remember { FocusRequester() }
     // Back empties the search first; the cursor goes to X, so it never drops out of the page with its row
     BackHandler(enabled = query.isNotEmpty()) { search(""); runCatching { clear.requestFocus() } }
-    var choose by remember { mutableStateOf<Pair<ShowEntry, Boolean>?>(null) }   // entry and "for a reminder"
     val found = rememberSearch(query, entries, ready, filter.sports, nowSec)
     val pad = Modifier.padding(horizontal = DS.PageX)
     val zone = General.zone()
@@ -133,18 +135,21 @@ internal fun HubChannels(hub: HubCtx, filter: HubFilter) {
     val now = remember(entries, nowSec) { entries.orEmpty().filter { it.liveAt(nowSec) }.sortedWith(compareBy({ !it.fav }, { it.sport }, { it.title.lowercase() })) }
     val soon = remember(entries, nowSec) { entries.orEmpty().filter { !it.liveAt(nowSec) }.sortedBy { it.start } }
     val playlist = remember(now, soon) { (now + soon).map { it.shows[0].ch }.distinctBy { it.id } }
-    fun open(e: ShowEntry) {
-        if (e.shows.size == 1) hub.play(e.shows[0].ch, playlist) else choose = e to false
-    }
-    fun remind(e: ShowEntry) {
-        val set = e.shows.filter { SportAlerts.hasReminder(SportReminderLogic.broadcastKey(it.ch.id, it.prog.start)) }
-        if (e.shows.size > 1 && set.isEmpty()) { choose = e to true; return }
-        (if (set.isEmpty()) e.shows else set).forEach { toggleShowReminder(ctx, it) }
-    }
+    val actions = remember { EntryActions() }
+    fun open(e: ShowEntry) = actions.open(e, hub, playlist)
+    fun remind(e: ShowEntry) = actions.remind(e, ctx)
 
+    // T-749: the coming shows in two columns in the new view, so twice as many; a show that ends or begins hands the cursor on
+    val board = hubBoard()
+    val cols = if (board) hubColumns() else 1
+    val few = SOON * cols
+    val running = now.take(10)
+    val later = soon.take(if (allSoon) 60 else few)
+    val cells = if (!board || query.isNotBlank()) emptyList() else listOf("ta") + running.map { "t" + it.id } + (if (soon.size > few) listOf("ua") else emptyList()) + later.map { "u" + it.id }
+    val heir = rememberCellHeir(board, cells) { hub.stay(SportHubLogic.Tab.CHANNELS) }
     Column(Modifier.fillMaxSize()) {
-        HubSportChips(filter)
-        Row(pad.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // A function, not a stored lambda: see HubTabTools
+        @Composable fun RowScope.tools() {
             Box(Modifier.weight(1f, fill = false).widthIn(max = 420.dp)) {
                 Field(
                     query, search, "Spiel, Team, Liga oder Sender suchen …", modifier = Modifier.fillMaxWidth(), height = touchHeight(32.dp), textSize = 13.sp, padStart = 10.dp,
@@ -156,9 +161,13 @@ internal fun HubChannels(hub: HubCtx, filter: HubFilter) {
                 AppIcon(AIcon.Close, if (query.isEmpty()) hubLow() else hubHi(), size = 15.dp)
             }
         }
+        HubTabTools(classic = {
+            HubSportChips(filter)
+            Row(pad.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { tools() }
+        }) { tools() }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 2.dp, bottom = 20.dp)) {
             if (query.isNotBlank()) {
-                searchItems(hub, found, nowSec, zone, pad, { open(it) }, { remind(it) })
+                searchItems(hub, found, nowSec, zone, pad, { open(it) }, { remind(it) }) { hub.search(query) }
                 return@LazyColumn
             }
             if (shows.all != null && shows.all.isEmpty() && ready != null && ready.isEmpty()) {
@@ -167,39 +176,64 @@ internal fun HubChannels(hub: HubCtx, filter: HubFilter) {
                 }
                 return@LazyColumn
             }
-            item(key = "tvh") { HubHead("Sport im TV-Programm", pad, count = now.size.takeIf { it > 0 }, top = 2.dp, action = "Alle Sportsender", onAction = openAll) }
+            item(key = "tvh") { HubHead("Sport im TV-Programm", heir.modifier("ta", pad), count = now.size.takeIf { it > 0 }, top = 2.dp, action = "Alle Sportsender", onAction = openAll) }
             if (entries == null) item(key = "tvl") { Box(pad) { HubLoading("Lade …") } }
             else if (now.isEmpty()) item(key = "tvn") {
                 Text(if (Xmltv.channelCount == 0) "TV-Guide wird noch geladen" else "Gerade läuft keine passende Sendung.", color = Tok.TextLow, fontSize = 13.sp, modifier = pad.padding(vertical = 4.dp))
             } else item(key = "tvt") {
                 Box(pad) {
-                    HubGrid(now.take(10), 5) { e, m ->
+                    HubGrid(running, 5) { e, m ->
                         val s = e.shows.firstOrNull { it.prog.start <= nowSec } ?: e.shows[0]
-                        HubChannelTile(channelLabel(e), e.title, hhmm(s.prog.start) + " – " + hhmm(s.prog.end), SportFilterLogic.progress(s.prog.start, s.prog.end, nowSec), m) { open(e) }
+                        HubChannelTile(channelLabel(e), e.title, hhmm(s.prog.start) + " – " + hhmm(s.prog.end), SportFilterLogic.progress(s.prog.start, s.prog.end, nowSec), heir.modifier("t" + e.id, m)) { open(e) }
                     }
                 }
             }
             if (soon.isNotEmpty()) {
-                item(key = "ut") { HubHead("Kommende Sendungen", pad, action = if (soon.size <= SOON) null else if (allSoon) "Weniger" else "Alle anzeigen") { allSoon = !allSoon } }
-                val later = soon.take(if (allSoon) 60 else SOON)
-                val laterKeys = LazyKeysLogic.uniqueBy(later) { "u" + it.id }   // T-263, T-490: unique LazyColumn keys
-                items(later.size, key = { laterKeys[it] }) { i ->
-                    val e = later[i]
-                    Box(pad.padding(bottom = 4.dp)) { EntryRow(e, nowSec, zone, { remind(e) }) { open(e) } }
+                item(key = "ut") { HubHead("Kommende Sendungen", heir.modifier("ua", pad), action = if (soon.size <= few) null else if (allSoon) "Weniger" else "Alle anzeigen") { allSoon = !allSoon } }
+                if (cols > 1) hubCells(later, cols, { "u" + it.id }, pad) { e, m -> EntryRow(e, nowSec, zone, { remind(e) }, heir.modifier("u" + e.id, m), half = true) { open(e) } }
+                else {
+                    val laterKeys = LazyKeysLogic.uniqueBy(later) { "u" + it.id }   // T-263, T-490: unique LazyColumn keys
+                    items(later.size, key = { laterKeys[it] }) { i ->
+                        val e = later[i]
+                        Box(pad.padding(bottom = 4.dp)) { EntryRow(e, nowSec, zone, { remind(e) }, heir.modifier("u" + e.id, Modifier)) { open(e) } }
+                    }
                 }
                 if (!touch) item(key = "hint") { Text("Menü: Erinnern", color = Tok.TextLow, fontSize = 12.sp, modifier = pad.padding(top = 2.dp)) }
             }
         }
     }
-    choose?.let { (e, reminder) ->
+    EntryChoice(actions, hub, nowSec)
+}
+
+/** What OK and the Menu key do on an entry; with several channels a choice is asked for first ([EntryChoice]). Shared with the search (T-755). */
+internal class EntryActions {
+    /** Entry and "for a reminder". */
+    internal var choose by mutableStateOf<Pair<ShowEntry, Boolean>?>(null)
+
+    fun open(e: ShowEntry, hub: HubCtx, playlist: List<Item>) {
+        if (e.shows.size == 1) hub.play(e.shows[0].ch, playlist) else choose = e to false
+    }
+
+    fun remind(e: ShowEntry, ctx: android.content.Context) {
+        val set = e.shows.filter { SportAlerts.hasReminder(SportReminderLogic.broadcastKey(it.ch.id, it.prog.start)) }
+        if (e.shows.size > 1 && set.isEmpty()) { choose = e to true; return }
+        (if (set.isEmpty()) e.shows else set).forEach { toggleShowReminder(ctx, it) }
+    }
+}
+
+/** The channels of the entry [actions] asks for, to watch or for a reminder; nothing while none is asked for. */
+@Composable
+internal fun EntryChoice(actions: EntryActions, hub: HubCtx, nowSec: Long) {
+    val ctx = LocalContext.current
+    actions.choose?.let { (e, reminder) ->
         val ordered = orderedShows(e, nowSec)
         ChannelChoiceDialog(
             e.title, hhmm(e.start) + " · " + Lang.tr(if (reminder) "Für welchen Sender erinnern?" else "Sender wählen"),
             ordered.map {
                 ChannelChoice(it.ch, hhmm(it.prog.start) + " · " + it.prog.title, SportAlerts.hasReminder(SportReminderLogic.broadcastKey(it.ch.id, it.prog.start)))
-            }, { choose = null }
+            }, { actions.choose = null }
         ) { ch ->
-            choose = null
+            actions.choose = null
             if (reminder) toggleShowReminder(ctx, ordered.first { it.ch.id == ch.id }) else hub.play(ch, ordered.map { it.ch })
         }
     }
@@ -207,18 +241,19 @@ internal fun HubChannels(hub: HubCtx, filter: HubFilter) {
 
 private fun toggleShowReminder(ctx: android.content.Context, s: SportLogic.Slot) {
     val on = SportAlerts.toggleReminder(ctx, SportReminderLogic.broadcastKey(s.ch.id, s.prog.start), s.prog.start, s.prog.title + " · " + s.ch.title)
+    if (on) Reminders.askPermission(findActivity(ctx))   // T-758
     AppToast.show(ctx, Lang.tr(if (on) "Erinnerung gesetzt" else "Erinnerung entfernt"))
 }
 
 /** Row of one entry: time, day or "Live", sport, title, channel or number of channels, bell. */
 @Composable
-private fun EntryRow(e: ShowEntry, nowSec: Long, zone: java.util.TimeZone, onMenu: () -> Unit, onClick: () -> Unit) {
+internal fun EntryRow(e: ShowEntry, nowSec: Long, zone: java.util.TimeZone, onMenu: () -> Unit, modifier: Modifier = Modifier, half: Boolean = false, onClick: () -> Unit) {
     val live = e.liveAt(nowSec)
     val day = if (live) Lang.tr("Live") else if (SportLogic.startsIn(1, e.start, nowSec, zone)) null else dayNumLabel(e.start)
     HubBroadcastRow(
         hhmm(e.start), day, Lang.tr(e.cat), e.title, channelLabel(e),
         e.shows.any { SportAlerts.hasReminder(SportReminderLogic.broadcastKey(it.ch.id, it.prog.start)) },
-        onMenu = if (live) null else onMenu, onClick = onClick
+        onMenu = if (live) null else onMenu, modifier = modifier, half = half, onClick = onClick
     )
 }
 
@@ -256,7 +291,9 @@ private fun rememberSearch(query: String, entries: List<ShowEntry>?, channels: L
 
 /** Result of the search: the matching games and shows, then the sports channels whose name matches. */
 private fun LazyListScope.searchItems(
-    hub: HubCtx, found: Found?, nowSec: Long, zone: java.util.TimeZone, pad: Modifier, onOpen: (ShowEntry) -> Unit, onRemind: (ShowEntry) -> Unit
+    hub: HubCtx, found: Found?, nowSec: Long, zone: java.util.TimeZone, pad: Modifier, onOpen: (ShowEntry) -> Unit, onRemind: (ShowEntry) -> Unit,
+    /** T-755: the same text in the one search of the hub (teams, competitions, all games). */
+    onEverywhere: () -> Unit
 ) {
     if (found == null) {
         item(key = "sl") { Box(pad) { HubLoading("Lade …") } }
@@ -265,16 +302,16 @@ private fun LazyListScope.searchItems(
     val games = found.games
     val names = found.channels
     if (games.isEmpty() && names.isEmpty()) {
-        item(key = "sn") { Box(pad) { HubEmpty(AIcon.Info, "Keine Treffer", "Dazu gibt es in den nächsten 48 Stunden keine Sendung und keinen Sportsender.") } }
+        item(key = "sn") { Box(pad) { HubEmpty(AIcon.Info, "Keine Treffer", "Dazu gibt es in den nächsten 48 Stunden keine Sendung und keinen Sportsender.", HUB_SEARCH, onAction = onEverywhere) } }
         return
     }
     if (games.isNotEmpty()) {
-        item(key = "sgh") { HubHead("Spiele und Sendungen", pad, count = games.size, top = 4.dp) }
+        item(key = "sgh") { HubHead("Spiele und Sendungen", pad, count = games.size, top = 4.dp, action = HUB_SEARCH, onAction = onEverywhere) }
         val gameKeys = LazyKeysLogic.uniqueBy(games) { "g" + it.id }
         items(games.size, key = { gameKeys[it] }) { i -> val e = games[i]; Box(pad.padding(bottom = 4.dp)) { EntryRow(e, nowSec, zone, { onRemind(e) }) { onOpen(e) } } }
     }
     if (names.isNotEmpty()) {
-        item(key = "sch") { HubHead("Sender", pad, count = names.size) }
+        item(key = "sch") { HubHead("Sender", pad, count = names.size, action = HUB_SEARCH.takeIf { games.isEmpty() }, onAction = onEverywhere) }
         items(names.size, key = { "c" + names[it].id }) { i -> Box(pad.padding(bottom = 3.dp)) { SportChannelRow(names[i], null, nowSec) { hub.play(names[i], names) } } }
     }
 }

@@ -69,6 +69,7 @@ object PlayerButtonPrefs {
         PlayerButtonsLogic.TRACKS -> "Audio & Untertitel"
         PlayerButtonsLogic.QUALITY -> "Qualität"
         PlayerButtonsLogic.SCORE -> "Score-Overlay"
+        PlayerButtonsLogic.GAMES -> "Spiele"
         PlayerButtonsLogic.ASPECT -> "Bildformat"
         PlayerButtonsLogic.SECOND -> "Zusatzbild"
         PlayerButtonsLogic.EXTERNAL -> "Extern öffnen"

@@ -32,8 +32,8 @@ class PlayerMenuLogicTest {
     @Test fun liveMenuHoldsOnlyWhatMakesSense() {
         val plain = PlayerMenuLogic.live(subtitles = false, quality = false, lastChannel = false, seekable = false, speed = false)
         assertEquals(
-            listOf(PlayerMenuLogic.TRACKS, PlayerMenuLogic.AV_DELAY, PlayerMenuLogic.ASPECT, PlayerMenuLogic.SECOND, PlayerMenuLogic.SLEEP,
-                PlayerMenuLogic.CLOCK, PlayerMenuLogic.FIELD, PlayerMenuLogic.ARRANGE, PlayerMenuLogic.TECH, PlayerMenuLogic.EXTERNAL),
+            listOf(PlayerMenuLogic.TRACKS, PlayerMenuLogic.AV_DELAY, PlayerMenuLogic.ASPECT, PlayerMenuLogic.SECOND, PlayerMenuLogic.GAMES,
+                PlayerMenuLogic.SLEEP, PlayerMenuLogic.CLOCK, PlayerMenuLogic.FIELD, PlayerMenuLogic.ARRANGE, PlayerMenuLogic.TECH, PlayerMenuLogic.EXTERNAL),
             plain
         )
         val all = PlayerMenuLogic.live(subtitles = true, quality = true, lastChannel = true, seekable = true, speed = true)
@@ -47,6 +47,13 @@ class PlayerMenuLogicTest {
         for (id in listOf(PlayerMenuLogic.AUTO_NEXT, PlayerMenuLogic.SKIP_OUTRO, PlayerMenuLogic.BAR_END_TIME, PlayerMenuLogic.END_TIME)) {
             assertFalse(id in all)
         }
+    }
+
+    /** T-747 */
+    @Test fun runningGamesStandInTheLiveMenuOnly() {
+        assertEquals(45, PlayerMenuLogic.GAMES)
+        for (b in bools) assertFalse(PlayerMenuLogic.GAMES in PlayerMenuLogic.film(b))
+        assertFalse(PlayerMenuLogic.isSwitch(PlayerMenuLogic.GAMES))
     }
 
     @Test fun secondPictureMenuHasEverySetting() {

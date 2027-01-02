@@ -10,19 +10,58 @@ import org.junit.Test
 
 /** T-404: order, hiding, start tab and restore of the user's own Sports Hub. */
 class SportLayoutTest {
-    @Test fun defaultsAreTheHubAsItWas() {
+    @Test fun defaultsAreTheNewViewWithEverythingShown() {
         val l = Layout()
-        assertEquals(SportHubLogic.TABS, l.tabs)
-        assertEquals(SportHubLogic.SECTIONS, l.sections)
+        assertEquals(SportHubLogic.Look.NEW.id, l.look)
+        assertEquals(SportHubLogic.NEW_TABS, l.tabs)
+        assertEquals(SportHubLogic.SECTIONS.filter { !it.optional }, l.sections)
         assertEquals(Tab.OVERVIEW, l.startTab)
         assertEquals(SportHubLogic.Density.COMPACT, SportHubLogic.densityOf(l.density))
         assertTrue(l.yours && l.crests && l.channel && l.league)
     }
 
+    // T-749: each view has a default order; an order of the user's own applies to both
+    @Test fun withoutAStoredOrderTheViewDecides() {
+        assertEquals(listOf(Tab.OVERVIEW, Tab.LIVE, Tab.SCHEDULE, Tab.FAVORITES, Tab.LEAGUES, Tab.TEAMS, Tab.CHANNELS, Tab.ARCHIVE), Layout().tabOrder)
+        assertEquals(SportHubLogic.TABS, Layout(look = SportHubLogic.Look.CLASSIC.id).tabOrder)
+        for (text in listOf(null, "", " ", "future,x")) assertEquals(null, SportHubLogic.ownOrder(text))
+        assertEquals("", SportHubLogic.encodeOrder(null))
+    }
+
+    @Test fun aStoredOrderStaysInBothViews() {
+        // The earlier versions wrote the old order with every change, also of the size: it stays until "Reset"
+        val old = SportHubLogic.TABS.joinToString(",") { it.id }
+        for (text in listOf(old, "archive,overview")) for (look in SportHubLogic.Look.entries) {
+            val l = Layout(ownOrder = SportHubLogic.ownOrder(text), look = look.id)
+            assertEquals(SportHubLogic.tabOrder(text), l.tabOrder)
+            assertEquals(l.ownOrder, SportHubLogic.ownOrder(SportHubLogic.encodeOrder(l.ownOrder)))
+        }
+    }
+
+    @Test fun changingTheViewKeepsEverythingElse() {
+        val l = Layout(hidden = setOf(Tab.TEAMS.index), start = Tab.LIVE.index, density = 1, crests = false)
+        val classic = l.copy(look = SportHubLogic.Look.CLASSIC.id)
+        assertEquals(l.startTab, classic.startTab)
+        assertEquals(l.tabs.toSet(), classic.tabs.toSet())
+        assertEquals(l, classic.copy(look = SportHubLogic.Look.NEW.id))
+    }
+
+    @Test fun aMissingOrInvalidViewIsTheNewOne() {
+        assertEquals(SportHubLogic.Look.NEW, SportHubLogic.lookOf(0))
+        assertEquals(SportHubLogic.Look.CLASSIC, SportHubLogic.lookOf(1))
+        for (id in listOf(-1, 2, 99)) assertEquals(SportHubLogic.Look.NEW, SportHubLogic.lookOf(id))
+    }
+
     @Test fun aStoredOrderIsRead() {
         val text = Tab.entries.reversed().joinToString(",") { it.id }
         assertEquals(Tab.entries.reversed(), SportHubLogic.tabOrder(text))
-        assertEquals(listOf(Section.NEWS, Section.FEATURED, Section.LIVE, Section.UPCOMING, Section.FINALS), SportHubLogic.sectionOrder("news,featured,live,upcoming,finals"))
+        assertEquals(listOf(Section.NEWS, Section.FEATURED, Section.EXCITING, Section.LIVE, Section.UPCOMING, Section.FINALS), Layout(sectionOrder = SportHubLogic.sectionOrder("news,featured,exciting,live,upcoming,finals")).sections)
+    }
+
+    /** T-745: an order or a backup stored before "Exciting now" keeps its order; the new part stands behind the featured game. */
+    @Test fun anOrderWithoutExcitingNowKeepsItsOrder() {
+        assertEquals(listOf(Section.LIVE, Section.NEWS, Section.FEATURED, Section.EXCITING, Section.FINALS, Section.UPCOMING), Layout(sectionOrder = SportHubLogic.sectionOrder("live,news,featured,finals,upcoming")).sections)
+        assertEquals(setOf("exciting"), SportHubLogic.sectionsOff("exciting"))
     }
 
     @Test fun noOrUnknownStoredValuesGiveTheDefault() {
@@ -43,7 +82,7 @@ class SportLayoutTest {
 
     @Test fun hidingKeepsTheOrderAndTheLastTabStays() {
         val order = SportHubLogic.tabOrder("live,overview")
-        val l = Layout(tabOrder = order, hidden = setOf(Tab.OVERVIEW.index))
+        val l = Layout(ownOrder = order, hidden = setOf(Tab.OVERVIEW.index))
         assertFalse(Tab.OVERVIEW in l.tabs)
         assertEquals(Tab.LIVE, l.tabs.first())
         val allButOne = Tab.entries.filter { it != Tab.TEAMS }.map { it.index }.toSet()
@@ -51,11 +90,11 @@ class SportLayoutTest {
         assertTrue(SportHubLogic.canHide(allButOne, Tab.LIVE))
         assertTrue(SportHubLogic.canHide(emptySet(), Tab.TEAMS))
         // A damaged value that hides everything shows everything
-        assertEquals(SportHubLogic.TABS, Layout(hidden = Tab.entries.map { it.index }.toSet()).tabs)
+        assertEquals(SportHubLogic.NEW_TABS, Layout(hidden = Tab.entries.map { it.index }.toSet()).tabs)
     }
 
     @Test fun aHiddenStartTabOpensTheFirstShownOne() {
-        val l = Layout(tabOrder = SportHubLogic.tabOrder("schedule,overview"), hidden = setOf(Tab.LIVE.index), start = Tab.LIVE.index)
+        val l = Layout(ownOrder = SportHubLogic.tabOrder("schedule,overview"), hidden = setOf(Tab.LIVE.index), start = Tab.LIVE.index)
         assertEquals(l.tabs.first(), l.startTab)
         assertEquals(Tab.TEAMS, l.copy(start = Tab.TEAMS.index).startTab)
         // A link to a hidden tab still has a place in the row, at its position in the user's order
@@ -63,8 +102,8 @@ class SportLayoutTest {
     }
 
     @Test fun sectionsSwitchedOffAreLeftOut() {
-        val l = Layout(sectionOrder = SportHubLogic.sectionOrder("news,featured"), sectionsOff = setOf("live", "finals"))
-        assertEquals(listOf(Section.NEWS, Section.FEATURED, Section.UPCOMING), l.sections)
+        val l = Layout(sectionOrder = SportHubLogic.sectionOrder("news,featured"), sectionsOff = SportHubLogic.OPTIONAL + setOf("live", "finals"))
+        assertEquals(listOf(Section.NEWS, Section.FEATURED, Section.EXCITING, Section.UPCOMING), l.sections)
         assertTrue(Layout(sectionsOff = Section.entries.map { it.id }.toSet()).sections.isEmpty())
     }
 
@@ -79,7 +118,7 @@ class SportLayoutTest {
 
     @Test fun undoRestoresTheWholeArrangement() {
         val before = Layout()
-        val after = before.copy(hidden = setOf(Tab.LIVE.index), density = 2, tabOrder = SportHubLogic.tabOrder("live"))
+        val after = before.copy(hidden = setOf(Tab.LIVE.index), density = 2, look = SportHubLogic.Look.CLASSIC.id, ownOrder = SportHubLogic.tabOrder("live"))
         val history = UndoHistory<Layout>().before("x", before)
         assertEquals(before, history.undo(after).first)
     }

@@ -40,7 +40,9 @@ object SportData {
         /** End of a multi-day event (golf, cricket test), 0 = unknown. */
         val end: Long = 0L,
         /** T-711: state of play of a running American football game, null otherwise. */
-        val situation: PlayingFieldLogic.Situation? = null
+        val situation: PlayingFieldLogic.Situation? = null,
+        /** T-748: knockout round of a soccer game (`season.slug`), leg of a two-legged pair (0 = single game) and the facts of the pair. */
+        val round: String = "", val leg: Int = 0, val tie: SportBracketLogic.TieInfo? = null
     ) {
         val groupName: String get() = group.ifBlank { league }
         val key: String get() = "$league|$id"
@@ -243,7 +245,7 @@ object SportData {
             KIND_FIGHT -> parseFight(o, l)
             KIND_GOLF -> parseGolf(o, l)
             KIND_CRICKET -> parseCricket(o, l)
-            else -> parseTeams(o, l)
+            else -> parseTeams(o, l).also { if (l.sport == "soccer") runCatching { SportBracketLogic.remember(l.path, o, it, ::parseDate) } }
         }
     }
 
@@ -267,7 +269,10 @@ object SportData {
                     homeLines = lines(homeC), awayLines = lines(awayC),
                     venue = comp.optJSONObject("venue")?.optString("fullName").orEmpty(),
                     note = comp.optJSONArray("notes")?.optJSONObject(0)?.optString("headline").orEmpty(), tv = tv,
-                    situation = if (l.sport == "nfl") situation(comp) else null
+                    situation = if (l.sport == "nfl") situation(comp) else null,
+                    round = if (l.sport == "soccer") e.optJSONObject("season")?.optString("slug").orEmpty() else "",
+                    leg = if (l.sport == "soccer") comp.optJSONObject("leg")?.optInt("value", 0) ?: 0 else 0,
+                    tie = if (l.sport == "soccer") SportBracketLogic.tie(comp, homeC, awayC) else null
                 ))
             } catch (_: Exception) { }
         }
@@ -478,6 +483,11 @@ object SportData {
         val all = synchronized(cache) { cache[key] }?.second ?: return null
         return if (dayParam) all else all.filter { onDay(it, ymd, General.zone()) }
     }
+
+    /** T-755: every stored game of [l] on [days] (yyyyMMdd), without a request; an event sport gives its current events as a whole. */
+    fun peekAll(l: League, days: List<String>): List<Game> =
+        if (l.espn && l.kind != KIND_TEAM) synchronized(cache) { cache[l.path + "|now"] }?.second.orEmpty()
+        else days.flatMap { peek(l, it).orEmpty() }.distinctBy { it.key }
 
     /** Current events of an event sport without day filter (fight card, tournament, race weekend). */
     suspend fun fetchCurrent(l: League, maxAgeMs: Long = 40_000): List<Game> = withContext(Dispatchers.IO) {

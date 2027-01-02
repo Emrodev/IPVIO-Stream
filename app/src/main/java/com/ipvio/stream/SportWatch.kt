@@ -45,6 +45,7 @@ import kotlinx.coroutines.launch
  *  1. chosen by hand ("Assign channel", [SportFix]),
  *  2. TV guide: a show on one of your channels around the start time whose title names both teams (or the race / tournament),
  *  3. channel name: the channel itself names both teams (event channels of some providers).
+ * After the ones chosen by hand, the found channels in the user's language come first ([SportChannelLangLogic], T-757).
  * No URL is ever built; playing uses the normal player.
  */
 object SportWatch {
@@ -73,6 +74,14 @@ object SportWatch {
         slots = s
         version++
     }
+
+    /** T-743: list and guide of the last [setSlots] of the hub; "no channel" is not known before the shows were read. */
+    private var scanned by mutableStateOf<Pair<Int, Int>?>(null)
+
+    /** T-743: the hub has set the shows of [live] with a guide of [guideChannels] channels. */
+    fun markScanned(live: List<Item>, guideChannels: Int) { scanned = sigOf(live) to guideChannels }
+
+    fun isScanned(live: List<Item>, guideChannels: Int): Boolean = scanned == sigOf(live) to guideChannels
 
     /** Shows starting in [from]..[to] (from the sorted list). */
     private fun window(from: Long, to: Long): List<SportLogic.Slot> {
@@ -111,7 +120,7 @@ object SportWatch {
         else -> keys != null && SportData.matchesKeys(keys, s.folded(), startDiffSec)
     }
 
-    /** Stored hits of a game: [sig] = list, hand-picked channels and guide version, [base] = the same without the guide version. */
+    /** Stored hits of a game: [sig] = list, hand-picked channels, languages and guide version, [base] = the same without the guide version. */
     private class Stored(val sig: Int, val base: Int, val hits: List<Hit>)
     private val cache = HashMap<String, Stored>()
 
@@ -255,9 +264,16 @@ object SportWatch {
         }
     }
 
-    /** Signature of a stored result: the list and the hand-picked channels ([Stored.base]) and the guide version. */
-    private fun hitBase(live: Int, fixed: List<String>): Int = live * 31 + fixed.hashCode()
+    /** Signature of a stored result: list, hand-picked channels and preferred languages ([Stored.base]) and the guide version. */
+    private fun hitBase(live: Int, fixed: List<String>, langs: List<String>): Int = (live * 31 + fixed.hashCode()) * 31 + langs.hashCode()
     private fun hitSig(base: Int): Int = base * 31 + version
+
+    /** T-757: the languages whose channels come first, as tag codes: the audio languages, then the app language. */
+    private fun langs(): List<String> = SportChannelLangLogic.preferred(LangVersions.pref())
+
+    /** T-757: one hit per channel, the chosen ones first, the others by the language of the channel. */
+    private fun ordered(hits: List<Hit>, langs: List<String>): List<Hit> =
+        SportChannelLangLogic.order(hits.distinctBy { it.ch.id }, { it.why == 0 }, { it.ch.lang }, langs)
 
     /** Raised (on the UI thread) when a background [resolve] for [hitsShown] has stored its result. */
     var hitsReady by mutableIntStateOf(0)
@@ -274,7 +290,7 @@ object SportWatch {
      */
     fun hitsShown(g: SportData.Game, live: List<Item>): List<Hit>? {
         @Suppress("UNUSED_VARIABLE") val tick = hitsReady
-        val base = hitBase(sigOf(live), SportFix.ids(g))
+        val base = hitBase(sigOf(live), SportFix.ids(g), langs())
         val sig = hitSig(base)
         val stored = synchronized(cache) { cache[g.key] }
         if (stored?.sig == sig) return stored.hits
@@ -295,7 +311,8 @@ object SportWatch {
 
     fun resolve(g: SportData.Game, live: List<Item>): List<Hit> {
         val fixed = SportFix.ids(g)
-        val base = hitBase(sigOf(live), fixed)
+        val langs = langs()
+        val base = hitBase(sigOf(live), fixed, langs)
         val sig = hitSig(base)
         synchronized(cache) { cache[g.key]?.let { if (it.sig == sig) return it.hits } }
         val out = ArrayList<Hit>()
@@ -324,12 +341,12 @@ object SportWatch {
         // T-232: without the sports channels yet (UI thread, still filtering) the channel-name hits are left out and the result
         // is not cached; reading [sportReady] makes the screen compute it again, complete, as soon as the list is ready
         val sportCh = sportChannels(live)
-        if (sportCh == null) { sportReady; return out.distinctBy { it.ch.id } }
+        if (sportCh == null) { sportReady; return ordered(out, langs) }
         // T-593: the same while the word index of their names is being built; [matchTick] makes the screen compute it again
         val named = SportData.channelsFor(g, sportCh)
-        if (named == null) { matchTick; return out.distinctBy { it.ch.id } }
+        if (named == null) { matchTick; return ordered(out, langs) }
         named.forEach { out.add(Hit(it, 2, "")) }
-        val r = out.distinctBy { it.ch.id }
+        val r = ordered(out, langs)
         synchronized(cache) { if (cache.size > 800) cache.clear(); cache[g.key] = Stored(sig, base, r) }
         return r
     }
@@ -398,7 +415,9 @@ internal fun WatchPage(g0: SportData.Game, hub: HubCtx) {
                                 1 -> Lang.tr("Laut TV-Guide") + ": " + h.show
                                 else -> Lang.tr("Sendername passt")
                             }
-                            Text(raw = true, text = why, color = hubLow(), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            // T-757: the language of the channel stands first, so a long show title never cuts it off
+                            val note = listOfNotNull(SportChannelLangLogic.label(h.ch.lang), why).joinToString(" · ")
+                            Text(raw = true, text = note, color = hubLow(), fontSize = 12.5.sp, maxLines = if (hubNarrow()) 2 else 1, overflow = TextOverflow.Ellipsis)
                         }
                         val dead = DeadLinks.isDead(h.ch.url)
                         AppIcon(if (dead) AIcon.Warning else AIcon.Check, if (LocalHubFocus.current) Color.White else if (dead) DS.Warning else DS.Success, size = 16.dp)

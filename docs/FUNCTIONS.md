@@ -96,6 +96,7 @@ Order, visibility and position: **Settings > Menu**. At the top right: quick set
 | Jump to episode | Long series | – | – |
 | Cast, director, their titles in your playlist | Page of the title | – | TMDB key |
 | Trailer in the app or on YouTube | **Trailer** | – | TMDB or provider data |
+| Language of trailers | **Settings > General** | app language | TMDB key |
 | Trailers start by themselves | **Settings > General** | on | TMDB key, not on phones |
 | Similar titles | Bottom of the page | – | TMDB key |
 | New episodes notice | Bell | – | – |
@@ -166,13 +167,34 @@ Scores, schedules, tables, teams and players come from ESPN, an unofficial sourc
 | Favorite teams, competitions, players, sports | **Sports > Favorites** | none |
 | Alerts at kick-off and goals | **Settings > Sports Hub > Alerts** | on, 30 s delay |
 | OK on an alert opens the channel | same page | on |
-| Reminder for single games | Menu key on a game | – |
+| Reminder for single games and shows, also with the app closed | Menu key on a game or show | – |
+| How early reminders and "plays soon" come | **Settings > Sports Hub > Alerts > Remind me** | 10 minutes before |
+| Conference: two to four running games side by side | **Sports > Live > Conference** | two games with a channel must run; one connection per game |
 | Score overlay over any program | Page of the game | off |
+| Running games over the live picture (score, minute, channel; OK switches) | Live TV player: menu, optional button "Games", color key | menu only |
 | Match Center: events, statistics, lineups, head to head | OK or hold OK on a game | – |
 | Assign a channel to a game | Page of the game | automatic |
-| Hide results | **Settings > Sports Hub** | off |
+| Only games on your channels | Filter button of the hub: "On my channels" | off |
+| Only games on a channel in your languages (audio languages and app language) | Filter button of the hub: "In my languages" | off |
+| Saved filters: keep a choice of the sport filter under a name and call it up with one press | Filter button of the hub: "Save this filter"; long OK on a saved one renames, replaces or deletes it | none |
+| Several channels for a game: your audio languages and the app language first; the page "Channels for this game" names the language | **Settings** audio language and second audio language | follows the app language |
+| Knockout rounds of a cup or tournament: pairs, both legs, who went through | Page of the competition > **Knockout** | shown once a knockout round has started |
+| Games of seven days in one list: favorites, all competitions or one team | **Sports > Schedule**, key "Day" > "Week" | Day; competitions from TheSportsDB only in "Day" |
+| Hide results (scores of finished games, their game page and the phone remote) | **Settings > Sports Hub** | off |
+| Show one hidden result | **Show result** on the page of the game | – |
 | Finished games from the archive | **Sports > Archive** | – |
+| Exciting now: close games in their final phase, below the featured game. For now soccer (from minute 75, without extra time and penalties), NBA, men's college basketball, NFL (with overtime), college football and NHL. Not shown with **Hide results** on | **Sports > Overview**; order and visibility: **Customize Sports Hub** | on |
 | Order, show or hide tabs and sections, first tab, size | **Customize Sports Hub** | **Overview** first |
+| Search teams, competitions, games and sports shows with one text | Magnifier key in the top line of the hub; both views: from the search on **Channels** and **Teams** | – |
+| View of the hub: "New" with the same two lines on every tab, or "Classic" as before | **Settings > Sports Hub > Sports Hub view**, **Customize Sports Hub** | New |
+| View of the hub: "New" with the same two lines on every tab and the games in one panel per competition, or "Classic" as before | **Settings > Sports Hub > Sports Hub view**, **Customize Sports Hub** | New |
+| Order, show or hide tabs and sections, first tab, size | **Customize Sports Hub > Layout** and **Overview** | **Overview** first |
+| Arrangements: **Everything**, **Live first**, **My teams** or **TV guide** set sections, columns, groups and game rows in one go | **Customize Sports Hub > Arrangements** | none, view "New" only |
+| Tab labels (icon and text, text, icons), one or two columns | **Customize Sports Hub > Layout** | icon and text, automatic; view "New" only |
+| Games per section (3, 5, 8) | **Customize Sports Hub > Overview** | automatic; view "New" only |
+| More sections of the overview: **Watch again** (finished games of today from the archive of your channels), **Sports channels now**, **Table** | **Customize Sports Hub > Overview** | off; view "New" only |
+| Group games by competition, time or sport; game row as scoreboard or in one line | **Customize Sports Hub > Games** | competition, scoreboard; view "New" only, a narrow screen always shows the scoreboard |
+| View of the hub: "New" with the same two lines on every tab, the games in one panel per competition, every game once on **Overview** and the leagues as a list with games and table, or "Classic" as before | **Settings > Sports Hub > Sports Hub view**, **Customize Sports Hub** | New |
 
 ## Organize and protect
 
@@ -199,6 +221,7 @@ Scores, schedules, tables, teams and players come from ESPN, an unofficial sourc
 | TMDB | Posters, descriptions, cast, trailers, genres | free key |
 | OMDb | IMDb and Rotten Tomatoes ratings | free key |
 | MDBList | More ratings, up to 10 lists as categories | free key, not in backups |
+| Gemini, Claude, Groq | AI answers in "Ask Vio", one of them at a time | own key, not in backups; terms and costs of the service |
 | Trakt | Watched marks, history, watchlist. The app only reads | account |
 | Letterboxd, MyAnimeList | Import of an export file | file |
 | TheIntroDB | Times of intros and credits | none |
@@ -231,6 +254,7 @@ Everything is optional. Without keys the app shows what your provider sends.
 | Start page | same page | **Home** | – |
 | Play last channel on start, resume last title | same page | off | – |
 | Confirm exit | same page | on | – |
+| Exit app (button that closes the app) | same page | – | – |
 | Keep the screen awake while browsing | same page | on | – |
 | Device performance | same page | **Automatic** | Plain look by itself on devices with about 1.5 GB memory or less |
 | DNS server | same page | **System default** | Not for the video stream |
@@ -241,6 +265,8 @@ Everything is optional. Without keys the app shows what your provider sends.
 | Update check | **Settings > Updates** | once a day | – |
 | Diagnostics and report | **Settings > Diagnostics** | – | Contains no logins |
 | Help by QR code | **Settings > Help**, and at errors | – | Phone with internet |
+| Ask Vio: a question about the app, answered from the guides | **Settings > Help > Ask Vio** | – | Works without internet. No guides yet in Bosnian, Croatian, Serbian, Chinese, Hebrew and Ukrainian: English there. Speech input only where the device offers it (not on Fire TV) |
+| Ask Vio: answers written by an AI | **Settings > API keys > Ask Vio** | off | Own key for Gemini, Claude or Groq. Needs internet; can be wrong, the section of the guide stays below the answer |
 
 ## Phone, backup and sync
 

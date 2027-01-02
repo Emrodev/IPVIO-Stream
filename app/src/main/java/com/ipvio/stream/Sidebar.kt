@@ -219,8 +219,21 @@ object SidebarPrefs {
     var labels by mutableStateOf(false)
         private set
 
+    /** T-774 (#698): "Exit app" as a button of the bar (off unless switched on), at its start or its end. */
+    var exit by mutableStateOf(false)
+        private set
+    var exitTop by mutableStateOf(false)
+        private set
+
+    fun setExit(c: android.content.Context, on: Boolean = exit, top: Boolean = exitTop) {
+        exit = on; exitTop = top
+        Profiles.sp(c, "ipvio_side").edit().putBoolean("exit", on).putBoolean("exit_top", top).apply()
+    }
+
     fun init(c: android.content.Context) {
         val p = Profiles.sp(c, "ipvio_side")
+        exit = p.getBoolean("exit", false)
+        exitTop = p.getBoolean("exit_top", false)
         pos = p.getInt("pos", LEFT).coerceIn(LEFT, TOP)
         labels = p.getBoolean("labels", false)
     }
@@ -287,10 +300,13 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
     // Issue #331: right-to-left languages show translated labels, so their translations are measured (see SidebarWidthLogic)
     val langCode = Lang.code()
     val fonts = LocalFontFamilyResolver.current
-    val longestLabelDp = remember(textMeasurer, density, Design.k, langCode) {
+    val exit = SidebarPrefs.exit
+    val exitTop = exit && SidebarPrefs.exitTop
+    val exitBottom = exit && !SidebarPrefs.exitTop
+    val longestLabelDp = remember(textMeasurer, density, Design.k, langCode, exit) {
         // T-590: every screen has a sidebar of its own; the labels are measured once for all of them
-        longestLabel.get(LabelKey(density.density, density.fontScale, labelStyle.fontSize, langCode, fonts)) {
-            val labels = SidebarWidthLogic.labelsToMeasure(MENU_LABELS + "Handy-Suche", langCode) { Lang.tr(it) }
+        longestLabel.get(LabelKey(density.density, density.fontScale, labelStyle.fontSize, langCode, fonts, exit)) {
+            val labels = SidebarWidthLogic.labelsToMeasure(MENU_LABELS + "Handy-Suche" + (if (exit) listOf(EXIT_APP) else emptyList()), langCode) { Lang.tr(it) }
             val px = labels.maxOf { textMeasurer.measure(it, labelStyle, maxLines = 1).size.width }
             with(density) { px.toDp().value }
         }
@@ -315,9 +331,9 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
     )
     // T-394: nothing opens the bar on touch, so its entries carry their names below the icons
     val railStyle = TextStyle(fontSize = spx(RAIL_TEXT), fontWeight = FontWeight.Bold)
-    val railPx = remember(textMeasurer, density, Design.k, Design.minSp, langCode, visible, touch) {
+    val railPx = remember(textMeasurer, density, Design.k, Design.minSp, langCode, visible, touch, exit) {
         // The longest single word: a longer name takes a second line instead of widening the bar
-        if (!touch) 0f else with(density) { visible.flatMap { TouchLayoutLogic.words(Lang.tr(MENU_LABELS[it])) }.maxOfOrNull { textMeasurer.measure(it, railStyle, maxLines = 1).size.width }?.toDp()?.value ?: 0f } / Design.k
+        if (!touch) 0f else with(density) { (visible.map { MENU_LABELS[it] } + (if (exit) listOf(EXIT_APP) else emptyList())).flatMap { TouchLayoutLogic.words(Lang.tr(it)) }.maxOfOrNull { textMeasurer.measure(it, railStyle, maxLines = 1).size.width }?.toDp()?.value ?: 0f } / Design.k
     }
     LaunchedEffect(railPx, touch) { SidebarPrefs.updateRail(TouchLayoutLogic.railWidth(railPx, touch)) }
     val dimmedId = if (discover == DiscoverMenuLogic.Entry.DIMMED) MenuLogic.DISCOVER else -1
@@ -379,10 +395,12 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(dpx(8), Alignment.CenterHorizontally)   // T-476: centred
         ) {
+            if (exitTop) ExitItem(true, Modifier, horizontal = true)
             visible.forEach { id ->
                 SideItem(id, MENU_LABELS[id], id == tab, true, Modifier.studioMark(ViewLive.demo == StudioLogic.Demo.MENU && ViewLive.spot.menuId == id).then(if (id == anchorId) Modifier.focusRequester(activeFocus) else Modifier), horizontal = true, dimmed = id == dimmedId) { onPick(id) }
             }
             if (!touch) PhoneSearchItem(true, Modifier, horizontal = true)   // T-224d: no phone-search entry on touch (H2)
+            if (exitBottom) ExitItem(true, Modifier, horizontal = true)
         }
         return
     }
@@ -394,7 +412,7 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
     val w by animateDpAsState(if (expanded) DS.SidebarOpenW else DS.SidebarCollapsedW, if (Look.motion == 0) snap() else tween(220), label = "sideW")
     BoxWithConstraints(modifier.fillMaxHeight()) {
         // T-334: on TV all entries must fit without scrolling: smaller item height and gap when the column is too short
-        val fit = if (touch) SidebarFitLogic.STEPS.first() else SidebarFitLogic.choose(maxHeight.value / Design.k, visible.size)
+        val fit = if (touch) SidebarFitLogic.STEPS.first() else SidebarFitLogic.choose(maxHeight.value / Design.k, visible.size, if (exit) 1 else 0)
         // Expanded (only with "icons only"): darken the content behind so the texts are well readable
         // Not on a weak device: the bar itself is opaque, the texts read well without it
         if (opened && !SidebarPrefs.labels && !DevicePerf.reduceVisuals) Box(
@@ -404,6 +422,7 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
                     else Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.95f), 0.55f to Color.Black.copy(alpha = 0.7f), 1f to Color.Transparent)
                 )
         )
+        val above = SidebarFitLogic.topSpace(maxHeight.value / Design.k, visible.size, fit, exitTop, exitBottom)
         Column(
             Modifier.width(w).fillMaxHeight().align(if (right) Alignment.CenterEnd else Alignment.CenterStart)
                 .background(SidebarBg)
@@ -414,8 +433,13 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
                 .then(group)
                 .padding(horizontal = dpx(if (rail) TouchLayoutLogic.RAIL_SIDE else SidebarWidthLogic.BAR_PAD), vertical = 0.dp)
                 // T-476: the group of entries sits in the middle of the screen, on TV with the phone search below it
-                .padding(top = dpx(if (touch) SidebarFitLogic.HEADER else SidebarFitLogic.topSpace(this@BoxWithConstraints.maxHeight.value / Design.k, visible.size, fit)))
+                .padding(top = dpx(if (touch || exitTop) SidebarFitLogic.HEADER else above))
         ) {
+            // T-774: at the very top, where the logo was until T-398
+            if (exitTop) {
+                ExitItem(expanded, Modifier, itemH = fit.itemH, rail = rail)
+                Spacer(Modifier.height(dpx(if (touch) fit.gap else above - SidebarFitLogic.HEADER - fit.itemH)))
+            }
             // T-224d (H2): on touch the entries scroll (all of them are about 830 design px, a phone has about 750) and the
             // phone-search entry is left out; TV keeps the fixed column with the entry at the very bottom
             Column(
@@ -427,17 +451,20 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
                     SideItem(id, MENU_LABELS[id], id == tab, expanded, Modifier.studioMark(ViewLive.demo == StudioLogic.Demo.MENU && ViewLive.spot.menuId == id).then(if (id == anchorId) Modifier.focusRequester(activeFocus) else Modifier), dimmed = id == dimmedId, itemH = fit.itemH, rail = rail) { onPick(id) }
                 }
             }
-            if (touch) Spacer(Modifier.height(dpx(SidebarFitLogic.HEADER)))
-            else {
+            if (touch) {
+                if (exitBottom) ExitItem(expanded, Modifier, itemH = fit.itemH, rail = rail)
+                Spacer(Modifier.height(dpx(SidebarFitLogic.HEADER)))
+            } else {
                 // At the very bottom: phone search (QR code), so you can type on the phone instead of with the remote
-                PhoneSearchItem(expanded, Modifier.padding(bottom = dpx(SidebarFitLogic.FOOTER_PAD)), itemH = fit.itemH)
+                PhoneSearchItem(expanded, Modifier.padding(bottom = dpx(if (exitBottom) fit.gap else SidebarFitLogic.FOOTER_PAD)), itemH = fit.itemH)
+                if (exitBottom) ExitItem(expanded, Modifier.padding(bottom = dpx(SidebarFitLogic.FOOTER_PAD)), itemH = fit.itemH)
             }
         }
     }
 }
 
 /** What the width of the sidebar's labels depends on. [fonts] is a new object when the system's font setting changes. */
-private data class LabelKey(val density: Float, val fontScale: Float, val size: TextUnit, val lang: String, val fonts: FontFamily.Resolver)
+private data class LabelKey(val density: Float, val fontScale: Float, val size: TextUnit, val lang: String, val fonts: FontFamily.Resolver, val exit: Boolean)
 private val longestLabel = LastValueLogic<LabelKey, Float>()
 
 /** T-394: design size of the names below the icons on touch; the smallest text size of the device applies ([Design.minSp]). */
@@ -464,6 +491,41 @@ private fun PhoneSearchItem(expanded: Boolean, modifier: Modifier, horizontal: B
             if (expanded) {
                 Spacer(Modifier.width(dpx(18)))
                 Text("Handy-Suche", color = if (f) focus.text else Color.White, fontSize = spx(19),
+                    fontWeight = if (f) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** T-774 (#698): "Exit app" in the bar: closes the app at once, like the second Back on Home. */
+@Composable
+private fun ExitItem(expanded: Boolean, modifier: Modifier, horizontal: Boolean = false, itemH: Float = 56f, rail: Boolean = false) {
+    val ctx = LocalContext.current
+    var f by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(DS.RadiusField)
+    val focus = focusColors()
+    val ink = if (f) focus.text else SidebarInk
+    val base = Modifier.clip(shape).background(focusFill(f)).focusOutline(f, shape)
+        .onFocusChanged { f = it.isFocused }
+        .clickable { closeApp(ctx) }
+    FocusInkScope(f) {
+        if (rail) Column(
+            modifier.fillMaxWidth().then(base).heightIn(min = touchMin()).padding(vertical = dpx(4)),
+            verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            AppIcon(AIcon.Power, ink, size = maxOf(dpx(26), touchDp(20)))
+            Spacer(Modifier.height(dpx(3)))
+            Text(EXIT_APP, color = Tok.TextMid, fontSize = spx(RAIL_TEXT), fontWeight = FontWeight.Medium, maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        } else Row(
+            (if (horizontal) modifier.height(touchHeight(dpx(48))) else modifier.fillMaxWidth().height(touchHeight(dpx(itemH)))).then(base)
+                .padding(start = dpx(if (horizontal) 17f else SidebarWidthLogic.ITEM_PAD), end = if (horizontal) dpx(17) else 0.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AppIcon(AIcon.Power, ink, size = dpx(26))
+            if (expanded) {
+                Spacer(Modifier.width(dpx(18)))
+                Text(EXIT_APP, color = if (f) focus.text else Color.White, fontSize = spx(19),
                     fontWeight = if (f) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
             }
         }

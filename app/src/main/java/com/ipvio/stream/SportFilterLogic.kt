@@ -9,8 +9,16 @@ object SportFilterLogic {
      * T-390, T-403: text of the one filter button in the tab row: "All sports", "Football", "Sports · 3", "Football · Favorites",
      * "Favorites only". [names] = the chosen sports; all parts are already in the user's language.
      */
-    fun filterLabel(names: List<String>, favOnly: Boolean, all: String, many: String, favOnlyText: String, favorites: String): String {
+    fun filterLabel(names: List<String>, favOnly: Boolean, all: String, many: String, favOnlyText: String, favorites: String,
+        mine: Boolean = false, mineText: String = "", mineShort: String = "", lang: Boolean = false, langText: String = ""
+    ): String {
         val sport = if (names.size > 1) "$many · ${names.size}" else names.firstOrNull()
+        // T-743: "On my channels" is named too; alone with its full text, else with the short one
+        // T-753: "In my languages" includes it and stands in its place
+        if (mine || lang) {
+            val others = listOfNotNull(sport, favorites.takeIf { favOnly })
+            return if (others.isEmpty()) (if (lang) langText else mineText) else (others + if (lang) langText else mineShort).joinToString(" · ")
+        }
         return when {
             sport != null && favOnly -> "$sport · $favorites"
             sport != null -> sport
@@ -51,6 +59,15 @@ object SportFilterLogic {
         val up = mine.filter { stateOf(it) == 0 }.sortedBy(startOf)
         val fin = mine.filter { stateOf(it) == 2 }.sortedByDescending(startOf)
         return (live + up + fin).take(limit)
+    }
+
+    /**
+     * T-749 (step 3): [items] split into the games of today (running ones first, also those that began yesterday, then the coming ones, then the
+     * finished ones, latest first) and all others in their order. [stateOf] as in [yourGames].
+     */
+    fun <T> todayFirst(items: List<T>, stateOf: (T) -> Int, startOf: (T) -> Long, isToday: (T) -> Boolean): Pair<List<T>, List<T>> {
+        val (today, rest) = items.partition { stateOf(it) == 1 || isToday(it) }
+        return yourGames(today, stateOf, startOf, { true }, limit = today.size) to rest
     }
 
     /** Live and total games of one league, for the line "N live · N today" of the Overview. */
@@ -155,13 +172,33 @@ object SportFilterLogic {
     const val HIDDEN_SCORE = "– : –"
 
     /** True when the score of a game in [state] (0 upcoming, 1 live, 2 final) is hidden: only finished games, never a running game. */
-    fun hidesScore(hideResults: Boolean, state: Int): Boolean = hideResults && state == 2
+    fun hidesScore(hideResults: Boolean, state: Int, revealed: Boolean = false): Boolean = hideResults && state == 2 && !revealed
 
     /**
      * T-321b: the number shown after the name on a sport chip ("Football 28"), null when there is none (0 or less), so the chip
      * shows the name only. Plain digits, no grouping, as before the rebuild.
      */
     fun chipCount(n: Int): String? = if (n > 0) n.toString() else null
+
+    // ───────── T-742: a hidden result on the game page ─────────
+
+    /** Tabs of the game page that name no score, goal or point: the overview, soccer lineups (no statistics) and the other fights of a card. */
+    private val SPOILER_FREE_TABS = setOf("Übersicht", "Aufstellung", "Kampfabend")
+
+    /** The tabs of the game page; while the result is [hidden] only those that cannot tell it. An allow list, so a new tab starts hidden. */
+    fun shownTabs(tabs: List<String>, hidden: Boolean): List<String> = if (hidden) tabs.filter { it in SPOILER_FREE_TABS } else tabs
+
+    /**
+     * The service's own status text of a finished game ("won by 5 wickets", round and time of a fight) in place of "Finished":
+     * only for sports without two teams ([team] false) and never while the result is [hidden].
+     */
+    fun finalDetail(detail: String, team: Boolean, hidden: Boolean): String? = detail.takeIf { it.isNotBlank() && !team && !hidden }
+
+    /** The service's game note can name the result ("... advance 5-3 on aggregate"), so none of it is shown while the result is [hidden]. */
+    fun shownNote(hidden: Boolean, note: String): String = if (hidden) "" else note
+
+    /** A score as the phone page gets it: a dash while the result is [hidden]. */
+    fun phoneScore(hidden: Boolean, score: String?): String = if (hidden) "–" else score.orEmpty()
 
     // ───────── T-321a: Live row ─────────
 

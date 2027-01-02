@@ -101,11 +101,15 @@ def _person(r):
     return r.choice(FIRST) + " " + r.choice(LAST)
 
 
-def build(live_extra=0, profile="small"):
+def build(live_extra=0, profile="small", vod_deep=0):
     """The catalogue: (channels, movies, series). [profile] "large" adds a provider-sized catalogue on top (see build_large)."""
     ch, mv, se = build_small(live_extra)
     if profile == "large":
         build_large(ch, mv, se)
+    for n in range(vod_deep):   # newest first: 2025 (one of 2010), the last quarter 2003
+        year = 2010 if n == 50 else 2025 if n < vod_deep * 3 // 4 else 2003
+        mv.append(Movie(900000 + n, "Deep Title %04d (%d)" % (n + 1, year), year, "DEEP | MOVIES", "Drama", 6.5, GENRE_PLOT["Drama"],
+                        "A. Mock", ["B. Mock"], 100, 1790000000 - n * 3600, "fhd"))
     return ch, mv, se
 
 

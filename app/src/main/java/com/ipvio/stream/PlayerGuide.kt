@@ -117,6 +117,10 @@ fun Guide(
     onPickIn: ((Item, List<Item>) -> Unit)? = null,
     /** T-387: opens Settings > Live TV (leaves the player). */
     onSettings: () -> Unit = {},
+    /** T-775: the category of the playing channel (key as in the player's channel list); the guide opens on it. */
+    startCat: String? = null,
+    /** T-775: a channel was chosen in this category, so the player's channel list shows it from now on. */
+    onCat: (String) -> Unit = {},
     onPick: (Item) -> Unit
 ) {
     val ctx = LocalContext.current
@@ -159,14 +163,71 @@ fun Guide(
         value = GuideCats.peek(all, key) ?: withContext(Dispatchers.Default) { GuideCats.build(all, key) }
     }
     val cats = remember(IdentityKey(list), IdentityKey(all), tail) { guideHead(list, all) + tail.orEmpty() }
-    var catIdx by remember { mutableIntStateOf(0) }
-    val shown = cats.getOrNull(catIdx)?.items ?: list
+    fun keyOfCat(c: GuideCat): String? = when (c.icon) {
+        AIcon.Star -> FAV_CAT
+        AIcon.Lists -> ChannelLists.lists.firstOrNull { it.name == c.name }?.let { ChannelListLogic.key(it) }
+        AIcon.Grid -> LIVE_ALL
+        AIcon.Play -> null
+        else -> c.name
+    }
+    fun startIdx() = GuideStartLogic.start(cats, startCat, ::keyOfCat, { it.icon == null }) { c -> c.items.any { it.id == curId } }
+    // T-775: open on the category of the playing channel. The categories are usually here at once ([GuideCatsPrewarm])
+    var catIdx by remember { mutableIntStateOf(if (tail != null) startIdx() else 0) }
+    var startDone by remember { mutableStateOf(tail != null) }
+    var switching by remember { mutableStateOf(false) }
+    // T-764 (#695): one row per channel as in Live TV (setting "Combine duplicate channels"; not in favorites and own lists)
+    val cat = cats.getOrNull(catIdx)
+    val raw = cat?.items ?: list
+    val bundleOn = General.bundleLive && when (cat?.icon) {
+        AIcon.Star, AIcon.Lists -> false
+        AIcon.Play -> ZapContext.key != EVENTS_CAT && !remember(IdentityKey(list), tail) {
+            GuideBundleLogic.handPicked(list, cats.filter { it.icon == AIcon.Star || it.icon == AIcon.Lists }.map { it.items })
+        }
+        else -> true
+    }
+    // As in Live TV (T-277): a small list at once, a big one in the background; until it is ready every channel shows
+    val bundleNow = remember(IdentityKey(raw), bundleOn) {
+        if (!bundleOn) null else if (raw.size <= LiveBundleLogic.CACHE_MIN) LiveBundleLogic.bundle(raw) else LiveBundleLogic.cached(raw)
+    }
+    val bundledFor by produceState<Pair<Any, LiveBundleLogic.Result>?>(null, IdentityKey(raw), bundleOn) {
+        if (bundleOn && bundleNow == null) value = raw to withContext(Dispatchers.Default) { LiveBundleLogic.bundle(raw) }
+    }
+    val bundled = if (!bundleOn) null else bundleNow ?: ListWorkLogic.forInput(bundledFor, raw)
+    val rows = remember(bundled, curId, Catchup.version) { bundled?.let { b -> GuideBundleLogic.rows(b, curId) { Catchup.of(it)?.days ?: 0 } } }
+    val shown = rows?.list ?: raw
+    /** The quality whose programme and archive the row of [ch] shows. */
+    fun programOf(ch: Item): Item = rows?.programs?.get(ch.id) ?: ch
+    val shownNow by androidx.compose.runtime.rememberUpdatedState(shown)
     val catReq = remember { FocusRequester() }
-    val catState = rememberLazyListState()
+    val catState = rememberLazyListState(maxOf(catIdx - 1, 0))
     val idx = remember(shown, curId) { shown.indexOfFirst { it.id == curId }.coerceAtLeast(0) }
     val ls = key(catIdx) { rememberLazyListState(maxOf(idx - 1, 0)) }
     // Row with the focus (-1 = none yet) and the first/last row requesters for the Up/Down wrap-around (#107)
     var focusedIdx by remember { mutableIntStateOf(-1) }
+    // T-764: when the rows of a big list are combined only after they showed, the cursor goes back to its channel
+    val focusedId = remember { arrayOf("") }
+    var refocusId by remember { mutableStateOf<String?>(null) }
+    val late = bundled != null && bundleNow == null
+    LaunchedEffect(late, IdentityKey(raw)) {
+        if (!late || inCats || focusedIdx < 0) return@LaunchedEffect
+        val at = GuideBundleLogic.rowOf(shown, bundled.variants, focusedId[0])
+        if (at >= 0) { ls.scrollToItem(maxOf(at - 1, 0)); refocusId = shown[at].id }
+    }
+    // T-775: the categories came late (a very big playlist): go to the category then, unless the viewer has moved already
+    LaunchedEffect(tail) {
+        if (startDone || tail == null) return@LaunchedEffect
+        val at = startIdx()
+        if (at == 0) return@LaunchedEffect   // not among these categories (yet): a later list tries again
+        startDone = true
+        if (inCats || inBlock || catIdx != 0 || (focusedIdx >= 0 && focusedIdx != idx)) return@LaunchedEffect
+        // The focused row of the old list goes away; the focus then passes the first category, which must not choose it
+        switching = true
+        catIdx = at
+        catState.scrollToItem(maxOf(at - 1, 0))
+        for (n in 0 until 20) { delay(30); if (focusGranted(focus)) break }
+        switching = false
+    }
+
     val wrapStartReq = remember { FocusRequester() }
     val wrapEndReq = remember { FocusRequester() }
 
@@ -188,7 +249,7 @@ fun Guide(
         for (chunk in GuideWindowLogic.preloadSteps(order, visible)) {
             // No preloading while Up/Down is held: network and parsing would compete with scrolling
             while (LiveHold.active()) delay(150)
-            val got = coroutineScope { chunk.map { async { EpgFull.get(it) } }.awaitAll() }
+            val got = coroutineScope { chunk.map { async { EpgFull.get(programOf(it)) } }.awaitAll() }
             if (got.any { it.isNotEmpty() }) found = true
         }
         // T-630: not while the guide still loads; channels beyond the preload count through the loaded guide
@@ -218,7 +279,7 @@ fun Guide(
         val target = GuideNowLogic.categoryFor(cats.seenAs { c -> c.items.seenAs { it.id } }, catIdx, curId)
         jumpScope.launch {
             if (target != catIdx) { catIdx = target; delay(60) }
-            val row = (cats.getOrNull(target)?.items ?: list).indexOfFirst { it.id == curId }.coerceAtLeast(0)
+            val row = shownNow.indexOfFirst { it.id == curId }.coerceAtLeast(0)
             runCatching { ls.scrollToItem(maxOf(row - 1, 0)) }
             repeat(20) {
                 if (focusGranted(focus)) return@launch   // T-568: "not attached yet" is false, not an exception
@@ -276,7 +337,7 @@ fun Guide(
 
     if (showSearch) GuideSearchDialog(
         all,
-        onPick = { ch -> showSearch = false; val p = onPickIn; if (p != null) p(ch, all) else onPick(ch) },
+        onPick = { ch -> showSearch = false; onCat(ch.group); val p = onPickIn; if (p != null) p(ch, all) else onPick(ch) },
         onClose = { showSearch = false; GuideBack.mutedUntil = System.currentTimeMillis() + 400 }
     )
     // T-168 (#221): the preview sits behind the dark layer below, in its hole (where the running picture is), muted, no sound track
@@ -337,7 +398,7 @@ fun Guide(
                         )
                     }
                 }
-                if (showDetail) GuideDetailPanel(infoE, infoItem, nowSec, Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp))
+                if (showDetail) GuideDetailPanel(infoE, infoItem, infoItem?.let { programOf(it) }, nowSec, Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp))
             }
             if (!touch) Spacer(Modifier.width(400.dp))
         }
@@ -350,7 +411,7 @@ fun Guide(
             ) {
                 itemsIndexed(cats) { ci, c ->
                     GuideCatRow(c, ci == catIdx, if (ci == catIdx) Modifier.focusRequester(catReq) else Modifier,
-                        onFocus = { inCats = true; inBlock = false; if (catIdx != ci) catIdx = ci }, onLeft = onClose) {
+                        onFocus = { if (!switching) { inCats = true; inBlock = false; if (catIdx != ci) catIdx = ci } }, onLeft = onClose) {
                         // T-224h (V9): on touch a tap picks the category (the category follows the focus on TV; touch has no focus)
                         // T-601: the grid may be scrolled away from that row (it refuses then): scroll to it and ask again
                         if (touch) { inCats = true; catIdx = ci }
@@ -434,22 +495,27 @@ fun Guide(
                                 i == 0 -> wrapStartReq
                                 else -> ownReq
                             }
+                            LaunchedEffect(refocusId) {
+                                if (refocusId != ch.id) return@LaunchedEffect
+                                repeat(20) { if (focusGranted(cellReq)) { refocusId = null; return@LaunchedEffect }; delay(30) }
+                            }
                             GuideRow(
-                                ch, ch.id == curId, { winStart }, viewMin, dpm, nowSec, rowH.dp, GuidePrefs.hidePast, cellReq, ink,
+                                ch, programOf(ch), ch.id == curId, { winStart }, viewMin, dpm, nowSec, rowH.dp, GuidePrefs.hidePast, cellReq, ink,
                                 onInfo = { e -> infoE = e; infoItem = ch },
                                 onShift = { e -> shiftFor(e) },
                                 onRowFocus = { e -> rowFocus.value = e to ch; jumpScope.launch { holdJump(ls, i) } },
-                                onRowHasFocus = { focusedIdx = i },
+                                onRowHasFocus = { focusedIdx = i; focusedId[0] = ch.id },
                                 onBlock = { inB, r -> inBlock = inB; inCats = false; rowReq = r; if (inB) rowFocus.value = null },
                                 // Left from the channel column: to the categories (before: close)
                                 onClose = { if (!toCategories()) onClose() },
-                                onArchive = { e -> onArchive(ch, e) },
+                                onArchive = { e -> cat?.let(::keyOfCat)?.let(onCat); onArchive(programOf(ch), e) },
                                 setup = if (noData) setupReq else null,
                                 onData = { noData = false },
                                 onPick = {
                                     if (GuidePreviewLogic.onOk(previewOn, previewItem?.id, ch.id, curId) == GuidePreviewLogic.Action.PREVIEW) previewItem = ch
                                     else {
                                         LivePreviewHub.stopNow(); previewItem = null   // one connection at a time before the full player opens its own
+                                        cat?.let(::keyOfCat)?.let(onCat)
                                         val p = onPickIn; if (p != null) p(ch, shown) else onPick(ch)
                                     }
                                 }
@@ -481,7 +547,7 @@ fun Guide(
             GuideHint(null, "Sendungen", AIcon.Left, AIcon.Right)
             GuideHint(null, "Sender", AIcon.Up, AIcon.Down)
             // What OK does on the selected show (before a button in the detail field that was dropped for long texts)
-            val okText = guideOkAction(infoE, infoItem, nowSec)
+            val okText = guideOkAction(infoE, infoItem, infoItem?.let { programOf(it) }, nowSec)
             GuideHint("OK", okText)
             if (pastDays > 0) GuideHint(null, "1 Tag", AIcon.Rewind, AIcon.FastForward)
             GuideHint("Zurück", "Sender, Kategorie, schließen")
@@ -550,11 +616,13 @@ internal fun GuideCatsPrewarm(all: List<Item>, channel: String, plays: Boolean) 
     val ctx = LocalContext.current
     remember { Library.init(ctx); ChannelLists.init(ctx); CatOrder.init(ctx); 0 }
     val key = guideCatsKey()
-    LaunchedEffect(IdentityKey(all), key, channel, plays) {
-        if (!plays || GuideCats.peek(all, key) != null) return@LaunchedEffect
+    LaunchedEffect(IdentityKey(all), key, channel, plays, General.bundleLive) {
+        // T-764: the combined rows of all channels too, so a big playlist shows them at once
+        val bundle = General.bundleLive && all.size > LiveBundleLogic.CACHE_MIN
+        if (!plays || GuideCats.peek(all, key) != null && (!bundle || LiveBundleLogic.cached(all) != null)) return@LaunchedEffect
         delay(GUIDE_PREWARM_DELAY_MS)
         Calm.await()
-        withContext(BgWork.io) { GuideCats.prepare(all, key) }
+        withContext(BgWork.io) { GuideCats.prepare(all, key); if (bundle) LiveBundleLogic.bundle(all) }
     }
 }
 
@@ -622,20 +690,20 @@ private fun GuideHint(key: String?, text: String, vararg keys: AIcon) {
  * what OK does (watch / from the archive / remind) and the next shows of the channel.
  */
 @Composable
-private fun GuideDetailPanel(sel: EpgEntry?, ch: Item?, nowSec: Long, modifier: Modifier) {
+private fun GuideDetailPanel(sel: EpgEntry?, ch: Item?, prog: Item?, nowSec: Long, modifier: Modifier) {
     // Channel focused but no show picked (its program was not loaded yet at focus time): show what runs now,
     // or the channel name with "no guide data" instead of the general help text
     val step by rememberGuideStep()   // T-733: a new guide counts here too
-    val stepSeen = remember(ch, sel == null) { intArrayOf(step) }
-    val loaded by produceState(if (sel == null && ch != null) EpgFull.peek(ch) else null, ch, sel == null, step) {
+    val stepSeen = remember(prog, sel == null) { intArrayOf(step) }
+    val loaded by produceState(if (sel == null && prog != null) EpgFull.peek(prog) else null, prog, sel == null, step) {
         if (stepSeen[0] != step) {
             stepSeen[0] = step
-            if (sel == null && ch != null) value = GuideStepLogic.keep(value, EpgFull.get(ch))
+            if (sel == null && prog != null) value = GuideStepLogic.keep(value, EpgFull.get(prog))
             return@produceState
         }
         // Reset for the new channel first: the state keeps the previous channel's list when the keys change
-        value = if (sel == null && ch != null) EpgFull.peek(ch) else null
-        if (sel == null && ch != null && value == null) value = EpgFull.get(ch)
+        value = if (sel == null && prog != null) EpgFull.peek(prog) else null
+        if (sel == null && prog != null && value == null) value = EpgFull.get(prog)
     }
     val e: EpgEntry? = sel ?: loaded?.let { Epg.current(it) }
     Row(
@@ -658,7 +726,7 @@ private fun GuideDetailPanel(sel: EpgEntry?, ch: Item?, nowSec: Long, modifier: 
             val isNow = nowSec >= e.start && nowSec < e.end
             val past = e.end <= nowSec
             val untilMin = (e.start - nowSec) / 60
-            val archived = past && Catchup.canPlay(ch, e, nowSec)
+            val archived = past && Catchup.canPlay(prog, e, nowSec)
             val status = when {
                 isNow -> "JETZT"
                 archived -> "IM ARCHIV"
@@ -689,11 +757,11 @@ private fun GuideDetailPanel(sel: EpgEntry?, ch: Item?, nowSec: Long, modifier: 
 }
 
 /** Label for OK in the key help: watch, watch from the archive or set/delete a reminder. */
-private fun guideOkAction(e: EpgEntry?, ch: Item?, nowSec: Long): String {
+private fun guideOkAction(e: EpgEntry?, ch: Item?, prog: Item?, nowSec: Long): String {
     if (e == null || ch == null) return "Ansehen / Erinnerung"
     return when {
         ReminderLogic.canRemind(e.start, nowSec) -> if (Reminders.isSet(ch.id, e.start)) "Erinnerung löschen" else "Erinnerung setzen"
-        e.end <= nowSec && Catchup.canPlay(ch, e, nowSec) -> "Aus dem Archiv ansehen"
+        e.end <= nowSec && Catchup.canPlay(prog, e, nowSec) -> "Aus dem Archiv ansehen"
         else -> "Ansehen"
     }
 }
@@ -703,7 +771,10 @@ private val GuideShape = RoundedCornerShape(DS.RadiusBadge)
 
 @Composable
 private fun GuideRow(
-    ch: Item, current: Boolean, winStart: () -> Long, viewMin: Int, dpm: Float, nowSec: Long, rowH: Dp, hidePast: Boolean,
+    ch: Item,
+    /** T-764: the quality whose programme and archive show here; [ch] itself unless the row combines several. */
+    prog: Item,
+    current: Boolean, winStart: () -> Long, viewMin: Int, dpm: Float, nowSec: Long, rowH: Dp, hidePast: Boolean,
     cellReq: FocusRequester, ink: GuideInk, onInfo: (EpgEntry?) -> Unit, onShift: (EpgEntry) -> Unit, onRowFocus: (EpgEntry?) -> Unit,
     onBlock: (Boolean, FocusRequester) -> Unit, onClose: () -> Unit, onArchive: (EpgEntry) -> Unit, onPick: () -> Unit,
     /** Focus is on this row (channel cell or one of its shows); used for the Up/Down wrap-around (#107) */
@@ -715,28 +786,28 @@ private fun GuideRow(
 ) {
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
-    val cu = remember(ch.id, Catchup.version) { Catchup.of(ch) }
+    val cu = remember(prog.id, Catchup.version) { Catchup.of(prog) }
     // null = still loading (shows "loading …" instead of wrongly "No program available")
     // Cached program right away; otherwise wait briefly and not while Up/Down is held (rows that only fly past load nothing)
     // While Up/Down is held even cached rows stay empty: a row with its program builds a dozen focusable fields
     // T-577 (S7-23): a cached program is looked up and cleaned once per row, a loaded one is cleaned off the main thread
-    val cached = remember(ch.id) { if (LiveHold.active()) null else EpgFull.peek(ch)?.let { cleanEpg(it) } }
+    val cached = remember(prog.id) { if (LiveHold.active()) null else EpgFull.peek(prog)?.let { cleanEpg(it) } }
     // T-733: read again when a new guide is there, unless the cursor is on a show of this row
     val onShow = remember { booleanArrayOf(false) }
     val step by rememberGuideStep { onShow[0] }
-    val stepSeen = remember(ch.id) { intArrayOf(step) }
-    val clean by produceState(cached, ch.id, step) {
+    val stepSeen = remember(prog.id) { intArrayOf(step) }
+    val clean by produceState(cached, prog.id, step) {
         if (stepSeen[0] != step) {
             stepSeen[0] = step
             while (LiveHold.active()) delay(120)
-            value = withContext(Dispatchers.Default) { GuideStepLogic.keep(value, cleanEpg(EpgFull.get(ch))) }
+            value = withContext(Dispatchers.Default) { GuideStepLogic.keep(value, cleanEpg(EpgFull.get(prog))) }
             return@produceState
         }
-        value = cached ?: if (LiveHold.active()) null else EpgFull.peek(ch)?.let { cleanEpg(it) }
+        value = cached ?: if (LiveHold.active()) null else EpgFull.peek(prog)?.let { cleanEpg(it) }
         if (value != null) return@produceState
         delay(150)
         while (LiveHold.active()) delay(120)
-        value = withContext(Dispatchers.Default) { cleanEpg(EpgFull.get(ch)) }
+        value = withContext(Dispatchers.Default) { cleanEpg(EpgFull.get(prog)) }
     }
     LaunchedEffect(clean) { if (!clean.isNullOrEmpty()) onData() }
     // "Hide past" leaves shows in the archive: they can still be watched

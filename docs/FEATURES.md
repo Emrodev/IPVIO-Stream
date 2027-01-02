@@ -32,7 +32,7 @@ This file is the contract for what the app must keep doing. A feature is removed
 | Recording | `Recorder.kt` | yes | unknown | |
 | Second stream (picture-in-picture or split) | `DualView.kt` | yes | unknown | |
 | Lazy series loading | `LazySeries.kt` | yes | unknown | |
-| Live quality bundles | `LiveBundle.kt` | yes | unknown | |
+| Live quality bundles | `LiveBundle.kt`, `GuideBundleLogic.kt` (TV guide) | yes | unknown | |
 | Technical stream info on the detail page | `MediaProbe.kt`, `MediaProbeLogic.kt` | yes | no | T-033. See `docs/tasks/T-033-media-probe.md` |
 | Trailer playback | `TrailerPreview.kt`, `TrailerView.kt`, `TrailerViewLogic.kt`, `TrailerLogic.kt` | yes | yes | T-032, T-401 |
 | Player | `PlayerScreen.kt` | yes | unknown | Protected area (CLAUDE.md, section 5) |
@@ -93,7 +93,8 @@ Branch `claude/t-275-discover` (T-275a to T-275h), not in `dev` yet. Plan: `docs
 
 | Feature | Code anchor | Code present | Device tested | Notes |
 |---|---|---|---|---|
-| Sports hub (ESPN, leagues, tables) | `SportHub.kt`, `SportToday.kt`, `SportSchedule.kt`, `SportMine.kt`, `SportChannels.kt`, `SportLeague.kt`, `SportUi.kt` | yes | no | Competitions added in 1.4.8 are off by default and their ESPN addresses are not verified |
+| Sports hub (ESPN, leagues, tables) | `SportHub.kt`, `SportToday.kt`, `SportSchedule.kt`, `SportMine.kt`, `SportChannels.kt`, `SportLeague.kt`, `SportSearch.kt`, `SportUi.kt` | yes | no | Competitions added in 1.4.8 are off by default and their ESPN addresses are not verified |
+| Sports hub (ESPN, leagues, tables) | `SportHub.kt`, `SportToday.kt`, `SportSchedule.kt`, `SportWeek.kt`, `SportMine.kt`, `SportChannels.kt`, `SportLeague.kt`, `SportUi.kt` | yes | no | Competitions added in 1.4.8 are off by default and their ESPN addresses are not verified |
 | Sports alerts | `SportAlerts.kt`, `SportWatch.kt` | yes | no | 1.4.8 |
 | Sports Hub settings | `SportSettings.kt`, `SportHubPrefs.kt` | yes | no | 1.4.8 |
 
@@ -112,6 +113,9 @@ Branch `claude/t-275-discover` (T-275a to T-275h), not in `dev` yet. Plan: `docs
 | TMDB / OMDb metadata | `Meta.kt`, `Config.kt` | yes | unknown | Only with the user's own keys. IMDb values come through OMDb |
 | MDBList ratings on the detail screen | `MdbListApi.kt`, `MdbListLogic.kt`, `DetailScreen.kt`, `SettingsHub.kt` | yes | no | T-211 phase A (B-206, B-207). Only with the user's own MDBList key (Settings > API keys), stored encrypted in its own file, not in backups or the phone page. Shows Metacritic, Letterboxd, Trakt (and Roger Ebert, MyAnimeList when returned); never IMDb or Rotten Tomatoes, which come from OMDb. Cached per title for 7 days, failures for 1 hour. Rating field names of the API **unverified** |
 | MDBList lists as categories in Movies and Series | `MdbListLists.kt`, `MdbListListsLogic.kt`, `ListImportApply.kt` (`ImportedLists`), `SettingsHub.kt` | yes | no | T-211 phase B (B-208). Up to 10 public lists by address or ID, only with the MDBList key; titles matched by title and year like the list import; refreshed once a day. List addresses device-wide and not backed up; matched title IDs in `ipvio_importedlists` (backed up) |
+| Sort and filter by the rating of one platform | `PlatformRatings.kt`, `PlatformRatingLogic.kt`, `BrowseScreen.kt` | yes | no | T-771 (B-1188). IMDb, Rotten Tomatoes, RT Audience, Metacritic, Letterboxd, Trakt, TMDB, each only with its key. MDBList batches, at most 300 requests a day, kept in `files/platform_ratings.txt` (not in the backup). Batch request not tried against the live API |
+| "Ask Vio": search in the guides inside the app | `AskUi.kt`, `AskGuide.kt`, `GuideLogic.kt`, `GuideWords.kt`, `HelpUi.kt`, `assets/guide/` | yes | no | T-760b (B-1177). Settings > Help. No network, no AI, nothing stored; the guides are read only while the page is open. English in the six languages without guides. The copy comes from `gh-pages` with `.claude/scripts/guide-sync.py` |
+| "Ask Vio": answers of an AI service with the user's own key | `AskAi.kt`, `AskAiLogic.kt`, `AskPageLogic.kt`, `AskUi.kt`, `AskAiKeys.kt`, `PhoneImport.kt`, `DictT760d.kt` | yes | no | T-760c, T-760d (B-1178). Settings > API keys > Ask Vio: Gemini, Claude or Groq. One request per question with up to three sections, after a notice. Keys only in `ipvio_askai`. `AskAiLogic.GEMINI_OFFERED` hides Gemini. No live call tested |
 
 ## Backup, sync and updates
 
