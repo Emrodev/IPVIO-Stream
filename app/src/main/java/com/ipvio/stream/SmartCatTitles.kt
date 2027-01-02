@@ -187,6 +187,9 @@ internal object SmartCatTitles {
         /** Is [i] a title of this hub? Also for a title of the history that is not one of the lists (another language version). */
         fun has(i: Item): Boolean = i.kind != Kind.LIVE && (i.mk in keys || other(i))
     }
+    /** T-805: [hub] is the empty stand-in of a matching that failed (not "switched off", which is null). */
+    fun failed(hub: Hub?): Boolean = hub === NO_HUB
+
     private val NO_HUB = Hub(emptyList(), emptyList(), emptyMap(), emptyMap()) { false }
 
     /** [extra]: what only one hub depends on (the Kids hub: country and age ratings). */

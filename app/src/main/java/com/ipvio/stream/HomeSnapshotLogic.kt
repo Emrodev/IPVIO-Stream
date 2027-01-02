@@ -63,10 +63,10 @@ object HomeSnapshotLogic {
     fun fileName(key: Int, profile: Int): String = "pl_" + key + (if (profile == 0) "" else "_p$profile") + ".home"
 
     /**
-     * True for any snapshot file, of every playlist and profile (and what a stopped write left). T-750c: all of them go when a
+     * True for any snapshot file (T-805: the saved Kids lists too), of every playlist and profile (and what a stopped write left). T-750c: all of them go when a
      * playlist is deleted, a snapshot of several playlists holds titles and addresses of each.
      */
-    fun isSnapshotFile(name: String): Boolean = Regex("pl_-?\\d+(_p\\d+)?\\.home(\\.tmp)?").matches(name)
+    fun isSnapshotFile(name: String): Boolean = Regex("pl_-?\\d+(_p\\d+)?\\.(home|kids)(\\.tmp)?").matches(name)
 
     /**
      * True for a snapshot file of profile [profile] (any playlist). A deleted profile's id is given to the next new profile,
@@ -74,7 +74,7 @@ object HomeSnapshotLogic {
      * Never true for the main profile (0), which cannot be deleted.
      */
     fun isProfileFile(name: String, profile: Int): Boolean =
-        profile > 0 && Regex("pl_-?\\d+_p" + profile + "\\.home(\\.tmp)?").matches(name)
+        profile > 0 && Regex("pl_-?\\d+_p" + profile + "\\.(home|kids)(\\.tmp)?").matches(name)
 
     /**
      * The entries to store: every [picked] entry once (first [max] ids). Entries that are not in [all] (rows read from the

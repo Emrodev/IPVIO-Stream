@@ -1,3 +1,8 @@
+## UPDATE 2027-01-02 - Kids list at once, refused film (branch fix/t-787-kids-quick-list)
+
+- Done: T-805 and T-806, task files hold state and risks. Both change visible behaviour and need the maintainer's approval.
+- **Not device tested.**
+
 ## UPDATE 2027-01-02 - T-785 genres with several playlists (#709), T-786 Dolby Vision (#705) (branch feature/playback-check)
 
 - #709 fixed: `docs/tasks/T-785-genres-several-playlists.md`, B-1199, TESTING T785. Changed: `ClassifierLogic.kt`, `Store.kt`, `KidsLogic.kt` and two tests. **Not device tested.**

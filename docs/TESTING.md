@@ -629,6 +629,8 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T775 | TV guide opens on the category of the playing channel (`GuideStartLogicTest`); steps in `docs/tasks/T-775-guide-start-category.md`, B-1190 | JVM; not device tested |
 | T776 | Cursor stays when a category jumps away (`CatStayLogicTest`); steps in `docs/tasks/T-776-category-cursor-stays.md`, B-1191 | JVM; not device tested |
 | T777 | Several channels per team (`SportTeamLinkLogicTest`); steps in `docs/tasks/T-777-several-team-channels.md`, B-1186 | JVM; not device tested |
+| T805 | Saved Kids list (T-805): `KidsSnapshotLogicTest` (every limit changes the signature, final list only, which title opens early, grid keys, file removal); steps in B-1225 | JVM; not device tested |
+| T806 | Refused film (T-806): `RefusedFilmLogicTest` (pauses for 406 and connection limits, live TV unchanged, no "broken" mark); steps in B-1226 | JVM; not device tested |
 | T783 | Preferred version order (`VersionOrderLogicTest`, `DictT783Test`); steps in `docs/tasks/T-783-preferred-version-order.md`, B-1197 | JVM; not device tested |
 | T784 | Playback check: cause, reasons, what one run counts, texts (`PlaybackCheckLogicTest`); steps in `docs/tasks/T-784-playback-check.md`, B-1198 | JVM; not device tested |
 | T785 | Genre detection with several large playlists, kids categories first (`ClassifierLogicTest`, `KidsLogicTest`); steps in `docs/tasks/T-785-genres-several-playlists.md`, B-1199 | JVM; not device tested |

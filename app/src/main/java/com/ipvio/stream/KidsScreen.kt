@@ -38,13 +38,18 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 private enum class KidsTab(val label: String) { RESUME("Weiterschauen"), MOVIES("Filme"), SERIES("Serien"), LIVE("Live TV"), SEARCH("Suche") }
 
 /** What the Kids profile may show: everything on screen comes from these lists. */
-private class KidsTitles(val movies: List<Item>, val series: List<Item>, val live: List<Item>, val hub: SmartCatTitles.Hub?) {
+/** [toSave] and [header] are set once the list is final (T-805): what to keep for the next start, and the settings it was made with. */
+private class KidsTitles(
+    val movies: List<Item>, val series: List<Item>, val live: List<Item>, val hub: SmartCatTitles.Hub?,
+    val toSave: KidsSnapshot.Lists? = null, val header: Set<String> = emptySet()
+) {
     val all: List<Item> get() = movies + series + live
 }
 
@@ -76,20 +81,50 @@ internal fun KidsRoot() {
     val allowed = remember { Kids.ratingsAllowed(ctx, Profiles.active) }
 
     val all = PlaylistStore.channels
-    val titles by produceState<KidsTitles?>(
-        null, all, SmartCatFetch.version, SmartCatFetch.ageVersion, Classifier.version, MetaRepo.indexReady, PrivateCats.version, ChannelData.version
+    val loading = PlaylistStore.loading
+    // T-805: the list of the last time, shown until the new one is final
+    val saved by produceState<KidsTitles?>(null) {
+        // Not on the low-priority pool: it must not queue behind the playlist load
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                KidsSnapshot.read(ctx, Profiles.active, KidsSnapshot.header(ctx, Profiles.active))
+                    ?.let { KidsTitles(LangVersions.merge(it.movies), LangVersions.merge(it.series), it.live, null) }
+            }.getOrNull()
+        }
+    }
+    val built by produceState<KidsTitles?>(
+        null, all, loading, PlaylistStore.dbKey, SmartCatFetch.version, SmartCatFetch.ageVersion, Classifier.version, MetaRepo.indexReady, PrivateCats.version, ChannelData.version
     ) {
         value = withContext(BgWork.io) {
             runCatching {
+                // Taken before the matching: a setting changed meanwhile must not be saved with the old result
+                val header = KidsSnapshot.header(ctx, Profiles.active)
+                val indexReady = MetaRepo.indexReady
                 val shown = PrivateCats.filter(all)
                 val hub = SmartCatTitles.hub(
                     ctx, MenuLogic.KIDS, all, shown.filter { it.kind == Kind.MOVIE }, shown.filter { it.kind == Kind.SERIES }, true
                 )
                 val index = ChannelIndexes.of(all.filter { it.kind == Kind.LIVE })
                 val live = liveIds.mapNotNull { index.find(it) }.filterNot { ParentalLogic.isAdult(it) }
-                KidsTitles(LangVersions.merge(hub?.movies.orEmpty()), LangVersions.merge(hub?.series.orEmpty()), live, hub)
+                val windowOnly = PlaylistStore.waitingForCalm && PlaylistStore.dbKey == null
+                val done = KidsSnapshotLogic.isFinal(all.isEmpty(), loading, windowOnly, indexReady, SmartCatTitles.failed(hub))
+                KidsTitles(
+                    LangVersions.merge(hub?.movies.orEmpty()), LangVersions.merge(hub?.series.orEmpty()), live, hub,
+                    if (done) KidsSnapshot.Lists(hub?.movies.orEmpty(), hub?.series.orEmpty(), live) else null, header
+                )
             }.getOrNull()
         }
+    }
+    // Once a final list was there the saved one is not shown again
+    var fresh by remember { mutableStateOf(false) }
+    SideEffect { if (built?.toSave != null) fresh = true }
+    val early = !fresh && built?.toSave == null && saved != null
+    val titles = if (early) saved else built
+    LaunchedEffect(built) {
+        val b = built ?: return@LaunchedEffect
+        val lists = b.toSave ?: return@LaunchedEffect
+        delay(KidsSnapshotLogic.WRITE_DELAY_MS)
+        withContext(BgWork.io) { KidsSnapshot.write(ctx, Profiles.active, b.header, lists) }
     }
 
     // ---- Playback: the player only ever gets the picked channels ----
@@ -111,8 +146,19 @@ internal fun KidsRoot() {
         )
     }
 
-    fun open(item: Item) {
-        lastId = item.id
+    var waiting by remember { mutableStateOf<String?>(null) }
+    fun open(chosen: Item) {
+        lastId = chosen.id
+        // T-805: a series or a portal title of the saved list opens with its entry of the loaded list. That list may hold it
+        // long before it is final (the silent refresh can wait minutes for a calm moment).
+        val item = if (early && !KidsSnapshotLogic.opensAtOnce(chosen.kind == Kind.SERIES, chosen.url)) built?.all?.firstOrNull { it.id == chosen.id }
+            else chosen
+        if (item == null) {
+            waiting = chosen.id
+            AppToast.show(ctx, Lang.tr("Die Inhalte werden geladen …"))
+            return
+        }
+        waiting = null
         when (item.kind) {
             Kind.LIVE -> start(item, item.title, item.url, 0L)
             Kind.SERIES -> series = item
@@ -122,6 +168,15 @@ internal fun KidsRoot() {
                 else WatchStore.target(ctx, item, entry).let { start(item, it.first, it.second, entry.pos) }
             }
         }
+    }
+
+    LaunchedEffect(early, built) {
+        val id = waiting ?: return@LaunchedEffect
+        val found = (if (early) built else titles)?.all?.firstOrNull { it.id == id }
+        if (early && found == null) return@LaunchedEffect   // not loaded yet
+        waiting = null
+        // A title the new list does not hold stays closed; so does one chosen before the viewer started something else
+        if (playing == null && series == null && !leaving) found?.let { open(it) }
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Bg)) {
@@ -257,14 +312,15 @@ private fun KidsHome(
             else -> "Hier gibt es noch nichts. Die Altersfreigaben werden vielleicht noch geladen."
         }
         if (message != null) Text(message, color = Tok.TextMid, fontSize = DS.TextLead, modifier = Modifier.padding(horizontal = 32.dp))
+        // T-805: by title, not by place: the new list replaces the saved one while the cursor is in it
+        val cells = remember(list) { KidsSnapshotLogic.keys(list.map { it.id }) }
         KeyGroup { group ->
             LazyVerticalGrid(
                 GridCells.Adaptive(if (tab == KidsTab.LIVE) 190.dp else 130.dp), group.fillMaxWidth().weight(1f).onFocusChanged { inList = it.hasFocus }, grid,
                 contentPadding = PaddingValues(start = 32.dp, end = 32.dp, top = 8.dp, bottom = 40.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // The index in the key: a playlist can hold an id twice
-                itemsIndexed(list, key = { i, it -> it.id + "#" + i }) { i, item ->
+                itemsIndexed(list, key = { i, _ -> cells[i] }) { i, item ->
                     val mod = if (i == target) Modifier.focusRequester(first) else Modifier
                     // LiveCard: no favorite by long press here
                     if (item.kind == Kind.LIVE) LiveCard(item, { onOpen(item) }, mod, onLong = {})

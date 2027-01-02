@@ -129,7 +129,8 @@ class LiveRecoverLogicTest {
         assertEquals(20_000L, LiveRecoverLogic.errorDelayMs(true, 9, 2004, 429, providerHost = true, limitTry = false))
         assertEquals(3_000L, LiveRecoverLogic.errorDelayMs(true, 1, 2004, 403, providerHost = true, limitTry = true))
         assertEquals(LiveRecoverLogic.retryDelayMs(true, 9, 2004), LiveRecoverLogic.errorDelayMs(true, 9, 2004, 429, providerHost = false, limitTry = false))
-        assertEquals(LiveRecoverLogic.retryDelayMs(false, 2, 2004), LiveRecoverLogic.errorDelayMs(false, 2, 2004, 458, providerHost = true, limitTry = false))
+        // T-806: a movie or episode answered with a connection limit now gets the long pauses too
+        assertEquals(10_000L, LiveRecoverLogic.errorDelayMs(false, 2, 2004, 458, providerHost = true, limitTry = false))
     }
 
     @Test fun limit_theViewerIsTold() {
