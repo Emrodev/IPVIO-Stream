@@ -24,6 +24,7 @@ class PlayerMenuLogicTest {
                 addAll(listOf(0, 1, 30, 31, 2, 3, 4))
                 if (series) addAll(listOf(5, 13))
                 addAll(listOf(6, 10, 14, 11, 8, 7, 40))
+                add(PlayerMenuLogic.CHECK)   // T-784, new
             }
             assertEquals(before.toSet(), PlayerMenuLogic.film(series).toSet())
         }
@@ -33,7 +34,7 @@ class PlayerMenuLogicTest {
         val plain = PlayerMenuLogic.live(subtitles = false, quality = false, lastChannel = false, seekable = false, speed = false)
         assertEquals(
             listOf(PlayerMenuLogic.TRACKS, PlayerMenuLogic.AV_DELAY, PlayerMenuLogic.ASPECT, PlayerMenuLogic.SECOND, PlayerMenuLogic.GAMES,
-                PlayerMenuLogic.SLEEP, PlayerMenuLogic.CLOCK, PlayerMenuLogic.FIELD, PlayerMenuLogic.ARRANGE, PlayerMenuLogic.TECH, PlayerMenuLogic.EXTERNAL),
+                PlayerMenuLogic.SLEEP, PlayerMenuLogic.CLOCK, PlayerMenuLogic.FIELD, PlayerMenuLogic.ARRANGE, PlayerMenuLogic.TECH, PlayerMenuLogic.CHECK, PlayerMenuLogic.EXTERNAL),
             plain
         )
         val all = PlayerMenuLogic.live(subtitles = true, quality = true, lastChannel = true, seekable = true, speed = true)

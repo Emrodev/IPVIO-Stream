@@ -117,7 +117,8 @@ object PlaybackSummary {
         val join = s.meanJoinTimeMs
         val stat = PlaybackSummaryLogic.Stat(
             c.live, c.providerHost, s.totalPlayTimeMs, if (join < 0L) -1L else join, s.totalRebufferCount, s.totalRebufferTimeMs,
-            s.totalDroppedFrames.toInt(), s.meanVideoFormatBitrate.coerceAtLeast(0), c.fps, c.videoDecoder, c.audioDecoder, s.fatalErrorCount
+            s.totalDroppedFrames.toInt(), s.meanVideoFormatBitrate.coerceAtLeast(0), c.fps, c.videoDecoder, c.audioDecoder, s.fatalErrorCount,
+            SystemClock.elapsedRealtime()
         )
         // T-719: a movie that was interrupted is worth its buffer line even when it hardly played
         if (!PlaybackSummaryLogic.recordable(stat) && c.buffer.interruptions == 0) { c.buffer.reset(); return }
@@ -131,6 +132,9 @@ object PlaybackSummary {
         }
         c.buffer.reset()
     }
+
+    /** T-784: how the playbacks shortly before went, for the playback check. */
+    fun earlier(): PlaybackCheckLogic.Earlier = PlaybackCheckLogic.earlier(synchronized(lock) { stats }, SystemClock.elapsedRealtime())
 
     /** Report value: the summary of the last 20 playbacks. */
     fun summaryText(): String = synchronized(lock) { PlaybackSummaryLogic.summary(stats) }

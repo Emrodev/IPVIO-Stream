@@ -164,6 +164,17 @@ player never moves on by itself: the end arrives as `END_OF_MEDIA_ITEM` and goes
 which then seeks to the queued item. Every `setMediaItem` drops it; a load error of the queued item drops it too, and the episode
 opens as usual. Switch: `preload_next` in `ipvio_settings`.
 
+## Playback check (T-784)
+
+Player menu > "Playback check" (`PlaybackCheckPanel.kt`, rules in `PlaybackCheckLogic.kt`). For 60 seconds an
+`AnalyticsListener` of its own counts waiting, errors, ends by the server and dropped frames; once a second it looks for a
+frozen picture (an own `FrozenPictureWatch`), a lost network and a refused connection of the live buffer. The listener goes
+with the panel. Nothing in the player is changed and nothing is stored.
+An empty buffer alone does not tell provider and internet apart. Then the playbacks of the last 30 minutes decide
+(`PlaybackSummary.earlier`, memory only), otherwise the result is "Provider or internet: cannot be told apart".
+With the live buffer on, the player reads from the device; HTTP errors of the provider's connection are not seen then, except
+a refused one. The limits are estimates, not measured on a device.
+
 ## Recomposition
 
 `pos`, `dur` and `buffered` are written every 500 ms for movies and episodes; they are read only through lambdas

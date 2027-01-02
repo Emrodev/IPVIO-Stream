@@ -42,6 +42,8 @@ object PlayerMenuLogic {
     const val ARRANGE = 44
     /** T-747: the panel "Running games". */
     const val GAMES = 45
+    /** T-784: the panel "Playback check". */
+    const val CHECK = 46
 
     /**
      * T-450: the menu "Settings" of a film, an episode or an archived programme, everything on one level (before: "More
@@ -62,6 +64,7 @@ object PlayerMenuLogic {
         add(CLOCK)
         add(END_TIME)
         add(TECH)
+        add(CHECK)
         add(EXTERNAL)
     }
 
@@ -86,6 +89,7 @@ object PlayerMenuLogic {
         add(FIELD)
         add(ARRANGE)
         add(TECH)
+        add(CHECK)
         add(EXTERNAL)
     }
 

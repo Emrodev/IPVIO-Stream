@@ -31,7 +31,9 @@ object PlaybackSummaryLogic {
     /** One finished playback. Unknown values: [joinMs] < 0, [bitrate] <= 0, [fps] <= 0. */
     data class Stat(
         val live: Boolean, val providerHost: Boolean?, val playMs: Long, val joinMs: Long, val rebuffers: Int, val rebufferMs: Long,
-        val dropped: Int, val bitrate: Int, val fps: Float, val videoDecoder: String?, val audioDecoder: String?, val fatalErrors: Int
+        val dropped: Int, val bitrate: Int, val fps: Float, val videoDecoder: String?, val audioDecoder: String?, val fatalErrors: Int,
+        /** T-784: when it ended (elapsed realtime), 0 = not known. Memory only. */
+        val endedAt: Long = 0L
     )
 
     /** Worth a line: played long enough, or ended with a fatal error. */

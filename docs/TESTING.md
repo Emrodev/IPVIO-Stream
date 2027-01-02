@@ -634,3 +634,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T802 | Kids profiles in the live sync (T-802): `ProfileSyncAreasTest` (limits arrive, later change, no PIN or no place, same name, removal, restore, unreadable value); steps in B-1222 | JVM; not tested between two devices |
 | T803 | "Sync now" in the Drive tab (T-803): no JVM test, it only calls the network round of the live sync; steps in B-1223 | not device tested |
 | T783 | Preferred version order (`VersionOrderLogicTest`, `DictT783Test`); steps in `docs/tasks/T-783-preferred-version-order.md`, B-1197 | JVM; not device tested |
+| T784 | Playback check: cause, reasons, what one run counts, texts (`PlaybackCheckLogicTest`); steps in `docs/tasks/T-784-playback-check.md`, B-1198 | JVM; not device tested |

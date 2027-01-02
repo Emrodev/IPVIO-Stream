@@ -8093,3 +8093,12 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `PlaybackPrefs.setVersionOrder(ctx, VersionOrderLogic.move(order, tag, it))` in `app/src/main/java/com/ipvio/stream/SettingsExtra.kt`
 - Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-783-preferred-version-order.md`.
 - Status: JVM `VersionOrderLogicTest`; **not device tested**.
+
+### B-1198 Playback check in the player menu (T-784)
+
+- Expected: the player menu of a live channel, a film, an episode and an archive show has "Playback check" below "Technical info". The panel watches the running playback for 60 seconds, counts down, and then names one cause (provider, internet connection, this device, or "cannot be told apart") with what was seen, or says that no problem was found. OK on the row below cancels, afterwards it checks again. Back and Left go to the menu, at the entry. The check only listens: retries, source changes, settings and stored values are as without it, and it sends no request.
+- Marker: `Panel.CHECK -> PlaybackCheckPanel(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `player.removeAnalyticsListener(l)` in `app/src/main/java/com/ipvio/stream/PlaybackCheckPanel.kt`
+- Marker: `fun judge(s: Seen): Result` in `app/src/main/java/com/ipvio/stream/PlaybackCheckLogic.kt`
+- Test steps (**not device tested**): see "Device steps" in `docs/tasks/T-784-playback-check.md`.
+- Status: JVM `PlaybackCheckLogicTest`; **not device tested**.
