@@ -42,6 +42,13 @@ object PublicGuides {
         save(c)
     }
 
+    /** B-1196: keeps the addresses [used] by a load for the countries [loadedFor]. */
+    fun refresh(c: Context, loadedFor: List<String>, used: List<String>) {
+        if (!PublicGuideLogic.mustSave(loadedFor, countries, used, urls)) return
+        urls = used
+        save(c)
+    }
+
     fun clear(c: Context) {
         countries = emptyList()
         urls = emptyList()

@@ -7163,6 +7163,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Test steps: 1. After the update nothing changes. 2. Choose a country: the list shows countries, the guide reloads, channels without programme get one; channels with a guide are unchanged. 3. Three countries on a Fire TV Stick: no crash, note load time and whether the guide is cut for memory. 4. "Turn off": the added programmes go. 5. Without internet: toast "The collection cannot be reached".
 - Status: JVM `PublicGuideLogicTest`; **not device tested**; the source was never contacted during development.
 
+### B-1196 Public guides: the file addresses are read again at each guide download
+
+- Expected: with countries chosen under "Public TV guides", each guide download reads the folder listing of the source again and loads the files it has now, so a renamed or removed file no longer leaves the channels without programme. Changed addresses are saved after the load. Without a readable listing, the saved addresses are used as before. A stored guide is shown without asking the source; the listing is read when the guide is downloaded ("Reload", changed addresses or channels, stored copy older than 12 h). Limit of 3 countries and the order of the sources unchanged.
+- Marker: `PublicGuideLogic.current(listing, chosen, PublicGuides.urls)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `PublicGuides.refresh(app, chosen, used)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Test steps (**not device tested**): 1. Settings > Live TV, TV guide, "Public TV guides": choose three countries; channels without programme get one. 2. Make the saved addresses wrong (change "public_urls" in the "ipvio_epg" preferences file with Device File Explorer on a debug build, with the app stopped). 3. Start the app and reload the guide: channels without programme get their shows, without choosing the countries again. 4. Without internet, reload: the guide shown before stays, no crash.
+- Status: JVM `PublicGuideLogicTest`; **not device tested**.
+
 ### B-1115 Guided clean-up of a playlist (T-705, #620)
 
 - Expected: Settings > Playlists > "Tidy up the playlist" looks at the Live TV list and shows one page per topic that applies (countries, divider-only categories, readable names, duplicates, event times, missing logos), then a summary. Nothing changes before "Apply"; "Cancel" and Back change nothing. It uses hidden categories and existing switches. "Undo the clean-up" shows the categories again and turns those switches off. Categories without a recognisable country are never hidden by the country page. Hidden channels stay usable as fallbacks. Per profile.
