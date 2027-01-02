@@ -8048,3 +8048,22 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `var armed by remember(show) { mutableStateOf(false) }` in `app/src/main/java/com/ipvio/stream/LiveSettingsUi.kt`
 - Marker: `if (!ok || armed) false` in `app/src/main/java/com/ipvio/stream/LiveSettingsUi.kt`
 - Test steps (**not device tested**, Android TV or Fire TV): 1. TV guide: hold OK on a show that starts later. 2. Release OK: the window opens and no recording is planned (check Settings > Recordings or the list of planned recordings). 3. Press the menu key on another later show and release: the window opens, nothing is pressed. 4. Press OK on "Record" yourself: it is planned as before. 5. Hold OK on a show that is starting now: the window opens and nothing is pressed.
+
+### B-1201 Kids profile: the last list is shown while the playlist loads (T-787)
+
+- Expected: after a switch or start, the Kids screen shows the titles of the last time at once; the new list replaces it when it is complete, the cursor stays on its title. After a change of age, "unrated", channels, titles added or removed by hand, private categories or the shown playlists, the old list is not shown. A series chosen early opens when the playlist is there.
+- Marker: `object KidsSnapshotLogic` in `app/src/main/java/com/ipvio/stream/KidsSnapshotLogic.kt`
+- Marker: `KidsSnapshot.read(ctx, Profiles.active, KidsSnapshot.header(ctx, Profiles.active))` in `app/src/main/java/com/ipvio/stream/KidsScreen.kt`
+- Marker: `val early = !fresh && built?.toSave == null && saved != null` in `app/src/main/java/com/ipvio/stream/KidsScreen.kt`
+- Marker: `\\.(home|kids)(\\.tmp)?` in `app/src/main/java/com/ipvio/stream/HomeSnapshotLogic.kt`
+- Test steps (**not device tested**): 1. Open the Kids profile, wait for the titles, leave the app, open it again: titles at once. 2. Move to the middle of the list while it loads: the cursor stays on the title. 3. Lower the age in the main profile, switch to Kids: the old list is not there.
+- Status: JVM `KidsSnapshotLogicTest`; **not device tested**.
+
+### B-1202 Playback: a film the provider refuses for a moment (T-788)
+
+- Expected: a movie or episode answered with 406 or a connection limit is tried again after 5, 10 and 15 s; 406 does not mark the title as broken. Kids profile and Simple Mode: the loading sign stays between the tries, at the end the provider's answer stands under the message. Live TV as before.
+- Marker: `fun filmRefused(live: Boolean, status: Int, providerHost: Boolean)` in `app/src/main/java/com/ipvio/stream/LiveRecoverLogic.kt`
+- Marker: `SimplePlayer.on && retries > 0 && !stuck && !boomerFail` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `reason = boomerReason` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**): with a server that answers 406 for 20 s and then serves the file: the film starts by itself. With one that always answers 406: the message with 406, then back to the list, no "broken" badge.
+- Status: JVM `RefusedFilmLogicTest`; **not device tested**.

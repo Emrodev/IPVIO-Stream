@@ -166,3 +166,4 @@ The list was started on 2026-12-23 from the CHANGELOG since 1.5.8. The page text
 | T-770 | pages about help, `privacy` | Settings > Help has a second QR code for an AI help notebook on NotebookLM (Google); answers can be wrong. |
 | T-777 | pages about the Sports Hub, if they name assigning a channel to a team | Several channels per team; "Watch" asks which one |
 | T-782 | pages about "Public TV guides" and about an empty TV guide | Renamed or removed files of the source are picked up at the next guide download; choosing the countries again is no longer needed |
+| T-787, T-788 | pages about the Kids profile and about playback errors | The Kids list is there at once with the last titles; a refused film is tried again, and the Kids profile and Simple Mode show why it failed |

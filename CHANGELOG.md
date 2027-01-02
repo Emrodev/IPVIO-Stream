@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Kids profile (T-787, B-1201): the titles shown the last time are there at once after a switch or start, while the playlist is still loading. A change of the age or of other limits drops that saved list.
+- Playback (T-788, B-1202): a movie or episode the provider refuses for a moment (406 or a connection limit) is tried again after longer pauses and no longer marked as broken on 406. In the Kids profile and Simple Mode the loading sign stays during the retries and the provider's answer is shown.
 - TV guide: holding OK on a show opens the record window without confirming "Record" when OK is released (B-1195). Not device tested.
 - Public TV guides (B-1196): the file list of the source is read again at each guide download, so files renamed or removed by the source no longer leave the guide empty. If the list cannot be read, the saved addresses are used. Not device tested.
 - Live TV: a favorite channel in the Favorites category can be held and moved with Up and Down, like on the Favorites tab (menu > "Move with Up/Down"). OK or Back puts it down. Not device tested.

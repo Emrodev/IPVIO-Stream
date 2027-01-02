@@ -1,3 +1,8 @@
+## UPDATE 2027-01-02 - Kids list at once, refused film (branch fix/t-787-kids-quick-list)
+
+- Done: T-787 and T-788, task files hold state and risks. Both change visible behaviour and need the maintainer's approval.
+- **Not device tested.**
+
 ## UPDATE 2027-01-01 - tester feedback: T-775 guide category, T-776 cursor, T-777 team channels (branch claude/tester-feedback-guide-fav-team)
 
 - Done, pull request #706 into `dev` (maintainer's go-ahead 2027-01-01). Task files T-775 to T-777, B-1190, B-1191, B-1186.
