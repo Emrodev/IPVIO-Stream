@@ -50,6 +50,7 @@ object SettingsReset {
                 DualPrefs.set(ctx, split = 0, size = 1, corner = 0)
                 PlaybackPrefs.init(ctx)
                 PlaybackPrefs.setQuality(ctx, QualityLogic.AUTO)
+                PlaybackPrefs.setVersionOrder(ctx, VersionOrderLogic.DEFAULT)   // T-783
                 PlaybackPrefs.setFallback(ctx, true)
                 PlaybackPrefs.setProbe(ctx, true)
                 PlaybackPrefs.setTunneling(ctx, false)

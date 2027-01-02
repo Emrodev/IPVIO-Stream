@@ -48,7 +48,7 @@ object PlayLangLogic {
         if (c.isEmpty()) return null
         return (if (label != null) c.firstOrNull { it.label == label } else null)
             ?: (if (quality != null) c.firstOrNull { it.quality == quality } else null)
-            ?: c[QualityLogic.order(c.map { it.quality }, cap).first()]
+            ?: c[QualityLogic.orderVersions(c, cap).first()]
     }
 
     /**
