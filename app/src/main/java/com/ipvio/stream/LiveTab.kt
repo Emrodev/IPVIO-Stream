@@ -825,7 +825,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     modifier = Modifier.onPreviewKeyEvent { e ->
                         val code = e.nativeKeyEvent.keyCode
                         // A channel held for moving (own list) keeps Up/Down for itself: no search jump and no wrap to the other end
-                        val moving = ChannelListFloat.id != null
+                        val moving = ChannelListFloat.id != null || FavFloat.id != null
                         if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionLeft && e.nativeKeyEvent.repeatCount == 0 && backToCategory()) true
                         // T-636: Up on the first channel goes to the search button (a second Up wraps to the last one)
                         else if (!moving && e.type == KeyEventType.KeyDown && e.key == Key.DirectionUp && findBar && chanFocusIdx == 0 && !liveChanHeld.isRepeat(code, e.nativeKeyEvent.repeatCount, android.os.SystemClock.uptimeMillis()) && focusOk(find.button)) true
@@ -1059,7 +1059,7 @@ private fun ChannelLine(item: Item, clock: LiveClock, modifier: Modifier, inList
     // T-472: read while drawing only; read in composition it composed the whole content of two rows again on every frame of the fade
     val fill = animateColorAsState(keySurface(f), focusTween(), label = "chlKey")
     // Own list: the channel is held for moving with Up/Down (menu > "Mit Hoch/Runter verschieben"), see ChannelListFloat
-    val held = inList != null && ChannelListFloat.id == item.id
+    val held = (inList != null && ChannelListFloat.id == item.id) || (favShown != null && FavFloat.id == item.id)
     FocusInkScope(f) {
         Row(
             modifier.fillMaxWidth().height(textRoom(kd.height.dp))   // fixed height: rows do not grow when guide data arrives, so the list never measures again while it scrolls
@@ -1071,6 +1071,7 @@ private fun ChannelLine(item: Item, clock: LiveClock, modifier: Modifier, inList
                 .focusOutline(f, shape)
                 .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
                 .floatingInList(inList, item.id)
+                .then(if (favShown != null) Modifier.floatingFav(item, favShown) else Modifier)
                 .menuKeys(onMenu = { menu = true }, onLong = { menu = true })
                 .tapOrHold(onLong = { menu = true }, onClick = onClick)
                 .padding(end = 10.dp),
@@ -1211,7 +1212,11 @@ fun ChannelMenu(item: Item, inList: ChList?, onNewList: (() -> Unit)?, variants:
     if (choices.size > 1) for (v in choices) acts.add(Triple(Lang.tr("Qualität") + ": " + (v.quality ?: v.title), AIcon.Play) { onVariant(v) })
     acts.add(Triple(if (Library.isFav(item.id)) "Aus Favoriten entfernen" else "Zu Favoriten", AIcon.Star) { toggleFavKeepingCursor(Library.isFav(item.id), beforeUnfav) { Library.toggleFav(ctx, item.id) } })
     // In the favorites category of the Live tab: move the channel (favShown = the favorites on screen)
-    if (favShown != null) acts.addAll(favMoveActions(ctx, item, favShown))
+    if (favShown != null) {
+        // Held like a favorite on the Favorites tab: Up/Down move it, the menu closes. Not on touch (no D-pad there).
+        if (!isTouch() && favShown.size > 1) acts.add(Triple("Mit Hoch/Runter verschieben", AIcon.Up) { FavFloat.lift(item.id); FavFocus.follow(item.id) })
+        acts.addAll(favMoveActions(ctx, item, favShown))
+    }
     if (inList != null) {
         // Held like a category: Up/Down move the channel, the menu closes. Not on touch (no D-pad there), as for categories.
         if (!isTouch() && inList.ids.size > 1) acts.add(Triple("Mit Hoch/Runter verschieben", AIcon.Up) { ChannelListFloat.lift(item.id) })
