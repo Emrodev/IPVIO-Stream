@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Live TV: a channel in an own channel list can be held and moved with Up and Down, like a favorite and a category (menu > "Mit Hoch/Runter verschieben"). OK or Back puts it down. Not device tested.
 - Favorites: a favorite channel can be held and moved with Up and Down, like a category in Live TV (menu > "Mit Hoch/Runter verschieben"). Up and Down move it one place at a time, OK or Back puts it down. Not device tested.
 
 ## 1.7 (versionCode 26)
